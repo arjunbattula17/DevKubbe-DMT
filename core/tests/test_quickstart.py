@@ -35,7 +35,10 @@ def test_otomatik_kapaliyken_anahtar_uretilmez(tmp_path: Path, monkeypatch: pyte
 
 
 def test_quickstart_compose_guvenli_varsayilanlar() -> None:
-    text = (Path(__file__).resolve().parents[2] / "docker-compose.quickstart.yml").read_text(encoding="utf-8")
+    path = Path(__file__).resolve().parents[2] / "docker-compose.quickstart.yml"
+    if not path.is_file():
+        pytest.skip("depo kökü bu ortamda yok (Linux test imajına yalnız core/ kopyalanır)")
+    text = path.read_text(encoding="utf-8")
     assert '"127.0.0.1:${DEVKUBBE_PORT:-8080}:8080"' in text  # yalnız bu bilgisayardan erişilir
     assert "PCC_SECRET_KEY_AUTO" in text and "read_only: true" in text
     assert "\n      PCC_WEB_DIR" not in text  # tarayıcı arayüzü varsayılan kapalı

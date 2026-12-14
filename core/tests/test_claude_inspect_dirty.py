@@ -10,7 +10,7 @@ from typing import Any
 from pcc.claude.fix_service import execute_local
 from pcc.claude.runner import DONE_MARKER, FakeClaudeRunner
 from pcc.services import Services
-from test_claude_fix import make_repo
+from test_claude_fix import _claude_cli_present, make_repo  # noqa: F401 — Claude CLI taklidi (autouse)
 from test_review_queue import make_project
 
 

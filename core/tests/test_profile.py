@@ -216,5 +216,7 @@ def test_0064_kullanimdaki_kurulumda_chrome_otomasyonu_acik_kalir(tmp_path: Path
 def test_ornek_profiller_gecerli(name: str) -> None:
     """Depodaki örnek profiller (profiles/) her zaman okunabilir kalmalı."""
     path = Path(__file__).resolve().parents[2] / "profiles" / name
+    if not path.is_file():
+        pytest.skip("depo kökü bu ortamda yok (Linux test imajına yalnız core/ kopyalanır)")
     prof = parse(path.read_text(encoding="utf-8"), "yaml", path)
     assert prof.error is None and prof.settings and prof.radar_presets

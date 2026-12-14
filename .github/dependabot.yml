@@ -1,23 +1,36 @@
+# Dependency updates: monthly, one grouped pull request per ecosystem (keeps the CI queue free).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule: {interval: weekly}
+    schedule: {interval: monthly}
+    groups:
+      actions: {patterns: ["*"]}
   - package-ecosystem: npm
     directory: /
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 2
+    groups:
+      npm: {patterns: ["*"]}
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 2
+    groups:
+      cargo: {patterns: ["*"]}
   - package-ecosystem: uv
     directory: /core
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 2
+    groups:
+      core: {patterns: ["*"]}
   - package-ecosystem: uv
     directory: /update-server
     schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    groups:
+      update-server: {patterns: ["*"]}
   - package-ecosystem: docker
     directory: /
     schedule: {interval: monthly}
+    open-pull-requests-limit: 1

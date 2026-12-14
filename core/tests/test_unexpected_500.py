@@ -118,6 +118,9 @@ def test_git_arka_plana_ayrilmaz(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_imaj_tini_ile_baslar() -> None:
-    dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text(encoding="utf-8")
+    path = Path(__file__).resolve().parents[2] / "Dockerfile"
+    if not path.is_file():
+        pytest.skip("depo kökü bu ortamda yok (Linux test imajına yalnız core/ kopyalanır)")
+    dockerfile = path.read_text(encoding="utf-8")
     assert 'ENTRYPOINT ["/usr/bin/tini", "--", "pcc-core"]' in dockerfile
     assert " tini " in dockerfile.split("FROM ${PYTHON_IMAGE} AS runtime", 1)[1]

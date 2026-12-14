@@ -19,6 +19,7 @@ from pcc.growth.revert import RevertConflict, reverse_apply, revert_file
 from pcc.growth.service import GrowthError
 from pcc.services import Services
 from pcc.timeutil import now_iso, pacific_date
+from test_claude_fix import _claude_cli_present  # noqa: F401 — Claude CLI taklidi (autouse; CI'da claude yok)
 
 PROPERTY = "https://www.ornek.test/"
 SLUG = "hacerul-esved"

@@ -121,7 +121,9 @@ jobs:
         run: |
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           V="${{ needs.check.outputs.version }}"
-          docker build --target runtime -t "ghcr.io/$OWNER/devkubbe:$V" -t "ghcr.io/$OWNER/devkubbe:latest" .
-          docker build --target runtime -t "ghcr.io/$OWNER/devkubbe-update-server:$V" -t "ghcr.io/$OWNER/devkubbe-update-server:latest" update-server
+          # The source label links the new GHCR package to this repository; without it GITHUB_TOKEN gets "denied".
+          SRC="org.opencontainers.image.source=https://github.com/${{ github.repository }}"
+          docker build --target runtime --label "$SRC" -t "ghcr.io/$OWNER/devkubbe:$V" -t "ghcr.io/$OWNER/devkubbe:latest" .
+          docker build --target runtime --label "$SRC" -t "ghcr.io/$OWNER/devkubbe-update-server:$V" -t "ghcr.io/$OWNER/devkubbe-update-server:latest" update-server
           docker push --all-tags "ghcr.io/$OWNER/devkubbe"
           docker push --all-tags "ghcr.io/$OWNER/devkubbe-update-server"
