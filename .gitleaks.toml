@@ -1,0 +1,19 @@
+# gitleaks yapılandırması: varsayılan kurallar + yalnız SAHTE test değerleri için izin.
+# Gerçek bir gizli değer asla buraya eklenmez; yeni bir istisna gerekiyorsa değerin sahte olduğu doğrulanır.
+title = "DevKubbe gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake credentials in tests and documentation strings"
+paths = [
+  '''^core/tests/''',
+  '''^update-server/tests/''',
+  '''\.test\.tsx?$''',
+  '''^core/src/pcc/locales/en\.json$''',
+]
+regexes = [
+  '''pcs_birimTesti-0123456789_abc''',
+  '''BEGIN PRIVATE KEY-----' satırı girilmiş''',
+]
