@@ -34,8 +34,8 @@ Read endpoints are GET/HEAD only with CORS `*` (no cookies).
 ## Deploy
 
 [`update-server/docker-compose.yml`](../update-server/docker-compose.yml) runs the service with a read-only root
-filesystem, all capabilities dropped, 256 MB RAM, 0.5 CPU and a `guncelleme-veri` volume at `/srv/updates`. A
-published image is also available as `ghcr.io/kubilaytinmaz/devkubbe-update-server`.
+filesystem, all capabilities dropped, 256 MB RAM, 0.5 CPU and a `guncelleme-veri` volume at `/srv/updates`. No
+prebuilt image is published for it; build it from `update-server/` (`docker compose up -d --build`).
 
 | Variable | Required | Meaning |
 |---|---|---|

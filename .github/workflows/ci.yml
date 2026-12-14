@@ -74,7 +74,12 @@ jobs:
         run: uv sync --python 3.13 && uv run pytest -q -p no:cacheprovider
       - name: cargo test
         working-directory: apps/desktop/src-tauri
-        run: cargo test --lib --quiet
+        shell: bash
+        # tauri.conf.json bundles binaries/pcc-core (built by scripts/build-core.ps1); the build script only needs it
+        # to exist for unit tests.
+        run: |
+          mkdir -p binaries/pcc-core && touch binaries/pcc-core/.placeholder
+          cargo test --lib --quiet
 
   cekirdek:
     name: Çekirdek (ruff + pytest, Linux sunucu imajı)
