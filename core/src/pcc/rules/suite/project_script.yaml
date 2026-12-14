@@ -1,0 +1,19 @@
+# Motor paketi: project_script — repo betikleri yalnızca Faz 14'te izole klonda çalışır; şimdilik ATLANDI
+detector: project_script
+cases:
+  - name: örnek site sitemap betiği (çalıştırılmaz)
+    tags: [tr]
+    html: <p>x</p>
+    params: {path: scripts/verify-sitemap-diff.cjs, sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08}
+    expect: SKIPPED
+    reason: phase_pending
+  - name: JSON çıktılı betik (çalıştırılmaz)
+    html: <p>x</p>
+    params: {path: tools/check.py, sha256: 3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b, parse: json}
+    expect: SKIPPED
+    reason: phase_pending
+  - name: Hash biçimi geçersizse parametre HATASI
+    html: <p>x</p>
+    params: {path: x.sh, sha256: abc}
+    expect: ERROR
+    reason: bad_params

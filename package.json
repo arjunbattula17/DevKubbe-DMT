@@ -1,0 +1,14 @@
+{
+  "name": "project-control-center",
+  "private": true,
+  "version": "0.9.0",
+  "license": "MIT",
+  "description": "DevKubbe — SEO • GEO • GSC • CONTENT • SECURITY • PERFORMANCE • UI • AUTOMATION",
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "dev": "pnpm --filter desktop tauri dev",
+    "web": "pnpm --filter desktop dev",
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-app.ps1",
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1"
+  }
+}

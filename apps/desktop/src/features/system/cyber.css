@@ -1,0 +1,208 @@
+/*
+ * Sistem Durumu — siber tanılama konsolu (Faz 66). Yalnız bu sayfa: `.hud-skin:has(.hud-cyber)` kapsamında HUD renkleri
+ * terminal yeşiline döner (başlık bandı ve sahne zemini dahil). Sınıflar `cy-` önekli (hud.css ile çakışmaz).
+ * Hareket: tehdit panelinde dikey tarama çizgisi, çekirdekte dönen kesikli halka, uyarı/kritikte durum kelimesinde
+ * glitch, satırlar sırayla "yazılır" (clip-path), konsol sonunda yanıp sönen imleç. Hepsi transform/opacity/clip-path;
+ * azaltılmış harekette durur. Renk ve sayı yalnız ölçülmüş denetimden (kural 6).
+ */
+
+.hud-skin:has(.hud-cyber) {
+  --hud-cyan: #2bff9a;
+  --hud-edge: rgb(43 255 154 / 0.3);
+  --hud-edge-soft: rgb(43 255 154 / 0.13);
+  --cy-green: #2bff9a;
+  --cy-amber: #ffc23d;
+  --cy-red: #ff2b55;
+  --cy-off: #5f7f8c;
+  background:
+    radial-gradient(60% 35% at 50% 0%, rgb(43 255 154 / 0.07), transparent 70%),
+    linear-gradient(rgb(43 255 154 / 0.03) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgb(43 255 154 / 0.03) 1px, transparent 1px) 0 0 / 40px 40px,
+    #010805;
+}
+/* CRT tarama çizgileri: tüm sayfanın üstünde çok hafif (tıklanmaz) */
+.hud-skin:has(.hud-cyber)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+.hud-skin:has(.hud-cyber) .hud-backdrop-glow { background: radial-gradient(42% 36% at 86% 8%, rgb(43 255 154 / 0.1), transparent 70%), radial-gradient(36% 30% at 8% 96%, rgb(255 43 85 / 0.06), transparent 70%); }
+.hud-skin:has(.hud-cyber) .ui-page-title::before { color: var(--cy-green); text-shadow: 0 0 8px var(--cy-green); }
+
+.cy-console-tag {
+  padding: 3px 9px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--cy-green);
+  border: 1px solid rgb(43 255 154 / 0.4);
+  background: rgb(43 255 154 / 0.06);
+  animation: cy-blink 2.4s steps(1) infinite;
+}
+@keyframes cy-blink { 92% { opacity: 1; } 94% { opacity: 0.3; } 96% { opacity: 1; } }
+
+.hud-cyber { font-family: var(--font-mono); }
+.cy-dim { font-size: 10.5px; color: var(--cy-off); }
+.cy-label { font-size: 9.5px; letter-spacing: 0.22em; color: var(--cy-off); }
+
+/* ---- tehdit paneli ---- */
+.cy-threat {
+  --c: var(--cy-green);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  padding: 16px 18px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 55%), rgb(0 10 6 / 0.75);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  box-shadow: inset 0 0 40px color-mix(in srgb, var(--c) 10%, transparent), 0 0 24px -12px var(--c);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.cy-threat[data-level="warn"] { --c: var(--cy-amber); }
+.cy-threat[data-level="bad"] { --c: var(--cy-red); }
+.cy-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40%;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 14%, transparent) 85%, color-mix(in srgb, var(--c) 45%, transparent));
+  pointer-events: none;
+  animation: cy-scan 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes cy-scan { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
+
+.cy-core { position: relative; display: grid; place-items: center; width: 132px; height: 132px; }
+.cy-core svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cy-core-outer { fill: none; stroke: color-mix(in srgb, var(--c) 35%, transparent); stroke-width: 1; }
+.cy-core-dash {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-dasharray: 3 9;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.7;
+  animation: hud-spin 12s linear infinite;
+}
+.cy-threat[data-level="bad"] .cy-core-dash { animation-duration: 3s; }
+.cy-core-track { fill: none; stroke: rgb(255 255 255 / 0.06); stroke-width: 7; }
+.cy-core-seg { fill: none; stroke-width: 7; animation: cy-seg 1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.cy-core-seg[data-k="ok"] { stroke: var(--cy-green); }
+.cy-core-seg[data-k="warn"] { stroke: var(--cy-amber); }
+.cy-core-seg[data-k="bad"] { stroke: var(--cy-red); }
+.cy-core-seg[data-k="off"] { stroke: var(--cy-off); }
+@keyframes cy-seg { from { stroke-dasharray: 0 400; } }
+.cy-core-inner { fill: rgb(0 8 4 / 0.95); stroke: color-mix(in srgb, var(--c) 40%, transparent); stroke-width: 1; }
+.cy-core-word {
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--c);
+  text-shadow: 0 0 10px var(--c);
+}
+/* glitch: yalnız uyarı/kritikte; iki kayık kopya kısa aralıklarla kayar */
+.cy-threat:not([data-level="ok"]) .cy-core-word::before,
+.cy-threat:not([data-level="ok"]) .cy-core-word::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cy-threat:not([data-level="ok"]) .cy-core-word::before { color: #19f0ff; animation: cy-glitch-a 2.2s steps(1) infinite; }
+.cy-threat:not([data-level="ok"]) .cy-core-word::after { color: #ff2bd6; animation: cy-glitch-b 2.2s steps(1) infinite; }
+@keyframes cy-glitch-a { 0%, 86%, 100% { transform: none; clip-path: inset(0 0 100% 0); } 88% { transform: translate(-2px, -1px); clip-path: inset(10% 0 55% 0); } 92% { transform: translate(2px, 1px); clip-path: inset(60% 0 10% 0); } }
+@keyframes cy-glitch-b { 0%, 87%, 100% { transform: none; clip-path: inset(0 0 100% 0); } 89% { transform: translate(2px, 0); clip-path: inset(40% 0 30% 0); } 93% { transform: translate(-2px, 1px); clip-path: inset(5% 0 75% 0); } }
+
+.cy-threat-main { display: grid; min-width: 0; gap: 3px; }
+.cy-threat-title { font-size: 20px; font-weight: 800; letter-spacing: 0.06em; color: #fff; text-shadow: 0 0 12px var(--c); }
+.cy-threat-body { font-family: var(--font-sans, inherit); font-size: 12px; color: #9fd8bd; }
+.cy-threat-foot { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+
+.cy-counters { display: grid; grid-template-columns: repeat(2, minmax(5.5rem, auto)); gap: 6px; }
+.cy-counters > div { --k: var(--cy-green); padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--k) 35%, transparent); border-left: 2px solid var(--k); background: rgb(0 0 0 / 0.4); }
+.cy-counters > div[data-k="warn"] { --k: var(--cy-amber); }
+.cy-counters > div[data-k="bad"] { --k: var(--cy-red); }
+.cy-counters > div[data-k="off"] { --k: var(--cy-off); }
+.cy-counters dt { font-size: 9px; letter-spacing: 0.18em; color: var(--cy-off); }
+.cy-counters dd { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--k); text-shadow: 0 0 8px var(--k); }
+.cy-counters > div[data-zero="true"] dd { color: var(--cy-off); text-shadow: none; }
+@media (max-width: 900px) { .cy-threat { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
+
+/* ---- terminal grupları ---- */
+.cy-term {
+  --t: var(--cy-green);
+  position: relative;
+  overflow: hidden;
+  background: rgb(0 8 4 / 0.78);
+  border: 1px solid color-mix(in srgb, var(--t) 28%, transparent);
+  box-shadow: inset 0 0 30px color-mix(in srgb, var(--t) 6%, transparent);
+  animation: hud-skin-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.cy-term[data-tone="warn"] { --t: var(--cy-amber); }
+.cy-term[data-tone="bad"] { --t: var(--cy-red); }
+.cy-term-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--t) 22%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--t) 12%, transparent), transparent 70%);
+}
+.cy-term-dots { display: inline-flex; gap: 4px; }
+.cy-term-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--cy-off); }
+.cy-term-dots i:first-child { background: var(--t); box-shadow: 0 0 6px var(--t); }
+.cy-prompt { font-size: 10.5px; color: var(--cy-off); }
+.cy-term-title { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t); text-shadow: 0 0 8px color-mix(in srgb, var(--t) 60%, transparent); }
+.cy-term-state { margin-left: auto; padding: 1px 8px; font-size: 10px; letter-spacing: 0.08em; color: var(--t); border: 1px solid color-mix(in srgb, var(--t) 45%, transparent); }
+.cy-term-body { padding: 4px 12px 8px; }
+
+.cy-row {
+  --r: var(--cy-green);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgb(43 255 154 / 0.1);
+  animation: cy-type 0.5s steps(14) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 0.15s);
+}
+.cy-row:last-child { border-bottom: 0; }
+.cy-row[data-k="warn"] { --r: var(--cy-amber); }
+.cy-row[data-k="bad"] { --r: var(--cy-red); background: linear-gradient(90deg, rgb(255 43 85 / 0.08), transparent 40%); }
+.cy-row[data-k="off"] { --r: var(--cy-off); }
+@keyframes cy-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.cy-tag { flex-shrink: 0; width: 5.6rem; padding-top: 1px; font-size: 11px; font-weight: 800; color: var(--r); text-shadow: 0 0 6px color-mix(in srgb, var(--r) 60%, transparent); }
+.cy-row[data-k="bad"] .cy-tag { animation: hud-blink 1.2s steps(2) infinite; }
+.cy-row-label { font-size: 12.5px; font-weight: 700; color: #e6fff2; }
+.cy-row-detail { font-size: 11px; color: #8fbfa8; overflow-wrap: anywhere; }
+.cy-row-detail::before { content: "> "; color: var(--r); }
+.cy-fix { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 10.5px; letter-spacing: 0.06em; color: var(--cy-green); text-decoration: none; }
+.cy-fix:hover { color: #fff; text-shadow: 0 0 8px var(--cy-green); }
+/* durum rozeti satırın sonunda terminal etiketi gibi: ince çerçeve, mono */
+.hud-cyber .cy-row > :last-child { align-self: center; border-radius: 0; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ---- düğüm bilgisi ---- */
+.cy-spec { position: sticky; top: 12px; }
+.cy-spec-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 8px; padding: 4px 0; border-bottom: 1px dashed rgb(43 255 154 / 0.08); }
+.cy-spec-row dt { font-size: 10px; letter-spacing: 0.08em; color: var(--cy-off); }
+.cy-spec-row dt::after { content: " ="; color: rgb(43 255 154 / 0.5); }
+.cy-spec-row dd { min-width: 0; font-size: 11.5px; color: #e6fff2; overflow-wrap: anywhere; }
+.cy-spec-path { font-size: 10.5px !important; color: #8fbfa8 !important; }
+.cy-eof { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 10px; color: var(--cy-off); }
+.cy-cursor { display: inline-block; width: 7px; height: 13px; background: var(--cy-green); box-shadow: 0 0 6px var(--cy-green); animation: hud-blink 1s steps(2) infinite; }
+
+:root[data-hareket="azaltilmis"] .hud-cyber *,
+:root[data-hareket="azaltilmis"] .hud-cyber *::before,
+:root[data-hareket="azaltilmis"] .hud-cyber *::after,
+:root[data-hareket="azaltilmis"] .cy-console-tag { animation: none !important; }
+:root[data-hareket="azaltilmis"] .cy-scan { display: none; }

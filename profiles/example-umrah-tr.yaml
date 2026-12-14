@@ -1,0 +1,17 @@
+# Örnek profil: Türkiye'de umre/hac seyahati yapan sitelerden oluşan bir portföy.
+settings:
+  discovery.roots: ["D:/projeler"]
+  app.timezone: "Europe/Istanbul"
+  # Ramazan ve Hac dönemleri etki takvimine ve büyüme deneylerine girer.
+  impact.islamic_calendar: true
+  # Hazır haber kaynağı paketi (Diyanet, Suudi resmî kaynakları, sektör haberleri).
+  radar.source_pack: "tr-hac-umre"
+  indexing.auto_approve: true
+radar:
+  presets:
+    ornek-umre:
+      focus: "Umre turu ve otel karşılaştırma sitesi; okur kendi umresini planlayan bireysel yolcu."
+      keywords: ["umre", "hac", "nusuk", "umre vizesi", "mekke otelleri", "medine otelleri"]
+    ornek-vize:
+      focus: "Suudi Arabistan vize başvuru rehberi."
+      keywords: ["suudi vizesi", "umre vizesi", "turist vizesi", "e-vize"]

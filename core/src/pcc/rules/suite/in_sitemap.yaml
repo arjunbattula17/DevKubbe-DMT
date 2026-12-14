@@ -1,0 +1,100 @@
+# Motor paketi: in_sitemap — dizine girebilen sayfa, başarıyla okunmuş sitemap'te var mı (site verisi: site.sitemap)
+detector: in_sitemap
+cases:
+  - name: Türkçe yazı sitemap'te var
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/, https://ornek.com/blog/umre-rehberi]
+    html: '<title>Umre rehberi</title><link rel="canonical" href="https://ornek.com/blog/umre-rehberi">'
+    params: {}
+    expect: PASS
+    measured: {in_sitemap: true, sitemap_urls: 2}
+  - name: Sayfa sitemap'te yok
+    network: false
+    page_url: https://ornek.com/blog/yeni-yazi
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/, https://ornek.com/blog/umre-rehberi]
+    html: <title>Yeni yazı</title>
+    params: {}
+    expect: FAIL
+    reason: missing
+  - name: Sitemap hiç okunmadı → ATLANDI ("yok" sayılmaz)
+    network: false
+    http: {status: 200}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: SKIPPED
+    reason: no_sitemap_data
+  - name: noindex sayfanın sitemap'te olması gerekmez
+    network: false
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/]
+    html: '<meta name="robots" content="noindex"><title>Arama sonuçları</title>'
+    params: {}
+    expect: NOT_APPLICABLE
+    reason: not_indexable
+  - name: Canonical başka sayfayı gösteriyor → kapsam dışı
+    tags: [edge]
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi/2
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/blog/umre-rehberi]
+    html: '<link rel="canonical" href="https://ornek.com/blog/umre-rehberi"><title>Umre rehberi 2</title>'
+    params: {}
+    expect: NOT_APPLICABLE
+    reason: not_indexable
+  - name: only_indexable kapalıysa noindex sayfa da aranır
+    tags: [edge]
+    network: false
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/]
+    html: '<meta name="robots" content="noindex"><title>Sayfa</title>'
+    params: {only_indexable: false}
+    expect: FAIL
+    reason: missing
+  - name: Türkçe karakterli adres yüzde kodlamasıyla da eşleşir
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/blog/%C3%BCmre-sorular%C4%B1
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/blog/ümre-soruları]
+    html: <title>Umre soruları</title>
+    params: {}
+    expect: PASS
+  - name: Arapça adres sitemap'te var
+    tags: [ar]
+    network: false
+    page_url: https://ornek.com/ar/%D8%B5%D9%81%D8%AD%D8%A9
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/ar/صفحة]
+    html: '<html lang="ar" dir="rtl"><title>صفحة اختبار</title></html>'
+    params: {}
+    expect: PASS
+  - name: İzleme parametreli adres yine aynı sayfa sayılır
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi?utm_source=instagram
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/blog/umre-rehberi]
+    html: <title>Umre rehberi</title>
+    params: {}
+    expect: PASS
+  - name: BOM'lu belge
+    tags: [bom]
+    bom: true
+    network: false
+    http: {status: 200}
+    site:
+      sitemap: [https://ornek.com/sayfa]
+    html: <title>Sayfa</title>
+    params: {}
+    expect: PASS

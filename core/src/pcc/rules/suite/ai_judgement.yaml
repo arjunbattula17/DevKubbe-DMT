@@ -1,0 +1,25 @@
+# Motor paketi: ai_judgement — varsayılan kapalı (ATLANDI); açıkken sağlayıcının kararı (burada taklit)
+detector: ai_judgement
+cases:
+  - name: AI kapalı → ATLANDI
+    tags: [tr]
+    html: <h1>Umre Rehberi</h1><article><p>İçerik</p></article>
+    params: {rubric: Giriş paragrafı arama niyetine doğrudan cevap veriyor mu?}
+    expect: SKIPPED
+    reason: ai_disabled
+  - name: AI (taklit) uygun buldu
+    html: <h1>Umre Rehberi</h1><article><p>İçerik</p></article>
+    params: {rubric: Giriş paragrafı arama niyetine doğrudan cevap veriyor mu?}
+    ai: {verdict: PASS, reason: Giriş soruya doğrudan cevap veriyor}
+    expect: PASS
+  - name: AI (taklit) uygun bulmadı
+    tags: [ar]
+    html: '<h1>دليل العمرة</h1><article><p>نص</p></article>'
+    params: {rubric: هل تجيب المقدمة عن سؤال القارئ مباشرة؟}
+    ai: {verdict: FAIL, reason: Giriş konudan uzak}
+    expect: FAIL
+  - name: Çok kısa değerlendirme ölçütü → parametre HATASI
+    html: <p>x</p>
+    params: {rubric: kısa}
+    expect: ERROR
+    reason: bad_params

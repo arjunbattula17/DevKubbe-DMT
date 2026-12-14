@@ -1,0 +1,45 @@
+# Motor paketi: attribute_coverage — öğelerin yeterli oranında anlamlı öznitelik (ör. alt metin) var mı
+detector: attribute_coverage
+cases:
+  - name: İçerik görsellerinin hepsinde anlamlı alt metin
+    tags: [tr]
+    html: |
+      <article>
+        <img src="/kabe.webp" alt="Kâbe'nin önünde ihramlı hacı adayları">
+        <img src="/medine.webp" alt="Mescid-i Nebevi'nin şemsiyeleri">
+      </article>
+    params: {slot: main_content, selector: img, attribute: alt, min_ratio: 0.9, min_length: 5}
+    expect: PASS
+    measured: {covered: 2, total: 2, decorative: 0}
+  - name: Alt metni yok ya da anlamsız
+    tags: [tr]
+    html: '<article><img src="/a.webp"><img src="/b.webp" alt="resim"></article>'
+    params: {slot: main_content, reject: ["resim", "görsel"]}
+    expect: FAIL
+    reason: coverage
+    measured: {covered: 0, total: 2}
+  - name: Bilinçli boş alt (süs görseli) paydaya girmez
+    html: '<article><img src="/cizgi.svg" alt=""><img src="/kabe.webp" alt="Kâbe ve Mescid-i Haram"></article>'
+    params: {slot: main_content, min_length: 5}
+    expect: PASS
+    measured: {covered: 1, total: 1, decorative: 1}
+  - name: Alt metin dosya adının aynısı
+    html: '<article><img src="/img/umre-vizesi.webp" alt="umre-vizesi"></article>'
+    params: {slot: main_content, reject: ["{filename}"]}
+    expect: FAIL
+    reason: coverage
+  - name: Türkçe büyük harfli yasak değer ('GÖRSEL') de yakalanır
+    tags: [tr]
+    html: '<article><img src="/x.webp" alt="GÖRSEL"></article>'
+    params: {slot: main_content, reject: ["görsel"]}
+    expect: FAIL
+  - name: Yalnız izleme pikseli varsa uygulanamaz
+    html: '<article><img src="/px.gif" width="1" height="1"></article>'
+    params: {slot: main_content}
+    expect: NOT_APPLICABLE
+    reason: nothing_to_check
+  - name: Arapça alt metin
+    tags: [ar]
+    html: '<article><img src="/haram.webp" alt="المسجد الحرام في مكة المكرمة"></article>'
+    params: {slot: main_content, min_length: 5}
+    expect: PASS

@@ -1,0 +1,35 @@
+# Motor paketi: external_link_count — ana içerikte dış kaynak bağlantıları (rel filtresiyle)
+detector: external_link_count
+cases:
+  - name: Resmî kaynağa bağlantı
+    tags: [tr]
+    page_url: https://ornek.com/blog/umre
+    html: '<article><p>Kaynak: <a href="https://www.diyanet.gov.tr/tr-TR/">Diyanet</a></p></article>'
+    params: {slot: main_content, min: 1}
+    expect: PASS
+    measured: {count: 1}
+  - name: Yalnız nofollow/sponsored bağlantı (yok sayılır)
+    page_url: https://ornek.com/blog/umre
+    html: '<article><a rel="nofollow" href="https://a.com/">A</a><a rel="sponsored noopener" href="https://b.com/">B</a></article>'
+    params: {slot: main_content, min: 1, rel_ignore: [nofollow, sponsored]}
+    expect: FAIL
+    reason: too_few
+  - name: Projenin diğer alan adı iç bağlantı sayılır
+    page_url: https://ornek.com/x
+    project_hosts: [ornek.com.tr]
+    html: '<article><a href="https://ornek.com.tr/tur">Tur</a></article>'
+    params: {slot: main_content, min: 1}
+    expect: FAIL
+    measured: {count: 0}
+  - name: Arapça çapa metinli dış bağlantı
+    tags: [ar]
+    page_url: https://ornek.com/ar/umre
+    html: '<article dir="rtl"><a href="https://www.haj.gov.sa/">وزارة الحج والعمرة</a></article>'
+    params: {slot: main_content, min: 1}
+    expect: PASS
+  - name: Aynı dış adres tek sayılır
+    page_url: https://ornek.com/x
+    html: '<article><a href="https://a.com/x">A</a><a href="https://a.com/x#b">A2</a></article>'
+    params: {slot: main_content, min: 2}
+    expect: FAIL
+    measured: {count: 1}

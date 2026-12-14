@@ -1,0 +1,49 @@
+# PCC merkezi sunucusu (Coolify ya da herhangi bir Docker sunucusu).
+# - TLS'i ters vekil (Coolify'da Traefik) sonlandırır; konteyner yalnızca iç ağda 8080'i dinler, port yayınlanmaz.
+# - Zorunlu ortam değişkenleri: PCC_PUBLIC_URL, PCC_SECRET_KEY (ayrıntı: docs/deploy/sunucu-kurulumu.md).
+# - Veri tek bir birimde (/srv/pcc): veritabanı, yedekler, loglar, eski GSC kopyaları. Birim YEDEKLENMELİDİR.
+# Yerel deneme için: docker compose -f docker-compose.yml -f docker-compose.yerel.yml up --build
+
+services:
+  pcc:
+    build:
+      context: .
+      target: runtime
+    image: pcc-sunucu:${PCC_VERSION:-0.9.0}
+    restart: unless-stopped
+    environment:
+      # Zorunlu; kısa `:?` biçimi bilinçli: Coolify açıklamalı `${X:?metin}` biçimini değişken adı/değeri olarak bozuyor.
+      PCC_PUBLIC_URL: ${PCC_PUBLIC_URL:?}
+      # Anahtar compose düzeyinde zorunlu tutulmaz: Coolify derlemede de tüm değişkenleri çözer ve derleme
+      # değişkenlerini imaja ARG olarak gömer; anahtar yalnız çalışma zamanında verilir (derlemeye girmez).
+      # Zorunluluk uygulamadadır: anahtar yoksa PCC açılmaz (pcc/crypto.py, "PCC_SECRET_KEY gerekli").
+      PCC_SECRET_KEY: ${PCC_SECRET_KEY:-}
+      # Yalnız Docker iç ağlarından gelen vekile (Coolify Traefik) güvenilir. '*' KULLANMAYIN: o zaman uvicorn
+      # X-Forwarded-For'un en soldaki (istemcinin uydurabildiği) değerini alır ve IP başına giriş sınırı aşılır.
+      # Bu ağlarla en sağdan ilk güvenilmeyen adres = Traefik'in eklediği gerçek istemci IP'si.
+      PCC_FORWARDED_ALLOW_IPS: ${PCC_FORWARDED_ALLOW_IPS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      PCC_ALLOWED_ORIGINS: ${PCC_ALLOWED_ORIGINS:-}
+      # Uygulamanın saat dilimi Ayarlar > Genel (app.timezone) ile seçilir; boşsa bu değer kullanılır.
+      TZ: ${TZ:-UTC}
+    volumes:
+      - pcc-veri:/srv/pcc
+    # Güvenlik sıkılaştırması: kök dosya sistemi salt-okunur, yetkiler düşürülmüş, yeni yetki kazanılamaz.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Paylaşılan sunucuyu (8 GB RAM) korumak için kaynak sınırı.
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  pcc-veri:

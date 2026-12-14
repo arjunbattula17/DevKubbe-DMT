@@ -1,0 +1,335 @@
+# Blog Makale Stratejisi — PCC ile birlikte gelen hazır strateji (taslak olarak yüklenir).
+# Bu dosya yalnızca başlangıç içeriğidir: kurallar Strateji Merkezi'nden düzenlenir, yeni sürümler oluşturulur.
+# Her kuralın GOOD/BAD/EDGE testleri etkinleştirmeden önce otomatik çalışır; başarısız test etkinleştirmeyi engeller.
+# 'fixture: blog-tam' PCC ile gelen eksiksiz örnek makaledir (Kural Laboratuvarı'nda da görülebilir).
+schema: pcc.strategy/v1
+key: blog-makale
+name: Blog Makale Stratejisi
+version: 1.0.0
+category: content
+description: >-
+  Blog makalelerinin SEO, içerik, GEO ve görsel açısından yayına hazır olup olmadığını denetler.
+  Puanlar Google sıralama puanı değildir; her kural ayrı ayrı görünür.
+applies_to:
+  page_types: [blog_article]
+requires_slots: [main_content, cover_image]
+defaults:
+  max_age: 14d
+  verification: {method: recheck, after: deploy, retries: [5m, 30m, 2h, 24h]}
+changelog: İlk sürüm.
+rules:
+  - id: BLOG-001
+    name: Title mevcut ve uzunluğu uygun
+    category: seo
+    severity: high
+    risk: B
+    fix_scope: either
+    detector: {type: text_length, params: {source: title, unit: chars, pass: [30, 65], warn: [20, 75], on_missing: FAIL}}
+    recommendation: Title 30–65 karakter olsun; ana anahtar kelime başa yakın, marka sonda.
+    tests:
+      - {kind: GOOD, html: "<title>Umre Vizesi 2026: Gerekli Belgeler ve Başvuru Adımları</title>", expect: PASS}
+      - {kind: BAD, html: "<title></title>", expect: FAIL}
+      - {kind: EDGE, html: "<title>Umre &amp; Hac Rehberi | Sefernur 2026</title>", expect: PASS, evidence: {length: 34}, note: HTML varlıkları çözülerek sayılır}
+
+  - id: BLOG-002
+    name: H1 mevcut
+    category: seo
+    severity: high
+    risk: A
+    fix_scope: template
+    detector: {type: element_exists, params: {selector: h1, exclude_hidden: true}}
+    recommendation: Sayfada görünür bir H1 başlığı olmalı.
+    tests:
+      - {kind: GOOD, html: "<h1>Umre Rehberi</h1>", expect: PASS}
+      - {kind: BAD, html: "<h2>Umre Rehberi</h2>", expect: FAIL}
+      - {kind: EDGE, html: "<h1 hidden>Gizli</h1>", expect: FAIL, note: Gizli H1 sayılmaz}
+
+  - id: BLOG-003
+    name: Tek H1 ve düzgün başlık hiyerarşisi
+    category: seo
+    severity: medium
+    risk: A
+    fix_scope: template
+    detector:
+      type: composite
+      params:
+        all:
+          - {type: element_count, params: {selector: h1, exclude_hidden: true, equals: 1}}
+          - {type: heading_structure, params: {slot: main_content, no_skipped_levels: true, min_h2: 2}, on_fail: WARN}
+    recommendation: Tek H1 kullanın; H2 → H3 sırasını atlamayın, en az iki H2 bölümü olsun.
+    tests:
+      - {kind: GOOD, html: "<h1>A</h1><article><h2>B</h2><h3>C</h3><h2>D</h2></article>", expect: PASS}
+      - {kind: BAD, html: "<h1>Logo</h1><h1>Umre Rehberi</h1>", expect: FAIL}
+      - {kind: EDGE, html: "<h1>A</h1><article><h2>B</h2><h4>C</h4><h2>D</h2></article>", expect: WARN}
+
+  - id: BLOG-004
+    name: Meta description mevcut ve 70–160 karakter
+    category: seo
+    severity: medium
+    risk: B
+    fix_scope: content
+    detector: {type: text_length, params: {source: meta_description, unit: chars, pass: [70, 160], warn: [50, 180], on_missing: FAIL}}
+    recommendation: Sayfayı özetleyen, sorguya cevap veren 70–160 karakterlik bir açıklama yazın.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<meta name="description" content="Umre turları.">', expect: FAIL}
+      - {kind: EDGE, html: '<meta name="description" content="Umre vizesi başvurusu için gereken belgeler ve adımlar burada.">', expect: WARN, evidence: {length: 62}, note: Uyarı aralığında}
+
+  - id: BLOG-005
+    name: Gövdede yeterli iç bağlantı
+    category: seo
+    severity: medium
+    risk: B
+    fix_scope: content
+    detector: {type: internal_link_count, params: {slot: main_content, min: 3, distinct: true}}
+    recommendation: Makale gövdesinden ilgili en az 3 farklı iç sayfaya bağlantı verin.
+    depends_on: [crawl_graph]
+    tests:
+      - {kind: GOOD, fixture: blog-tam, page_url: "https://ornek.com/blog/umre-vizesi-rehberi", expect: PASS}
+      - {kind: BAD, html: '<article><p>Ayrıntılar için <a href="/blog/ihram">ihram rehberine</a> bakın.</p></article>', expect: FAIL}
+      - kind: EDGE
+        page_url: https://ornek.com/sayfa
+        html: '<article><a href="/a">A</a><a href="/a#yorum">A</a><a href="/b">B</a><a href="https://ornek.com/sayfa">Bu sayfa</a></article>'
+        expect: FAIL
+        evidence: {count: 2}
+        note: Tekrar eden adres ve sayfanın kendisine bağlantı sayılmaz
+
+  - id: BLOG-006
+    name: SSS (soru-cevap) bölümü mevcut
+    category: geo
+    severity: low
+    risk: B
+    fix_scope: content
+    detector: {type: faq_detected, params: {slot: main_content, min_pairs: 3, headings: ["(?i)sıkça sorulan", "(?i)\\bsss\\b", "(?i)merak edilen"]}}
+    recommendation: Okuyucunun sorduğu en az 3 soruyu net ve kısa cevaplarla ekleyin.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: "<article><h2>Umre</h2><p>Bilgi metni burada yer alıyor.</p></article>", expect: FAIL}
+      - kind: EDGE
+        html: >-
+          <article><h2>Merak Edilenler</h2><h3>Vize başvurusu nasıl yapılır</h3><p>Başvuru acentemiz aracılığıyla çevrim içi yapılır.</p>
+          <h3>Ödeme seçenekleri</h3><p>Kredi kartına taksit ve havale ile ödeme seçenekleri vardır.</p>
+          <h3>İptal koşulları</h3><p>Uçuştan otuz gün öncesine kadar ücretsiz iptal yapılabilir.</p></article>
+        expect: PASS
+        note: SSS bölüm başlığı altındaki soru işaretsiz alt başlıklar da sorudur
+
+  - id: BLOG-007
+    name: FAQPage şeması görünür SSS ile uyumlu
+    category: geo
+    severity: low
+    risk: A
+    fix_scope: template
+    detector: {type: schema_type_present, params: {types: [FAQPage], must_match_visible: true}}
+    recommendation: Görünür SSS bölümünü FAQPage JSON-LD ile işaretleyin; şemadaki soru-cevaplar sayfadakiyle aynı olsun.
+    note: Google 2023'ten beri FAQ zengin sonucunu yalnızca yetkili kamu ve sağlık sitelerinde gösteriyor. Bu kural yapı ve GEO içindir, sıralama vaadi değildir.
+    depends_on: [BLOG-006]
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: "<article><h3>Umre vizesi kaç günde çıkar?</h3><p>Birkaç iş günü içinde çıkar.</p></article>", expect: FAIL}
+      - kind: EDGE
+        html: >-
+          <script type="application/ld+json">{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"İhramda parfüm kullanılır mı?"}]}</script>
+          <article><h3>Umre vizesi kaç günde çıkar?</h3><p>Birkaç iş günü.</p></article>
+        expect: FAIL
+        note: Şemadaki soru sayfada görünmüyor
+
+  - id: BLOG-008
+    name: Kapak görseli mevcut
+    category: media
+    severity: medium
+    risk: A
+    fix_scope: content
+    detector: {type: element_exists, params: {slot: cover_image}}
+    recommendation: Makalenin başında konuyu anlatan bir kapak görseli kullanın.
+    tests:
+      - {kind: GOOD, html: '<article><img src="/kapak.webp" alt="Kâbe"><p>Metin</p></article>', expect: PASS}
+      - {kind: BAD, html: "<article><p>Görselsiz yazı</p></article>", expect: FAIL}
+      - {kind: EDGE, html: '<header><img src="/logo.svg" alt="Logo"></header><article><p>Yazı</p></article>', expect: FAIL, note: Üst bilgideki logo kapak görseli sayılmaz}
+
+  - id: BLOG-009
+    name: OG görseli erişilebilir ve en az 1200×630
+    category: social
+    severity: medium
+    risk: A
+    fix_scope: either
+    detector:
+      type: url_resolves
+      params: {source: 'meta[property="og:image"]@content', absolute_https: true, expect: {status: 200, content_type: "image/*"}, image: {min_width: 1200, min_height: 630}, on_redirect: WARN}
+    recommendation: Paylaşımlarda görünen OG görseli mutlak https adresli, erişilebilir ve en az 1200×630 olsun.
+    tests:
+      - kind: GOOD
+        html: '<meta property="og:image" content="https://ornek.com/og.webp">'
+        expect: PASS
+        mocks: {"https://ornek.com/og.webp": {status: 200, content_type: image/webp, width: 1200, height: 630}}
+      - {kind: BAD, html: '<meta property="og:image" content="/og.jpg">', expect: FAIL, note: Göreli adres}
+      - kind: EDGE
+        html: '<meta property="og:image" content="https://ornek.com/og.jpg">'
+        expect: WARN
+        mocks:
+          "https://ornek.com/og.jpg": {status: 301, location: "https://cdn.ornek.com/og.jpg"}
+          "https://cdn.ornek.com/og.jpg": {status: 200, content_type: image/jpeg, width: 1200, height: 630}
+
+  - id: BLOG-010
+    name: İçerik görsellerinde alt metin
+    category: media
+    severity: medium
+    risk: A
+    fix_scope: content
+    detector: {type: attribute_coverage, params: {slot: main_content, selector: img, attribute: alt, min_ratio: 0.9, min_length: 5, reject: ["resim", "görsel", "image", "{filename}"]}}
+    recommendation: Her görsele içeriği anlatan, dosya adı olmayan bir alt metin yazın.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<article><img src="/a.webp"><img src="/b.webp" alt="resim"></article>', expect: FAIL}
+      - {kind: EDGE, html: '<article><img src="/umre-vizesi.webp" alt="umre-vizesi"></article>', expect: FAIL, note: Dosya adının aynısı alt metin sayılmaz}
+
+  - id: BLOG-011
+    name: Canonical doğru
+    category: seo
+    severity: high
+    risk: C
+    fix_scope: template
+    detector: {type: canonical_valid, params: {absolute: true, https: true, self_referencing: true, resolves: true}}
+    recommendation: Canonical mutlak https adresli ve sayfanın kendisini göstermeli. Canonical değişikliği yüksek risklidir; onaysız yapılmaz.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, page_url: "https://ornek.com/blog/umre-vizesi-rehberi", http: {status: 200}, expect: PASS}
+      - {kind: BAD, html: '<link rel="canonical" href="/blog/umre">', page_url: "https://ornek.com/blog/umre", expect: FAIL, note: Göreli adres}
+      - kind: EDGE
+        page_url: https://ornek.com/blog/umre
+        html: '<html><head><title>Umre</title><img src="/sayac.gif"><link rel="canonical" href="https://ornek.com/blog/umre"></head><body></body></html>'
+        expect: FAIL
+        note: head geçersiz öğeyle kapanınca canonical gövdeye düşer; Google yok sayar
+
+  - id: BLOG-012
+    name: Breadcrumb mevcut
+    category: seo
+    severity: low
+    risk: A
+    fix_scope: template
+    detector:
+      type: composite
+      params:
+        any:
+          - {type: schema_type_present, params: {types: [BreadcrumbList]}}
+          - {type: element_exists, params: {slot: breadcrumb}}
+    recommendation: Görünür bir içerik yolu (breadcrumb) ve BreadcrumbList şeması ekleyin.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: "<article><p>Yazı</p></article>", expect: FAIL}
+      - {kind: EDGE, html: '<nav class="breadcrumb"><a href="/">Ana sayfa</a> › Blog</nav><article><p>Yazı</p></article>', expect: PASS, note: Şema olmasa da görünür breadcrumb yeterli}
+
+  - id: BLOG-013
+    name: Arama niyeti karşılanıyor (AI değerlendirmesi)
+    category: content
+    severity: medium
+    risk: B
+    fix_scope: content
+    detector:
+      type: ai_judgement
+      params:
+        provider: ollama
+        inputs: [title, h1, intro_300w, gsc_top_queries_28d]
+        samples: 3
+        rubric: İlk 300 kelime, en çok gösterim alan sorguların niyetine doğrudan cevap veriyor mu?
+        output: {verdict: [PASS, WARN, FAIL], confidence: number, reasons: [string]}
+        cache_by: [content_hash, rubric_hash, model]
+    calibration: {labeled_examples_min: 20, agreement_min: 0.85}
+    recommendation: Girişte okuyucunun asıl sorusuna doğrudan cevap verin; ayrıntıları sonra açın.
+    note: AI değerlendirmesi deterministik değildir; kalibre edilene kadar otomatik işleme gönderilmez.
+
+  - id: BLOG-014
+    name: Article şeması yazar ve tarihlerle (GEO)
+    category: geo
+    severity: high
+    risk: A
+    fix_scope: template
+    detector:
+      type: schema_field_present
+      params:
+        types: [Article, BlogPosting, NewsArticle]
+        fields: [headline, datePublished, dateModified, author.name, image]
+        checks: [{iso8601_tz: [datePublished, dateModified]}, {order: [datePublished, dateModified]}]
+    recommendation: Article/BlogPosting şemasında başlık, yazar, yayın ve güncellenme tarihleri ile görsel bulunsun.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<script type="application/ld+json">{"@type":"Article","headline":"Umre"}</script>', expect: FAIL}
+      - kind: EDGE
+        html: >-
+          <script type="application/ld+json">{"@type":"Article","headline":"Umre","datePublished":"2026-03-12","dateModified":"2026-03-20",
+          "author":{"@type":"Person","name":"Ayşe Demir"},"image":"https://ornek.com/kapak.webp"}</script>
+        expect: WARN
+        note: Saat dilimi belirtilmemiş tarihler uyarıdır
+
+  - id: BLOG-015
+    name: İçerik kapsamı yeterli
+    category: content
+    severity: medium
+    risk: B
+    fix_scope: content
+    detector: {type: word_count, params: {slot: main_content, min: 600, warn_below: 800}}
+    recommendation: Konuyu eksiksiz ele alın; ince içerikten kaçının (en az ~800 kelime önerilir, 600 altı ince sayılır).
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, fixture: blog-zayif, expect: FAIL}
+      - {kind: EDGE, fixture: blog-tam, slots: {main_content: .kaynaklar}, expect: FAIL, note: Proje seçicisi yalnız kaynakça bölümünü gösterirse yalnız o sayılır}
+
+  - id: BLOG-016
+    name: Sayfa dizine eklenebilir
+    category: indexing
+    severity: critical
+    risk: C
+    fix_scope: either
+    detector: {type: indexable, params: {require_status: 200, deny_noindex: true, respect_robots: true}}
+    recommendation: Makale 200 dönmeli, noindex içermemeli ve robots.txt tarafından engellenmemeli.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, http: {status: 200}, expect: PASS}
+      - {kind: BAD, html: '<meta name="robots" content="noindex, follow"><h1>Umre</h1>', http: {status: 200}, expect: FAIL}
+      - {kind: EDGE, html: "<h1>Bulunamadı</h1>", http: {status: 404}, expect: FAIL}
+
+  - id: BLOG-017
+    name: Sitemap'te mevcut
+    category: indexing
+    severity: medium
+    risk: A
+    fix_scope: either
+    detector: {type: in_sitemap, params: {}}
+    recommendation: Yayındaki makale sitemap'te yer almalı; değilse sitemap üretimini kontrol edin.
+    note: Test örnekleri sitemap verisi gerektirir; tarayıcıyla (Faz 4) birlikte eklenecek.
+
+  - id: BLOG-018
+    name: İçerik güncel
+    category: content
+    severity: low
+    risk: B
+    fix_scope: content
+    detector: {type: freshness, params: {source: dateModified, warn_after_days: 365, fail_after_days: 730}}
+    recommendation: Fiyat, tarih ve kural içeren bilgileri yılda en az bir kez güncelleyin.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, fixture: blog-zayif, expect: FAIL}
+      - {kind: EDGE, html: "<article><p>Tarihsiz yazı</p></article>", expect: WARN, note: Tarih yoksa bilinmiyor; geçti sayılmaz}
+
+  - id: BLOG-019
+    name: Güvenilir dış kaynaklara bağlantı
+    category: geo
+    severity: low
+    risk: B
+    fix_scope: content
+    detector: {type: external_link_count, params: {slot: main_content, min: 1, rel_ignore: [nofollow, sponsored]}}
+    recommendation: Resmî kurumlara (ör. Diyanet, Suudi makamları) kaynak bağlantısı verin.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<article><a rel="nofollow" href="https://a.com/">A</a></article>', expect: FAIL}
+      - {kind: EDGE, fixture: arapca-makale, expect: PASS, note: Arapça sayfada resmî kaynak bağlantısı}
+
+  - id: BLOG-020
+    name: Harekete geçirici bağlantı (CTA)
+    category: content
+    severity: info
+    risk: B
+    fix_scope: template
+    detector: {type: element_exists, params: {slot: cta}}
+    recommendation: Okuyucuyu bir sonraki adıma yönlendiren görünür bir CTA (WhatsApp, telefon, teklif) ekleyin.
+    tests:
+      - {kind: GOOD, html: '<a href="https://wa.me/905551112233">WhatsApp</a>', expect: PASS}
+      - {kind: BAD, html: "<article><p>İletişim için formu doldurun.</p></article>", expect: FAIL}
+      - {kind: EDGE, html: '<a href="tel:+905551112233">Hemen arayın</a>', expect: PASS}

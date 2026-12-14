@@ -1,0 +1,8 @@
+# Yalnız yerel deneme: docker compose -f docker-compose.yml -f docker-compose.yerel.yml up --build
+services:
+  guncelleme:
+    ports:
+      - "127.0.0.1:18081:8080"
+    environment:
+      UPDATE_PUBLISH_TOKEN: ${UPDATE_PUBLISH_TOKEN:-yerel-deneme-anahtari}
+      UPDATE_PUBLIC_URL: http://127.0.0.1:18081

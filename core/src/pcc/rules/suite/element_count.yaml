@@ -1,0 +1,36 @@
+# Motor paketi: element_count — görünür öğe sayısı sınırlar içinde mi
+detector: element_count
+cases:
+  - name: Tek H1
+    tags: [tr]
+    html: <h1>Umre Rehberi</h1><h2>Gerekli belgeler</h2>
+    params: {selector: h1, equals: 1}
+    expect: PASS
+    measured: {count: 1}
+  - name: Logo H1 + başlık H1 = iki H1
+    tags: [tr]
+    html: '<header><h1><img src="/logo.svg" alt="Örnek Seyahat"></h1></header><h1>Umre Rehberi</h1>'
+    params: {selector: h1, equals: 1}
+    expect: FAIL
+    reason: count
+    measured: {count: 2}
+  - name: template içindeki H1 sayılmaz (tarayıcı da göstermez)
+    tags: [edge]
+    html: <h1>Asıl başlık</h1><template><h1>Şablon</h1></template>
+    params: {selector: h1, equals: 1}
+    expect: PASS
+  - name: En fazla iki içerik görseli
+    html: '<article><img src="/a.webp" alt="a"><img src="/b.webp" alt="b"><img src="/c.webp" alt="c"></article>'
+    params: {selector: article img, max: 2}
+    expect: FAIL
+    reason: too_many
+    measured: {count: 3}
+  - name: exclude_hidden kapalıysa gizli öğe de sayılır
+    html: <h1>Bir</h1><h1 hidden>İki</h1>
+    params: {selector: h1, equals: 2, exclude_hidden: false}
+    expect: PASS
+  - name: Arapça sayfada tek H1
+    tags: [ar]
+    html: '<html dir="rtl"><body><h1>دليل العمرة</h1><h2>الوثائق المطلوبة</h2></body></html>'
+    params: {selector: h1, equals: 1}
+    expect: PASS

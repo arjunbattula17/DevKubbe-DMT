@@ -1,0 +1,63 @@
+# Motor paketi: text_length — görünür karakter (grafem) ya da kelime sayısı aralıkta mı
+detector: text_length
+cases:
+  - name: Türkçe title önerilen aralıkta
+    tags: [tr]
+    html: '<title>Umre Vizesi 2026: Gerekli Belgeler ve Başvuru Adımları</title>'
+    params: {source: title, pass: [30, 65], warn: [20, 75]}
+    expect: PASS
+    measured: {length: 54}
+  - name: HTML varlıkları çözülerek sayılır
+    tags: [entity, tr]
+    html: '<title>Umre &amp; Hac Rehberi | Örnek Seyahat 2026</title>'
+    params: {source: title, pass: [30, 65]}
+    expect: PASS
+    measured: {length: 39}
+  - name: BOM'lu belgede title (BOM sayılmaz)
+    tags: [bom, tr]
+    bom: true
+    html: '<title>Umre Rehberi 2026 için Belgeler</title>'
+    params: {source: title, pass: [30, 65]}
+    expect: PASS
+    measured: {length: 31}
+  - name: Harekeli Arapça title — harekeler ayrı karakter sayılmaz
+    tags: [ar]
+    html: '<title>دَلِيلُ العُمْرَةِ الكَامِلُ لِعَامِ ٢٠٢٦</title>'
+    params: {source: title, pass: [10, 60]}
+    expect: PASS
+    measured: {length: 28}
+  - name: nbsp ve sıfır genişlikli boşluk temizlenir
+    tags: [entity]
+    html: '<title>Umre&nbsp;&#8203;Rehberi</title>'
+    params: {source: title, pass: [10, 20]}
+    expect: PASS
+    measured: {length: 12}
+  - name: Title yok
+    html: <h1>Başlık</h1>
+    params: {source: title, pass: [30, 65]}
+    expect: FAIL
+    reason: missing
+    measured: {length: 0}
+  - name: Title yoksa on_missing WARN
+    html: <h1>Başlık</h1>
+    params: {source: title, pass: [30, 65], on_missing: WARN}
+    expect: WARN
+  - name: Uyarı aralığında kısa title
+    tags: [tr]
+    html: '<title>Umre Rehberi Örnek Seyahat!</title>'
+    params: {source: title, pass: [30, 65], warn: [20, 75]}
+    expect: WARN
+    reason: too_short
+    measured: {length: 27}
+  - name: Meta description kelime sayısı
+    tags: [tr]
+    html: '<meta name="description" content="Umre vizesi için gerekli belgeleri, başvuru adımlarını ve ücretleri tek sayfada anlattık.">'
+    params: {source: meta_description, unit: words, pass: [10, 30]}
+    expect: PASS
+    measured: {length: 12}
+  - name: Seçici@öznitelik kaynağı (og:title)
+    html: '<meta property="og:title" content="Kısa">'
+    params: {source: 'meta[property="og:title"]@content', pass: [10, 60]}
+    expect: FAIL
+    reason: too_short
+    measured: {length: 4}

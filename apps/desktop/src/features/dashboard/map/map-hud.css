@@ -1,0 +1,222 @@
+/** Faz 68 — Harita görünümü (Crucix Monitor HUD tasarımından esinlenildi). `hmap-` öneki; renkler ve panel
+ * temelleri `hud.css`teki `--hud-*` değişkenlerinden ve `.hud-panel`den miras alınır. Azaltılmış harekette (kural:
+ * `data-hareket="azaltilmis"`) nabız/parçacık/dönme animasyonları durur. */
+
+.hmap-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: 12px;
+  align-items: stretch;
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .hmap-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+.hmap-side-col { display: grid; gap: 12px; }
+
+.hmap-stage { min-width: 0; }
+.hmap-wrap { position: relative; }
+.hmap-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1000 / 510;
+  cursor: grab;
+  touch-action: none;
+  background:
+    radial-gradient(60% 50% at 50% 10%, rgb(25 240 255 / 0.06), transparent 70%),
+    rgb(2 8 18 / 0.5);
+}
+.hmap-svg:active { cursor: grabbing; }
+.hmap-zoom { position: absolute; z-index: 2; top: 4px; right: 4px; display: grid; gap: 4px; }
+
+.hmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--hud-dim);
+}
+.hmap-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.hmap-legend .hud-node-chip { width: 6px; height: 6px; }
+
+.hmap-engine-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; }
+.hmap-engine circle:first-child { animation: hmap-ring 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hmap-ring { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+.hmap-cell { cursor: pointer; outline: none; }
+.hmap-cell rect:first-of-type { transition: stroke-opacity 0.2s, filter 0.2s; }
+.hmap-cell:hover rect:first-of-type,
+.hmap-cell:focus-visible rect:first-of-type { stroke-opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+.hmap-cell-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  fill: #e6f8ff;
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.8);
+}
+.hmap-cell-value { font-family: var(--font-mono); font-size: 10px; font-weight: 700; }
+
+.hmap-node-pulse { animation: hmap-pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hmap-pulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+.hmap-deploy-spin { animation: hmap-spin 3.5s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hmap-spin { to { transform: rotate(360deg); } }
+
+.hmap-particle { filter: drop-shadow(0 0 3px currentColor); }
+.hmap-ray path { pointer-events: none; }
+
+/* Faz 70 — dünya haritası (GodUI World Map'ten uyarlandı): noktalı kara, eğri ışın (iz + açılan vuruş), dalgalı pim. */
+.hmap-world { aspect-ratio: 1000 / 383; }
+.hmap-land { fill: none; stroke: rgb(111 143 168 / 0.38); stroke-linecap: round; }
+.hmap-arc path { fill: none; stroke-linecap: round; pointer-events: none; transition: opacity 0.2s; }
+.hmap-arc-track { stroke: var(--hud-teal); opacity: 0.14; }
+.hmap-arc-beam { filter: drop-shadow(0 0 3px rgb(61 255 197 / 0.6)); }
+.hmap-arc-draw { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: hmap-draw 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards; }
+@keyframes hmap-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  35% { stroke-dashoffset: 0; opacity: 1; }
+  85% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.hmap-arc[data-dim] path, .hmap-pin[data-dim] { opacity: 0.18; }
+.hmap-arc[data-hot] .hmap-arc-track { opacity: 0.5; }
+
+.hmap-hub-core { fill: var(--hud-amber); filter: drop-shadow(0 0 6px var(--hud-amber)); }
+.hmap-hub-label { font-family: var(--font-mono); letter-spacing: 0.18em; fill: var(--hud-amber); }
+
+.hmap-pin { cursor: default; transition: opacity 0.2s; }
+.hmap-pin-hit { fill: transparent; }
+.hmap-pin-core { fill: var(--hud-teal); filter: drop-shadow(0 0 4px var(--hud-teal)); }
+.hmap-pin[data-hot] .hmap-pin-core { fill: #e6fff7; }
+.hmap-pin-label {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  fill: var(--hud-ink);
+  paint-order: stroke;
+  stroke: rgb(2 8 18 / 0.85);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.hmap-ripple {
+  fill: none;
+  stroke: var(--hud-teal);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hmap-ripple 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+.hmap-ripple-hub { stroke: var(--hud-amber); }
+@keyframes hmap-ripple {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(3); opacity: 0; }
+}
+
+.hmap-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.hmap-filter-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.12em; color: var(--hud-dim); margin-right: 4px; }
+.hmap-filter button {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border: 1px solid rgb(61 255 197 / 0.25);
+  color: var(--hud-ink);
+  background: rgb(61 255 197 / 0.04);
+  transition: background 0.15s, border-color 0.15s;
+}
+.hmap-filter button:hover { border-color: rgb(61 255 197 / 0.6); }
+.hmap-filter button[data-on] { background: rgb(61 255 197 / 0.18); border-color: var(--hud-teal); color: #e6fff7; }
+
+.hmap-countries { display: grid; gap: 4px; }
+.hmap-countries li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 3px 4px 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: default;
+}
+.hmap-countries li[data-hot] { background: rgb(61 255 197 / 0.08); }
+.hmap-c-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hud-ink); }
+.hmap-c-bar { position: absolute; left: 4px; bottom: 1px; height: 2px; background: var(--hud-teal); opacity: 0.6; box-shadow: 0 0 6px var(--hud-teal); }
+.hmap-note { margin-top: 6px; font-size: 10px; color: var(--hud-dim); }
+
+.hmap-bottom {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.hmap-market { display: grid; gap: 6px; }
+.hmap-market a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.hmap-market-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hud-ink); }
+.hmap-market[data-tone="bad"] .hmap-market-name,
+li[data-tone="bad"] .hmap-market-name { color: var(--hud-red); }
+li[data-tone="warn"] .hmap-market-name { color: var(--hud-amber); }
+.hmap-market-trend[data-trend="up"] { color: var(--hud-teal); }
+.hmap-market-trend[data-trend="down"] { color: var(--hud-red); }
+.hmap-market-trend[data-trend="flat"] { color: var(--hud-dim); }
+
+:root[data-hareket="azaltilmis"] .hmap-page * ,
+:root[data-hareket="azaltilmis"] .hmap-page *::before,
+:root[data-hareket="azaltilmis"] .hmap-page *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.hmap-pin-label[data-hot] { fill: #e6fff7; font-weight: 700; }
+
+/* Proje Haritası (Faz 68b): projeler noktalı kara parçası, ziyaretçi haritasıyla aynı dil. */
+.hmap-sea { fill: none; stroke: rgb(111 143 168 / 0.07); stroke-linecap: round; }
+.hmap-island { cursor: pointer; outline: none; transition: opacity 0.2s; }
+.hmap-island-dots { fill: none; stroke: rgb(61 255 197 / 0.5); stroke-linecap: round; transition: stroke 0.2s, filter 0.2s; }
+.hmap-island[data-tone="warn"] .hmap-island-dots { stroke: rgb(255 194 61 / 0.55); }
+.hmap-island[data-tone="bad"] .hmap-island-dots { stroke: rgb(255 43 85 / 0.6); }
+.hmap-island[data-tone="idle"] .hmap-island-dots { stroke: rgb(111 143 168 / 0.3); }
+.hmap-island[data-hot] .hmap-island-dots,
+.hmap-island:focus-visible .hmap-island-dots { stroke: #e6fff7; filter: drop-shadow(0 0 3px rgb(61 255 197 / 0.7)); }
+.hmap-island[data-dim] { opacity: 0.45; }
+.hmap-island-name { font-weight: 700; }
+.hmap-island-value { fill: var(--hud-teal); font-weight: 700; }
+.hmap-pin[data-tone="warn"] .hmap-pin-core { fill: var(--hud-amber); filter: drop-shadow(0 0 4px var(--hud-amber)); }
+.hmap-pin[data-tone="bad"] .hmap-pin-core { fill: var(--hud-red); filter: drop-shadow(0 0 4px var(--hud-red)); }
+.hmap-pin[data-tone="idle"] .hmap-pin-core { fill: var(--hud-dim); filter: none; }
+.hmap-pin[data-tone="warn"] .hmap-island-value { fill: var(--hud-amber); }
+.hmap-pin[data-tone="bad"] .hmap-island-value { fill: var(--hud-red); }
+.hmap-pin[data-tone="idle"] .hmap-island-value { fill: var(--hud-dim); }
+.hmap-ppin { pointer-events: none; }
+.hmap-badge-push { fill: var(--hud-amber); }
+.hmap-badge-deploy { fill: none; stroke: var(--hud-amber); stroke-width: 1; animation: hmap-ring 1.6s ease-in-out infinite; }
+.hmap-badge-bad { fill: var(--hud-red); }
+.hmap-countries li[data-tone="bad"] .hmap-c-name { color: var(--hud-red); }
+.hmap-countries li[data-tone="warn"] .hmap-c-name { color: var(--hud-amber); }
+.hmap-countries li[data-tone="idle"] .hmap-c-name { color: var(--hud-dim); }
+
+/* Ülkeler paneli harita yüksekliğini aşmaz: satır yüksekliğini harita belirler, liste içeride kayar (alttaki boşluk
+ * kapanır). Dar ekranda (tek sütun) normal akışa döner. */
+.hmap-side-col { position: relative; min-height: 0; }
+.hmap-side-col > .hud-panel.hmap-countries-panel { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+.hmap-countries-panel .hmap-countries { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+@media (max-width: 1000px) {
+  .hmap-side-col > .hud-panel.hmap-countries-panel { position: static; }
+  .hmap-countries-panel .hmap-countries { max-height: 22rem; }
+}

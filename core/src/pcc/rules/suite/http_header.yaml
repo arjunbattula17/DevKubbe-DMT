@@ -1,0 +1,81 @@
+# Motor paketi: http_header — yanıt başlığı var/yok, eşit, içeriyor ya da desene uyuyor mu
+# Tarayıcı kaydında yalnız bazı başlıklar tutulur (http.header_scope): kayıtta olmayan başlık ATLANDI olur.
+detector: http_header
+cases:
+  - name: HSTS başlığı max-age içeriyor
+    http: {status: 200, headers: {Strict-Transport-Security: "max-age=31536000; includeSubDomains"}}
+    html: <title>Sayfa</title>
+    params: {name: Strict-Transport-Security, contains: "max-age="}
+    expect: PASS
+    measured: {name: Strict-Transport-Security, value: "max-age=31536000; includeSubDomains"}
+  - name: Başlık yok
+    http: {status: 200, headers: {}}
+    html: <title>Sayfa</title>
+    params: {name: Content-Security-Policy}
+    expect: FAIL
+    reason: missing
+  - name: Başlık yoksa uyarı (on_missing WARN)
+    http: {status: 200}
+    html: <title>Sayfa</title>
+    params: {name: Content-Security-Policy, on_missing: WARN}
+    expect: WARN
+    reason: missing
+  - name: Olmaması gereken başlık var (X-Powered-By)
+    http: {status: 200, headers: {X-Powered-By: PHP/8.2}}
+    html: <title>Sayfa</title>
+    params: {name: X-Powered-By, present: false}
+    expect: FAIL
+    reason: present
+  - name: Olmaması gereken başlık yok
+    http: {status: 200, headers: {Server: nginx}}
+    html: <title>Sayfa</title>
+    params: {name: X-Powered-By, present: false}
+    expect: PASS
+  - name: Değer beklenenden farklı
+    http: {status: 200, headers: {X-Content-Type-Options: sniff}}
+    html: <title>Sayfa</title>
+    params: {name: X-Content-Type-Options, equals: nosniff}
+    expect: FAIL
+    reason: mismatch
+  - name: Desen eşleşiyor (Cache-Control max-age)
+    http: {status: 200, headers: {Cache-Control: "public, max-age=600"}}
+    html: <title>Sayfa</title>
+    params: {name: Cache-Control, pattern: 'max-age=\d+'}
+    expect: PASS
+  - name: Türkçe içerik dili — büyük/küçük harf duyarsız eşitlik
+    tags: [tr]
+    http: {status: 200, headers: {Content-Language: TR}}
+    html: '<html lang="tr"><title>Umre ve hac rehberi</title></html>'
+    params: {name: Content-Language, equals: tr}
+    expect: PASS
+  - name: Büyük/küçük harf duyarlı eşitlik tutmuyor
+    tags: [edge]
+    http: {status: 200, headers: {Content-Language: tr}}
+    html: <title>Sayfa</title>
+    params: {name: Content-Language, equals: TR, case_sensitive: true}
+    expect: FAIL
+    reason: mismatch
+  - name: Arapça sayfada içerik dili ar
+    tags: [ar]
+    http: {status: 200, headers: {Content-Language: ar}}
+    html: '<html lang="ar" dir="rtl"><title>صفحة اختبار</title></html>'
+    params: {name: Content-Language, equals: ar}
+    expect: PASS
+  - name: BOM'lu belge başlık kontrolünü etkilemez
+    tags: [bom]
+    bom: true
+    http: {status: 200, headers: {X-Content-Type-Options: nosniff}}
+    html: <title>Sayfa</title>
+    params: {name: X-Content-Type-Options, equals: nosniff}
+    expect: PASS
+  - name: Sayfa HTTP bilgisi olmadan denendi → ATLANDI
+    html: <title>Sayfa</title>
+    params: {name: Cache-Control}
+    expect: SKIPPED
+    reason: no_http
+  - name: Tarama kaydı bu başlığı tutmuyor → ATLANDI (yok sayılmaz)
+    http: {status: 200, header_scope: [x-robots-tag]}
+    html: <title>Sayfa</title>
+    params: {name: Cache-Control, present: false}
+    expect: SKIPPED
+    reason: header_unknown

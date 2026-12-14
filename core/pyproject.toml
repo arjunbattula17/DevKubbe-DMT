@@ -1,0 +1,64 @@
+[project]
+name = "pcc-core"
+version = "0.9.0"
+description = "DevKubbe çekirdeği: API, iş kuyruğu, zamanlayıcı ve motorlar"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi>=0.120",
+  "uvicorn>=0.35",
+  "pydantic>=2.11",
+  "pyyaml>=6.0",
+  "selectolax>=0.4.13",
+  "regex>=2026.9",
+  "httpx2>=2.13.1",
+  "cryptography>=46",
+  "segno>=1.6",
+  "zstandard>=0.23",
+  "tzdata>=2026.1",
+  "xlsxwriter>=3.2",
+  "websocket-client>=1.8",
+]
+
+[project.scripts]
+# Konteynerde (sunucu kipi) ve geliştirmede; masaüstü paketi PyInstaller ile pcc-core.exe olur.
+pcc-core = "pcc.__main__:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.4",
+  "ruff>=0.12",
+  "pyinstaller>=6.15",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pcc"]
+
+[tool.uv]
+package = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = [
+  "S101",   # testlerde assert
+  "S603",   # subprocess çağrıları bilinçli ve argüman listesiyle
+  "S607",   # git/claude PATH'ten çözülür
+  "RUF001", # Türkçe metinlerde belirsiz karakter uyarısı
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B011"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

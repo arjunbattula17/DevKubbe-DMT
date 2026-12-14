@@ -1,0 +1,100 @@
+# Motor paketi: canonical_valid — canonical tek, <head> içinde, mutlak, https ve sayfanın kendisi mi
+detector: canonical_valid
+cases:
+  - name: Kendine işaret eden mutlak https canonical
+    tags: [tr]
+    page_url: https://ornek.com/blog/umre-rehberi
+    html: '<link rel="canonical" href="https://ornek.com/blog/umre-rehberi">'
+    params: {}
+    expect: PASS
+  - name: Canonical yok
+    html: <title>T</title>
+    params: {}
+    expect: FAIL
+    reason: missing
+  - name: Göreli canonical
+    page_url: https://ornek.com/blog/umre-rehberi
+    html: '<link rel="canonical" href="/blog/umre-rehberi">'
+    params: {}
+    expect: FAIL
+    reason: invalid
+  - name: Başka sayfayı gösteriyor
+    page_url: https://ornek.com/blog/umre-rehberi
+    html: '<link rel="canonical" href="https://ornek.com/blog/hac-rehberi">'
+    params: {}
+    expect: FAIL
+  - name: head geçersiz öğeyle kapanmış, canonical gövdede kalmış
+    tags: [edge]
+    page_url: https://ornek.com/a
+    html: '<html><head><title>T</title><img src="/x.gif"><link rel="canonical" href="https://ornek.com/a"></head><body></body></html>'
+    params: {}
+    expect: FAIL
+  - name: İzleme parametreli sayfa adresi yine kendisi sayılır
+    page_url: https://ornek.com/blog/umre-rehberi?utm_source=instagram&gclid=abc
+    html: '<link rel="canonical" href="https://ornek.com/blog/umre-rehberi">'
+    params: {}
+    expect: PASS
+  - name: Türkçe karakter ve yüzde kodlaması aynı adres sayılır
+    tags: [tr]
+    page_url: https://ornek.com/blog/%C3%BCmre-rehberi
+    html: '<link rel="canonical" href="https://ornek.com/blog/ümre-rehberi">'
+    params: {}
+    expect: PASS
+  - name: Erişilebilirlik — sayfa 200 döndü ve canonical kendisi (ek istek yok)
+    network: false
+    page_url: https://ornek.com/a
+    http: {status: 200}
+    html: '<link rel="canonical" href="https://ornek.com/a">'
+    params: {resolves: true}
+    expect: PASS
+  - name: Erişilebilirlik — ağ kapalı ve HTTP bilgisi yok → ATLANDI
+    network: false
+    page_url: https://ornek.com/a
+    html: '<link rel="canonical" href="https://ornek.com/a">'
+    params: {resolves: true}
+    expect: SKIPPED
+    reason: network_disabled
+  - name: Canonical adresi yönlendiriyor
+    page_url: https://ornek.com/a
+    html: '<link rel="canonical" href="https://ornek.com/a">'
+    params: {resolves: true}
+    mocks:
+      "https://ornek.com/a": {status: 301, location: "https://ornek.com/a/"}
+      "https://ornek.com/a/": {status: 200, content_type: text/html}
+    expect: FAIL
+    reason: redirect
+  - name: http canonical (https istenirken)
+    page_url: http://ornek.com/a
+    html: '<link rel="canonical" href="http://ornek.com/a">'
+    params: {}
+    expect: FAIL
+  - name: İki farklı canonical
+    page_url: https://ornek.com/a
+    html: '<link rel="canonical" href="https://ornek.com/a"><link rel="canonical" href="https://ornek.com/b">'
+    params: {}
+    expect: FAIL
+  - name: Aynı canonical iki kez → UYARI
+    page_url: https://ornek.com/a
+    html: '<link rel="canonical" href="https://ornek.com/a"><link rel="canonical" href="https://ornek.com/a">'
+    params: {}
+    expect: WARN
+    reason: duplicate
+  - name: Arapça yol (yüzde kodlu sayfa adresi)
+    tags: [ar]
+    page_url: https://ornek.com/ar/%D8%B9%D9%85%D8%B1%D8%A9
+    html: '<link rel="canonical" href="https://ornek.com/ar/عمرة">'
+    params: {}
+    expect: PASS
+  - name: BOM'lu belgede canonical yine head içinde (BOM atılmazsa gövdeye düşerdi)
+    tags: [bom]
+    bom: true
+    page_url: https://ornek.com/a
+    html: '<link rel="canonical" href="https://ornek.com/a"><title>T</title>'
+    params: {}
+    expect: PASS
+  - name: Varlıklı sorgu dizesi (&amp;) çözülerek karşılaştırılır
+    tags: [entity]
+    page_url: https://ornek.com/liste?sayfa=2&siralama=fiyat
+    html: '<link rel="canonical" href="https://ornek.com/liste?sayfa=2&amp;siralama=fiyat">'
+    params: {}
+    expect: PASS

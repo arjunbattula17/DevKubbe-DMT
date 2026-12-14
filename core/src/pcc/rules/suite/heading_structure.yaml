@@ -1,0 +1,33 @@
+# Motor paketi: heading_structure — başlık hiyerarşisi (seviye atlama, H2 sayısı, H1, boş başlık)
+detector: heading_structure
+cases:
+  - name: Düzgün hiyerarşi (H1 dışarıda, makale H2/H3/H2)
+    tags: [tr]
+    html: <h1>Umre Rehberi</h1><article><h2>Belgeler</h2><h3>Pasaport</h3><h2>Ücretler</h2></article>
+    params: {slot: main_content, no_skipped_levels: true, min_h2: 2}
+    expect: PASS
+    measured: {headings: 3, h1: 1, h2: 2, skipped: 0}
+  - name: H2'den H4'e atlama
+    html: <h1>A</h1><article><h2>B</h2><h4>C</h4><h2>D</h2></article>
+    params: {slot: main_content, min_h2: 2}
+    expect: FAIL
+    reason: structure
+    measured: {skipped: 1}
+  - name: H1 zorunlu ama yok
+    html: <article><h2>Bölüm</h2><h3>Alt bölüm</h3></article>
+    params: {slot: main_content, require_h1: true}
+    expect: FAIL
+  - name: Boş başlık
+    html: <h1>Başlık</h1><article><h2>Bölüm</h2><h2> </h2></article>
+    params: {slot: main_content}
+    expect: FAIL
+  - name: Arapça başlıklar
+    tags: [ar]
+    html: '<h1>دليل العمرة</h1><article><h2>المقدمة</h2><h3>التفاصيل</h3><h2>الأسعار</h2></article>'
+    params: {slot: main_content, min_h2: 2}
+    expect: PASS
+  - name: En fazla bir H1
+    html: <h1>Logo</h1><h1>Umre Rehberi</h1><article><h2>B</h2></article>
+    params: {slot: main_content, max_h1: 1}
+    expect: FAIL
+    measured: {h1: 2}

@@ -1,0 +1,127 @@
+# PCC sürekli denetim (Faz 46): scripts\check.ps1'in CI karşılığı.
+# - main'e doğrudan push yerine Pull Request; bu iş akışı geçmeden birleştirilmez (dal koruması: docs/deploy).
+# - main'e birleşen değişikliği Coolify kendisi derleyip dağıtır (bu iş akışı dağıtım yapmaz, sunucuya erişmez).
+# - Gizli değer kullanılmaz; testler ağa/GitHub'a/Chrome'a çıkmaz.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  surum-ve-migration:
+    name: Sürüm senkronu ve migration denetimi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Sürüm numaraları aynı mı (bütün dosyalar)
+        run: python scripts/bump_version.py --check
+      - name: baseline.sql eski migration'larla aynı şemayı veriyor mu
+        run: python scripts/make_baseline.py --check
+      - name: Çekirdek metinlerinin İngilizce kataloğu tam mı
+        run: python scripts/extract_core_messages.py --check
+      - name: Her kaynak dosyada lisans başlığı (SPDX) var mı
+        run: python scripts/license_headers.py --check
+      - name: Migration numaraları ve uygulanmış migration'lara dokunulmaması
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            python scripts/check_migrations.py
+          else
+            python scripts/check_migrations.py --base "$BASE"
+          fi
+
+  gizli-deger:
+    name: Gizli değer taraması (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  windows:
+    name: Windows (pytest + cargo test)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: pytest (Windows'a özel yollar dahil)
+        working-directory: core
+        env:
+          PYTHONIOENCODING: utf-8
+        run: uv sync --python 3.13 && uv run pytest -q -p no:cacheprovider
+      - name: cargo test
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --lib --quiet
+
+  cekirdek:
+    name: Çekirdek (ruff + pytest, Linux sunucu imajı)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test imajı
+        run: docker build --target test -t pcc-test .
+      - name: ruff
+        run: docker run --rm pcc-test ruff check src tests
+      - name: pytest
+        run: docker run --rm pcc-test
+
+  arayuz:
+    name: Arayüz (tsc + eslint + vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter desktop
+      - name: tsc
+        working-directory: apps/desktop
+        run: pnpm exec tsc --noEmit -p tsconfig.json && pnpm exec tsc --noEmit -p tsconfig.test.json
+      - name: eslint
+        working-directory: apps/desktop
+        run: pnpm exec eslint src --max-warnings 0
+      - name: vitest
+        working-directory: apps/desktop
+        run: pnpm exec vitest run --reporter=dot
+
+  guncelleme-sunucusu:
+    name: Güncelleme sunucusu (ruff + pytest + imaj)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test imajı
+        run: docker build --target test -t devkubbe-guncelleme-test update-server
+      - name: ruff
+        run: docker run --rm devkubbe-guncelleme-test /app/.venv/bin/python -m ruff check src tests
+      - name: pytest
+        run: docker run --rm devkubbe-guncelleme-test
+      - name: Çalışan imaj derlenir
+        run: docker build --target runtime -t devkubbe-guncelleme update-server

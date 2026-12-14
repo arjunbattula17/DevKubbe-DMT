@@ -1,0 +1,40 @@
+# DevKubbe — quick start (single machine, one command):
+#
+#   docker compose -f docker-compose.quickstart.yml up -d
+#   docker compose -f docker-compose.quickstart.yml exec devkubbe pcc-core user add admin --role admin
+#
+# Then connect the DevKubbe desktop app to http://localhost:8080 (Settings > DevKubbe server), or enable the
+# browser UI below. The server key is generated on first start into the data volume (secret.key). Back that file up
+# SEPARATELY from the data: without it stored secrets (API keys, 2FA) cannot be decrypted.
+#
+# For a real server behind HTTPS use docker-compose.yml instead (docs/self-hosting.md).
+
+services:
+  devkubbe:
+    image: ghcr.io/kubilaytinmaz/devkubbe:${DEVKUBBE_VERSION:-latest}
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DEVKUBBE_PORT:-8080}:8080"
+    environment:
+      PCC_PUBLIC_URL: ${PCC_PUBLIC_URL:-http://localhost:8080}
+      PCC_SECRET_KEY_FILE: /srv/pcc/secret.key
+      PCC_SECRET_KEY_AUTO: "1"
+      PCC_FORWARDED_ALLOW_IPS: "127.0.0.1"
+      TZ: ${TZ:-UTC}
+      # Browser UI (off by default; the desktop app is the main client). Uncomment to open it on the same port:
+      # PCC_WEB_DIR: /app/web
+    volumes:
+      - devkubbe-data:/srv/pcc
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  devkubbe-data:

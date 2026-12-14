@@ -1,0 +1,58 @@
+# Motor paketi: freshness — güncellenme/yayın tarihinin yaşı (saat bağlamdan: 2026-06-01T00:00Z)
+detector: freshness
+cases:
+  - name: Bir ay önce güncellenmiş (JSON-LD)
+    html: '<script type="application/ld+json">{"@type":"BlogPosting","dateModified":"2026-05-02T00:00:00Z"}</script>'
+    params: {warn_after_days: 365, fail_after_days: 730}
+    expect: PASS
+    measured: {age_days: 30}
+  - name: İki yıldan eski
+    html: '<script type="application/ld+json">{"@type":"Article","dateModified":"2024-01-01T00:00:00Z"}</script>'
+    params: {warn_after_days: 365, fail_after_days: 730}
+    expect: FAIL
+    reason: stale
+    measured: {age_days: 882}
+  - name: Bir yıldan eski → UYARI
+    html: '<script type="application/ld+json">{"@type":"Article","dateModified":"2025-03-01T00:00:00Z"}</script>'
+    params: {warn_after_days: 365, fail_after_days: 730}
+    expect: WARN
+    reason: aging
+    measured: {age_days: 457}
+  - name: meta article:modified_time
+    html: '<meta property="article:modified_time" content="2026-04-01T00:00:00+00:00">'
+    params: {warn_after_days: 365}
+    expect: PASS
+    measured: {age_days: 61}
+  - name: Görünür Türkçe tarih ("Son güncelleme 12 Mart 2026")
+    tags: [tr]
+    html: '<article><p class="tarih">Son güncelleme: 12 Mart 2026</p><p>İçerik.</p></article>'
+    params: {warn_after_days: 365}
+    expect: PASS
+    measured: {age_days: 81, date: "2026-03-12"}
+  - name: Görünür sayısal Türkçe tarih ("Güncellenme tarihi 05.04.2026")
+    tags: [tr]
+    html: '<p>Güncellenme tarihi: 05.04.2026</p>'
+    params: {warn_after_days: 365}
+    expect: PASS
+    measured: {date: "2026-04-05"}
+  - name: Tarih yok → UYARI (bilinmiyor; geçti sayılmaz)
+    html: <p>Tarihsiz içerik</p>
+    params: {warn_after_days: 365}
+    expect: WARN
+    reason: missing
+  - name: Gelecek tarih → UYARI
+    html: '<script type="application/ld+json">{"@type":"Article","dateModified":"2026-07-01T00:00:00Z"}</script>'
+    params: {warn_after_days: 365}
+    expect: WARN
+    reason: future
+  - name: Yayın tarihi kaynağı
+    html: '<script type="application/ld+json">{"@type":"Article","datePublished":"2026-05-22T00:00:00Z"}</script>'
+    params: {source: datePublished, warn_after_days: 30}
+    expect: PASS
+    measured: {age_days: 10}
+  - name: Arapça sayfada ISO tarih (meta)
+    tags: [ar]
+    html: '<html dir="rtl" lang="ar"><head><meta property="article:modified_time" content="2026-05-25T12:00:00+03:00"></head><body><p>دليل العمرة</p></body></html>'
+    params: {warn_after_days: 365}
+    expect: PASS
+    measured: {age_days: 6}

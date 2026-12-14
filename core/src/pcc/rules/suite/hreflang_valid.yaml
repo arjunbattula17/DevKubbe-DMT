@@ -1,0 +1,157 @@
+# Motor paketi: hreflang_valid — dil kodları geçerli, kendine işaret var, x-default, alternatifler karşılıklı mı
+# Karşı sayfalar site verisinden (site.peers: tarayıcı kaydı) ya da taklit edilen ağdan (mocks) okunur.
+detector: hreflang_valid
+cases:
+  - name: Türkçe ve Arapça sürümler karşılıklı (tarama kaydı, ağ kapalı)
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/tr/umre-turlari
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: {tr: https://ornek.com/tr/umre-turlari, ar: https://ornek.com/ar/umre}}
+    html: |
+      <html lang="tr"><head><title>Umre turları</title>
+      <link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre-turlari">
+      <link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre">
+      <link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre-turlari">
+      </head><body><h1>Umre turları</h1></body></html>
+    params: {}
+    expect: PASS
+    measured: {alternates: 3, checked: 1, unknown: 0}
+  - name: Arapça karşı sayfa canlı getirildi ve geri bağlantı veriyor
+    tags: [ar]
+    page_url: https://ornek.com/tr/umre
+    mocks:
+      https://ornek.com/ar/umre:
+        status: 200
+        body: '<html lang="ar" dir="rtl"><head><title>صفحة اختبار</title><link rel="alternate" hreflang="tr" href="/tr/umre"><link rel="alternate" hreflang="ar" href="/ar/umre"><link rel="alternate" hreflang="x-default" href="/tr/umre"></head><body><p>مرحبا بكم في الموقع</p></body></html>'
+    html: |
+      <head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre">
+      <link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre">
+      <link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>
+    params: {}
+    expect: PASS
+  - name: Karşı sayfa geri bağlantı vermiyor
+    network: false
+    page_url: https://ornek.com/tr/umre
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: {ar: https://ornek.com/ar/umre}}
+    html: |
+      <head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre">
+      <link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre">
+      <link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>
+    params: {}
+    expect: FAIL
+    reason: not_reciprocal
+  - name: Alt çizgili dil kodu (tr_TR) geçersiz
+    network: false
+    page_url: https://ornek.com/tr/umre
+    html: '<head><link rel="alternate" hreflang="tr_TR" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>'
+    params: {}
+    expect: FAIL
+    reason: bad_code
+  - name: Birleşik Krallık için en-uk yazılmış (doğrusu en-GB)
+    tags: [edge]
+    network: false
+    page_url: https://ornek.com/tr/umre
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="en-uk" href="https://ornek.com/en/umrah"></head>'
+    params: {reciprocal: false, x_default: ignore}
+    expect: FAIL
+    reason: bad_code
+  - name: Sayfa kendi dil sürümünü listelemiyor
+    network: false
+    page_url: https://ornek.com/tr/umre
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: {tr: https://ornek.com/tr/umre, ar: https://ornek.com/ar/umre}}
+    html: '<head><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/ar/umre"></head>'
+    params: {}
+    expect: FAIL
+    reason: no_self
+  - name: x-default yok → önerilir (UYARI)
+    network: false
+    page_url: https://ornek.com/tr/umre
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: {tr: https://ornek.com/tr/umre, ar: https://ornek.com/ar/umre}}
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"></head>'
+    params: {}
+    expect: WARN
+    reason: no_x_default
+  - name: x-default zorunluysa yokluğu KALDI
+    network: false
+    page_url: https://ornek.com/tr/umre
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"></head>'
+    params: {x_default: required}
+    expect: FAIL
+    reason: no_x_default
+  - name: Alternatif kalıcı yönlendiriyor (canlı)
+    page_url: https://ornek.com/tr/umre
+    mocks:
+      https://ornek.com/ar/umre: {status: 301, location: https://ornek.com/ar/umre-2026}
+      https://ornek.com/ar/umre-2026: {status: 200, body: '<title>صفحة اختبار</title>'}
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>'
+    params: {}
+    expect: FAIL
+    reason: redirect
+  - name: Alternatif kaldırılmış (tarama kaydında 404)
+    network: false
+    page_url: https://ornek.com/tr/umre
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 404}
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>'
+    params: {}
+    expect: FAIL
+    reason: removed
+  - name: Göreli hreflang adresi
+    network: false
+    page_url: https://ornek.com/tr/umre
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: {tr: https://ornek.com/tr/umre}}
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>'
+    params: {}
+    expect: FAIL
+    reason: relative
+  - name: Karşı sayfa taranmamış ve ağ kapalı → ATLANDI
+    network: false
+    page_url: https://ornek.com/tr/umre
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>'
+    params: {}
+    expect: SKIPPED
+    reason: peers_unknown
+  - name: Tek dilli sayfa → kapsam dışı
+    html: '<html lang="tr"><head><title>Umre</title></head></html>'
+    params: {}
+    expect: NOT_APPLICABLE
+    reason: none
+  - name: x-default yokluğu yok sayılırsa ve karşılıklılık kapalıysa GEÇTİ
+    tags: [edge]
+    network: false
+    page_url: https://ornek.com/tr/umre
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"></head>'
+    params: {reciprocal: false, x_default: ignore}
+    expect: PASS
+  - name: BOM'lu belgede hreflang head içinde kalır
+    tags: [bom]
+    bom: true
+    network: false
+    page_url: https://ornek.com/tr/umre
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: [[tr, https://ornek.com/tr/umre], [ar, https://ornek.com/ar/umre]]}
+    html: '<link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"><title>Umre</title>'
+    params: {}
+    expect: PASS
+  - name: Türkçe karakterli adres yüzde kodlamasıyla geri bağlantı sayılır
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/tr/umre-turları
+    site:
+      peers:
+        https://ornek.com/ar/umre: {status: 200, hreflang: {tr: "https://ornek.com/tr/umre-turlar%C4%B1"}}
+    html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre-turları"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre-turları"></head>'
+    params: {}
+    expect: PASS

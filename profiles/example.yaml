@@ -1,0 +1,19 @@
+# DevKubbe installation profile — template.
+# Every key under `settings` is a regular setting (same validation as Settings); unknown keys are rejected.
+settings:
+  # Folders scanned for project repositories (Setup > Projects).
+  discovery.roots: ["D:/projects"]
+  # IANA time zone for schedules and "today" (empty = the system time zone).
+  app.timezone: "Europe/Berlin"
+  # Night crawl window (local time).
+  crawl.window_start: "02:00"
+  crawl.window_end: "06:00"
+  # Experimental: drive Search Console / Play Console in Chrome (no Google API exists for these actions).
+  # May violate Google's terms; off by default.
+  experimental.chrome_automation: false
+radar:
+  # Gündem Radarı presets: project slug -> site focus and keywords (server mode, written once per project).
+  presets:
+    example-blog:
+      focus: "Travel guides for independent travellers"
+      keywords: ["visa rules", "airport transfer", "travel insurance"]

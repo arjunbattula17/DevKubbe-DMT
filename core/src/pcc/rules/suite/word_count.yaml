@@ -1,0 +1,52 @@
+# Motor paketi: word_count — ana içerikteki görünür kelime sayısı
+detector: word_count
+cases:
+  - name: Türkçe metin (kesme işaretli ekler tek kelime)
+    tags: [tr]
+    html: "<article><p>Umre'ye gitmeden önce pasaportunuzun en az altı ay geçerli olduğundan emin olun.</p></article>"
+    params: {slot: main_content, min: 10}
+    expect: PASS
+    measured: {words: 12}
+  - name: Yetersiz içerik
+    tags: [tr]
+    html: <article><p>Kısa bir not.</p></article>
+    params: {slot: main_content, min: 50}
+    expect: FAIL
+    reason: too_short
+    measured: {words: 3}
+  - name: Harekeli Arapça kelimeler bölünmez
+    tags: [ar]
+    html: '<article><p>كَتَبَ الطَّالِبُ الدَّرْسَ فِي المَسْجِدِ</p></article>'
+    params: {slot: main_content, min: 5}
+    expect: PASS
+    measured: {words: 5}
+  - name: Gizli metin sayılmaz
+    html: '<article><p>bir iki üç</p><p style="display:none">dört beş</p></article>'
+    params: {slot: main_content, min: 1}
+    expect: PASS
+    measured: {words: 3}
+  - name: Ana içerik kabı yoksa menü/alt bilgi dışındaki gövde
+    tags: [tr]
+    html: <nav>Ana sayfa Blog İletişim</nav><p>Bu sayfada dört kelime</p><footer>Telif hakkı</footer>
+    params: {slot: main_content, min: 1}
+    expect: PASS
+    measured: {words: 4}
+  - name: Uyarı eşiğinin altında
+    tags: [tr]
+    html: "<article><p>Umre'ye gitmeden önce pasaportunuzun en az altı ay geçerli olduğundan emin olun.</p></article>"
+    params: {slot: main_content, min: 10, warn_below: 20}
+    expect: WARN
+    reason: thin
+  - name: Varlıklar ve nbsp kelime ayırır, & kelime değildir
+    tags: [entity]
+    html: '<article><p>Umre&nbsp;ve&nbsp;Hac &amp; Kurban</p></article>'
+    params: {slot: main_content, min: 1}
+    expect: PASS
+    measured: {words: 4}
+  - name: BOM'lu belge
+    tags: [bom]
+    bom: true
+    html: '<article><p>Mekke ve Medine ziyareti</p></article>'
+    params: {slot: main_content, min: 1}
+    expect: PASS
+    measured: {words: 4}

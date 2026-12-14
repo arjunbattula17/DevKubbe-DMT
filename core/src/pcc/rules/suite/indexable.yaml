@@ -1,0 +1,200 @@
+# Motor paketi: indexable — HTTP durumu beklenen, noindex yok (meta ve X-Robots-Tag), robots.txt izinli mi
+# Taklit edilmemiş /robots.txt 404 sayılır (robots.txt yok: her şey serbest).
+detector: indexable
+cases:
+  - name: Türkçe sayfa 200 döndü, noindex yok, robots.txt yok → dizine eklenebilir
+    tags: [tr]
+    page_url: https://ornek.com/blog/umre-rehberi
+    http: {status: 200}
+    html: '<title>Umre rehberi — İstanbul çıkışlı turlar</title><meta name="robots" content="index, follow">'
+    params: {}
+    expect: PASS
+    measured: {status: 200, noindex: false, robots_allowed: true}
+  - name: meta robots noindex
+    page_url: https://ornek.com/blog/taslak
+    http: {status: 200}
+    html: '<meta name="robots" content="noindex, follow"><title>Taslak yazı</title>'
+    params: {}
+    expect: FAIL
+    reason: noindex
+  - name: X-Robots-Tag başlığında Googlebot için noindex
+    http: {status: 200, headers: {X-Robots-Tag: "googlebot: noindex, nofollow"}}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: FAIL
+    reason: noindex
+  - name: X-Robots-Tag başka bir tarayıcıya ait → Googlebot için engel değil
+    tags: [edge]
+    http: {status: 200, headers: {X-Robots-Tag: "otherbot: noindex"}}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: PASS
+  - name: googlebot adlı meta yalnız Googlebot'u bağlar (Bingbot için serbest)
+    tags: [edge]
+    http: {status: 200}
+    html: '<meta name="googlebot" content="noindex"><title>Sayfa</title>'
+    params: {user_agent: Bingbot}
+    expect: PASS
+  - name: Sayfa 404 döndü
+    http: {status: 404}
+    html: <title>Bulunamadı</title>
+    params: {}
+    expect: FAIL
+    reason: status
+  - name: Tarama kaydındaki robots.txt sayfanın yolunu engelliyor (ağ kapalı)
+    network: false
+    page_url: https://ornek.com/taslak/umre-fiyatlari
+    http: {status: 200}
+    site:
+      robots: {ornek.com: "User-agent: *\nDisallow: /taslak/\n"}
+    html: <title>Umre fiyatları</title>
+    params: {}
+    expect: FAIL
+    reason: robots_blocked
+  - name: Canlı robots.txt Googlebot grubunda her şeyi engelliyor
+    page_url: https://ornek.com/hac
+    http: {status: 200}
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: Googlebot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}
+    html: <title>Hac</title>
+    params: {}
+    expect: FAIL
+    reason: robots_blocked
+  - name: robots.txt kontrolü kapalıysa robots.txt'ye bakılmaz (ağ kapalı)
+    tags: [edge]
+    network: false
+    http: {status: 200}
+    html: <title>Sayfa</title>
+    params: {respect_robots: false}
+    expect: PASS
+  - name: Ağ kapalı ve robots.txt kaydı yok → ATLANDI
+    network: false
+    http: {status: 200}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: SKIPPED
+    reason: robots_unknown
+  - name: Tarama kaydında X-Robots-Tag tutulmamış → ATLANDI (yok sayılmaz)
+    http: {status: 200, header_scope: []}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: SKIPPED
+    reason: header_unknown
+  - name: robots.txt 503 döndü → ATLANDI (Google taramayı durdurur)
+    http: {status: 200}
+    mocks:
+      https://ornek.com/robots.txt: {status: 503}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: SKIPPED
+    reason: robots_unavailable
+  - name: HTTP bilgisi yok → ATLANDI
+    html: <title>Sayfa</title>
+    params: {respect_robots: false}
+    expect: SKIPPED
+    reason: no_http
+  - name: Arapça sayfada büyük harfli NOINDEX
+    tags: [ar]
+    page_url: https://ornek.com/ar/umre
+    http: {status: 200}
+    html: '<html lang="ar" dir="rtl"><head><title>صفحة اختبار</title><meta name="robots" content="NOINDEX"></head><body><p>مرحبا بكم في الموقع</p></body></html>'
+    params: {}
+    expect: FAIL
+    reason: noindex
+  - name: BOM'lu belgede index, follow → dizine eklenebilir
+    tags: [bom]
+    bom: true
+    http: {status: 200}
+    html: '<meta name="robots" content="index, follow"><title>Umre</title>'
+    params: {}
+    expect: PASS
+  - name: HTML varlığıyla yazılmış virgül (noindex&#44; nofollow)
+    tags: [entity]
+    http: {status: 200}
+    html: '<meta name="robots" content="noindex&#44; nofollow"><title>Sayfa</title>'
+    params: {}
+    expect: FAIL
+    reason: noindex
+  # --- Faz 53: intentional_noindex — noindex + sitemap'te yok → kasıtlı (UYARI, önem "info") ---------------
+  - name: Türkçe tur sayfası noindex ve sitemap'te yok → kasıtlı kapatılmış (UYARI, bilgi)
+    tags: [tr]
+    page_url: https://ornek.com/umre-turlari/ramazan-umresi-istanbul-cikisli
+    http: {status: 200}
+    site: {sitemap: ["https://ornek.com/", "https://ornek.com/umre-turlari"]}
+    html: '<meta name="robots" content="noindex, follow"><title>Ramazan Umresi — İstanbul çıkışlı (Şubat)</title>'
+    params: {intentional_noindex: true}
+    expect: WARN
+    reason: noindex_intentional
+    severity: info
+    measured: {noindex: true, in_sitemap: false, intentional: true}
+  - name: noindex sayfa sitemap'te var → çelişki, kuralın öneminde KALDI
+    page_url: https://ornek.com/umre-turlari
+    http: {status: 200}
+    site: {sitemap: ["https://ornek.com/", "https://ornek.com/umre-turlari"]}
+    html: '<meta name="robots" content="noindex"><title>Umre Turları</title>'
+    params: {intentional_noindex: true}
+    expect: FAIL
+    reason: noindex
+    severity: null
+    measured: {in_sitemap: true}
+  - name: Sitemap verisi yok → kasıtlı olup olmadığı bilinmez, KALDI (eski davranış)
+    tags: [edge]
+    page_url: https://ornek.com/sehir/mekke
+    http: {status: 200}
+    html: '<meta name="robots" content="noindex"><title>Mekke</title>'
+    params: {intentional_noindex: true}
+    expect: FAIL
+    reason: noindex
+    severity: null
+    measured: {in_sitemap: null}
+  - name: Parametre kapalıyken (varsayılan) noindex + sitemap'te yok yine KALDI
+    tags: [edge]
+    page_url: https://ornek.com/pazaryeri/urun-1
+    http: {status: 200}
+    site: {sitemap: ["https://ornek.com/"]}
+    html: '<meta name="robots" content="noindex"><title>Ürün</title>'
+    params: {}
+    expect: FAIL
+    reason: noindex
+    severity: null
+  - name: noindex ve 404 → yalnız noindex değil, kasıtlı sayılmaz (KALDI)
+    tags: [edge]
+    page_url: https://ornek.com/sehir/eski
+    http: {status: 404}
+    site: {sitemap: ["https://ornek.com/"]}
+    html: '<meta name="robots" content="noindex"><title>Bulunamadı</title>'
+    params: {intentional_noindex: true}
+    expect: FAIL
+    reason: status
+    severity: null
+  - name: Arapça sayfada X-Robots-Tag noindex, sitemap'te yok → kasıtlı
+    tags: [ar]
+    page_url: https://ornek.com/ar/umre/مكة
+    http: {status: 200, headers: {X-Robots-Tag: "noindex"}}
+    site: {sitemap: ["https://ornek.com/", "https://ornek.com/ar/umre"]}
+    html: '<html lang="ar" dir="rtl"><head><title>عمرة رمضان</title></head><body><p>رحلات العمرة من إسطنبول</p></body></html>'
+    params: {intentional_noindex: true}
+    expect: WARN
+    reason: noindex_intentional
+    severity: info
+  - name: BOM'lu belgede NOINDEX, sitemap'te yok → kasıtlı
+    tags: [bom]
+    bom: true
+    page_url: https://ornek.com/pazaryeri/kurban-hissesi
+    http: {status: 200}
+    site: {sitemap: ["https://ornek.com/"]}
+    html: '<meta name="robots" content="NOINDEX"><title>Kurban hissesi</title>'
+    params: {intentional_noindex: true}
+    expect: WARN
+    reason: noindex_intentional
+    severity: info
+  - name: HTML varlığıyla yazılmış noindex&#44; follow, sitemap'te var → çelişki (KALDI)
+    tags: [entity]
+    page_url: https://ornek.com/vize/umre-vizesi
+    http: {status: 200}
+    site: {sitemap: ["https://ornek.com/vize/umre-vizesi"]}
+    html: '<meta name="robots" content="noindex&#44; follow"><title>Umre vizesi &amp; başvuru</title>'
+    params: {intentional_noindex: true}
+    expect: FAIL
+    reason: noindex
+    measured: {in_sitemap: true}

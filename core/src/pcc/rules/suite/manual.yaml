@@ -1,0 +1,25 @@
+# Motor paketi: manual — insan kontrolü; işaretlenene kadar ATLANDI (asla geçti sayılmaz), süresi dolar
+detector: manual
+cases:
+  - name: İnsan kontrolü bekleniyor
+    tags: [tr]
+    html: <p>x</p>
+    params: {question: Fiyat tablosu güncel mi?}
+    expect: SKIPPED
+    reason: manual_pending
+  - name: Yakın tarihli onay → GEÇTİ
+    html: <p>x</p>
+    params: {max_age: 180d}
+    manual: {TEST-001: {verdict: PASS, at: "2026-05-01T10:00:00+03:00", by: Murat}}
+    expect: PASS
+  - name: Süresi dolmuş onay → yeniden kontrol gerekli
+    html: <p>x</p>
+    params: {max_age: 90d}
+    manual: {TEST-001: {verdict: PASS, at: "2025-01-01T00:00:00Z"}}
+    expect: SKIPPED
+    reason: manual_expired
+  - name: İnsan "uygun değil" dedi → KALDI
+    html: <p>x</p>
+    params: {}
+    manual: {TEST-001: {verdict: FAIL, at: "2026-05-30T00:00:00Z", note: Fiyatlar eski}}
+    expect: FAIL

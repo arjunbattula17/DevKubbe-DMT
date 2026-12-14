@@ -1,0 +1,553 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
+/** Uygulamalar (Faz 48; HUD görünümü Faz 66 dilinde): bütün projelerin Android/iOS uygulamaları tek panoda,
+ * mağaza hesapları ayrı sekmede. Kartlar ölçülmüş duruma göre renklenir; ölçülmeyen değer "—"/"Ölçülmedi" (kural 6). */
+import { Apple, ChevronRight, Plus, RefreshCw, Search, Smartphone } from "lucide-react";
+import { type CSSProperties, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { useAddApp, useAppStoreAccounts, useApps, useProjects, useReadPlayConsole, useRemoteApps } from "@/api/hooks";
+import type { AppStorePlatform, AppSummary } from "@/api/types";
+import { Badge, Button, Dialog, EmptyState, ErrorNote, Field, FieldGroup, Input, Segmented, Select, Spinner, Table, Td } from "@/components/ui";
+import { HudBackdrop } from "@/components/HudBackdrop";
+import { useCan } from "@/features/auth/context";
+import { tr } from "@/i18n/tr";
+import { once, sayi } from "@/lib/format";
+import { useTabParam } from "@/lib/useTabParam";
+import { AccountsTab } from "./AccountsTab";
+import { AppStatus, CARD_TONES, type CardTone, cardTone, PlatformBadge, sumText } from "./shared";
+import "./apps-hud.css";
+import { LOCALE } from "@/i18n/lang";
+
+const s = tr.apps;
+const h = tr.apps.hud;
+const TABS = ["apps", "accounts"] as const;
+type PlatformFilter = "all" | AppStorePlatform;
+type SortKey = keyof typeof h.sort;
+type View = keyof typeof h.view;
+
+export interface AddPreset {
+  platform: AppStorePlatform;
+  accountId: number | null;
+  storeId: string;
+  label: string;
+}
+
+export function AddAppDialog({ open, onClose, preset }: { open: boolean; onClose: () => void; preset?: AddPreset | null }) {
+  const can = useCan();
+  const projects = useProjects();
+  const accounts = useAppStoreAccounts(can.admin);
+  const add = useAddApp();
+  const [projectId, setProjectId] = useState<number | null>(null);
+  const [platform, setPlatform] = useState<AppStorePlatform>(preset?.platform ?? "android");
+  const [accountId, setAccountId] = useState<number | null>(preset?.accountId ?? null);
+  const [storeId, setStoreId] = useState(preset?.storeId ?? "");
+  const [label, setLabel] = useState(preset?.label ?? "");
+  const remote = useRemoteApps(open ? accountId : null);
+  const platformAccounts = (accounts.data ?? []).filter((a) => a.platform === platform);
+
+  const reset = () => {
+    setStoreId("");
+    setLabel("");
+    add.reset();
+  };
+  const submit = () => {
+    if (projectId === null) return;
+    add.mutate(
+      { project_id: projectId, platform, store_id: storeId.trim(), label: label.trim() || undefined, account_id: accountId },
+      { onSuccess: () => { reset(); onClose(); } },
+    );
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={s.addDialog.title}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>{tr.common.cancel}</Button>
+          <Button variant="primary" busy={add.isPending} disabled={projectId === null || !storeId.trim()} onClick={submit}>
+            {s.addDialog.submit}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <Field label={s.addDialog.project}>
+          <Select value={projectId ?? ""} onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">{s.addDialog.pickProject}</option>
+            {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+        </Field>
+        {/* `<label>` değil grup: etikete tıklamak ilk düğmeyi (Android) tetikleyip seçilmiş hesabı/kimliği siliyordu. */}
+        <FieldGroup label={s.addDialog.platform}>
+          <Segmented
+            label={s.addDialog.platform}
+            value={platform}
+            options={{ android: s.platforms.android, ios: s.platforms.ios }}
+            onChange={(p) => {
+              if (p === platform) return;
+              setPlatform(p);
+              setAccountId(null);
+              setStoreId("");
+            }}
+          />
+        </FieldGroup>
+        {can.admin ? (
+          <Field label={s.addDialog.account}>
+            <Select value={accountId ?? ""} onChange={(e) => { setAccountId(e.target.value ? Number(e.target.value) : null); setStoreId(""); }}>
+              <option value="">{s.addDialog.noAccountOption}</option>
+              {platformAccounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </Select>
+          </Field>
+        ) : (
+          <p className="text-xs text-muted">{s.addDialog.adminOnlyAccount}</p>
+        )}
+        {accountId !== null && (
+          <Field label={s.addDialog.remoteApp}>
+            {remote.isLoading ? <Spinner label={s.addDialog.remoteLoading} /> : remote.error ? <ErrorNote error={remote.error} /> : (
+              <Select
+                value={storeId}
+                onChange={(e) => {
+                  setStoreId(e.target.value);
+                  const hit = remote.data?.find((r) => r.store_id === e.target.value);
+                  if (hit?.name && !label) setLabel(hit.name);
+                }}
+              >
+                <option value="">{s.addDialog.pickRemote}</option>
+                {(remote.data ?? []).map((r) => (
+                  <option key={r.store_id} value={r.store_id}>
+                    {r.name ? `${r.name} (${r.store_id})` : r.store_id}
+                    {r.project_name ? ` — ${s.addDialog.alreadyLinked(r.project_name)}` : ""}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        {accountId === null && (
+          <Field label={s.addDialog.storeId} hint={s.addDialog.storeIdHint[platform]}>
+            <Input value={storeId} onChange={(e) => setStoreId(e.target.value)} />
+          </Field>
+        )}
+        <Field label={s.addDialog.label}>
+          <Input value={label} onChange={(e) => setLabel(e.target.value)} />
+        </Field>
+        <ErrorNote error={add.error} />
+      </div>
+    </Dialog>
+  );
+}
+
+/** Son eşitleme: hesapsızsa "Hesap bağlı değil", hata varsa kaç bölümde. */
+function SyncText({ app }: { app: AppSummary }) {
+  if (!app.sync) return <span title={s.noAccountHint}>{s.noAccount}</span>;
+  return (
+    <>
+      <span>{app.sync.last_ok_at ? once(app.sync.last_ok_at) : s.neverSynced}</span>
+      {app.sync.failing.length > 0 && <Badge tone="warn">{s.syncFailing(app.sync.failing.length)}</Badge>}
+    </>
+  );
+}
+
+const syncTone = (app: AppSummary) => (!app.sync ? "none" : app.sync.failing.length > 0 ? "bad" : app.sync.last_ok_at ? "ok" : "none");
+
+function PlatformIcon({ platform }: { platform: AppStorePlatform }) {
+  const Icon = platform === "ios" ? Apple : Smartphone;
+  return <Icon aria-hidden />;
+}
+
+function AppCard({ app, index }: { app: AppSummary; index: number }) {
+  const tone = cardTone(app);
+  const rating = app.public?.rating ?? null;
+  const reviews = app.reviews;
+  return (
+    <Link to={`/uygulamalar/${app.id}`} className="app-card" data-tone={tone} style={{ "--i": index } as CSSProperties} title={h.toneHint[tone]}>
+      {tone === "bad" && <span className="app-alert" aria-hidden />}
+      <div className="app-card-head">
+        <span className="app-beacon" data-tone={tone}>
+          <span className="app-icon"><PlatformIcon platform={app.platform} /></span>
+        </span>
+        <div className="app-title">
+          <span className="app-name">{app.name}</span>
+          <span className="app-id">{app.store_id}</span>
+        </div>
+        <ChevronRight className="app-go" aria-hidden />
+      </div>
+      <div className="app-meta">
+        <span className="app-project">{app.project_name}</span>
+        <span className="app-store">{s.platforms[app.platform]}</span>
+        {app.account_label && <span className="app-store">{app.account_label}</span>}
+      </div>
+      <div className="app-status"><AppStatus app={app} /></div>
+      <div className="app-cells">
+        <div className="app-cell">
+          <span>{h.cell.rating}</span>
+          <b data-off={rating === null}>{rating !== null ? rating.toFixed(1) : tr.common.dash}</b>
+          {rating !== null && <div className="app-stars"><i style={{ "--r": Math.min(1, rating / 5) } as CSSProperties} /></div>}
+          {app.public?.rating_count != null && <small>{h.votes(sayi(app.public.rating_count))}</small>}
+        </div>
+        <div className="app-cell">
+          <span>{h.cell.installs}</span>
+          <b data-off={!app.installs_7d}>{sumText(app.installs_7d)}</b>
+        </div>
+        <div className="app-cell">
+          <span>{h.cell.reviews}</span>
+          <b data-off={!reviews}>{reviews ? sayi(reviews.new_7d) : tr.common.dash}</b>
+          {reviews && reviews.low_7d > 0 && <small data-tone="warn">{h.lowShort(reviews.low_7d)}</small>}
+        </div>
+      </div>
+      <div className="app-foot" data-tone={syncTone(app)}>
+        <i className="hud-dot" aria-hidden />
+        <SyncText app={app} />
+      </div>
+    </Link>
+  );
+}
+
+function AppRow({ app }: { app: AppSummary }) {
+  const navigate = useNavigate();
+  const rating = app.public?.rating;
+  return (
+    <tr className="app-row" onClick={() => navigate(`/uygulamalar/${app.id}`)}>
+      <Td>
+        <div className="flex items-center gap-2">
+          <PlatformBadge platform={app.platform} />
+          <div className="min-w-0">
+            <Link to={`/uygulamalar/${app.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+              {app.name}
+            </Link>
+            <div className="truncate font-mono text-xs text-muted">{app.store_id}</div>
+          </div>
+        </div>
+      </Td>
+      <Td>{app.project_name}</Td>
+      <Td><AppStatus app={app} /></Td>
+      <Td className="tabular">{rating != null ? s.rating(rating.toFixed(1), sayi(app.public?.rating_count ?? 0)) : tr.common.dash}</Td>
+      <Td className="tabular text-right">{sumText(app.installs_7d)}</Td>
+      <Td className="tabular text-right">
+        {app.reviews ? <span className={app.reviews.low_7d > 0 ? "text-warn" : undefined}>{sayi(app.reviews.new_7d)}</span> : tr.common.dash}
+      </Td>
+      <Td><div className="flex flex-wrap items-center gap-1.5 text-xs"><SyncText app={app} /></div></Td>
+      <Td><ChevronRight className="size-4 text-muted" /></Td>
+    </tr>
+  );
+}
+
+const R = 60;
+const C = 2 * Math.PI * R;
+
+/** Filo halkası: dört kovanın payı; tıklanan kova süzgeç olur. */
+function FleetRing({ counts, total, focus }: { counts: Record<CardTone, number>; total: number; focus: CardTone | null }) {
+  const share = (t: CardTone) => (total ? (counts[t] / total) * C : 0);
+  const segs = CARD_TONES.map((t, i) => {
+    const len = share(t);
+    const start = CARD_TONES.slice(0, i).reduce((a, x) => a + share(x), 0);
+    return { t, i, len: len > 4 ? len - 2 : len, start };
+  }).filter((x) => x.len > 0);
+  return (
+    <div className="app-ring" data-focus={focus ?? undefined}>
+      <svg viewBox="0 0 156 156" aria-hidden>
+        <circle className="app-ring-ticks" cx="78" cy="78" r="75" />
+        <g transform="rotate(-90 78 78)">
+          <circle className="app-ring-track" cx="78" cy="78" r={R} />
+          {segs.map((x) => (
+            <circle
+              key={x.t}
+              className="app-ring-seg"
+              data-tone={x.t}
+              data-on={focus === x.t}
+              style={{ "--i": x.i } as CSSProperties}
+              cx="78"
+              cy="78"
+              r={R}
+              strokeDasharray={`${x.len} ${C - x.len}`}
+              strokeDashoffset={-x.start}
+            />
+          ))}
+        </g>
+        <circle className="app-ring-inner" cx="78" cy="78" r="50" />
+      </svg>
+      <div className="app-ring-center">
+        <b>{sayi(focus ? counts[focus] : total)}</b>
+        <span>{focus ? h.tones[focus].toLocaleUpperCase(LOCALE) : h.ringCenter}</span>
+      </div>
+    </div>
+  );
+}
+
+function AppsBoard({ onAdd }: { onAdd: () => void }) {
+  const can = useCan();
+  const apps = useApps();
+  const [tone, setTone] = useState<CardTone | null>(null);
+  const [platform, setPlatform] = useState<PlatformFilter>("all");
+  const [project, setProject] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("attention");
+  const [view, setView] = useState<View>("cards");
+
+  const all = useMemo(() => apps.data ?? [], [apps.data]);
+  const stats = useMemo(() => {
+    const counts: Record<CardTone, number> = { bad: 0, wait: 0, ok: 0, none: 0 };
+    const platforms: Record<AppStorePlatform, number> = { android: 0, ios: 0 };
+    const projects = new Map<number, { name: string; n: number; bad: number }>();
+    for (const a of all) {
+      const t = cardTone(a);
+      counts[t] += 1;
+      platforms[a.platform] += 1;
+      const p = projects.get(a.project_id) ?? { name: a.project_name, n: 0, bad: 0 };
+      p.n += 1;
+      if (t === "bad") p.bad += 1;
+      projects.set(a.project_id, p);
+    }
+    const measured = all.filter((a) => a.installs_7d);
+    const withReviews = all.filter((a) => a.reviews);
+    return {
+      counts,
+      platforms,
+      projects: [...projects.entries()].sort((x, y) => x[1].name.localeCompare(y[1].name, LOCALE)),
+      measured: measured.length,
+      installs: measured.reduce((n, a) => n + (a.installs_7d?.total ?? 0), 0),
+      withReviews: withReviews.length,
+      newReviews: withReviews.reduce((n, a) => n + (a.reviews?.new_7d ?? 0), 0),
+      lowReviews: withReviews.reduce((n, a) => n + (a.reviews?.low_7d ?? 0), 0),
+    };
+  }, [all]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("tr");
+    const order: Record<CardTone, number> = { bad: 0, wait: 1, none: 2, ok: 3 };
+    const byName = (x: AppSummary, y: AppSummary) => x.name.localeCompare(y.name, LOCALE);
+    const cmp: Record<SortKey, (x: AppSummary, y: AppSummary) => number> = {
+      attention: (x, y) => order[cardTone(x)] - order[cardTone(y)] || byName(x, y),
+      name: byName,
+      installs: (x, y) => (y.installs_7d?.total ?? -1) - (x.installs_7d?.total ?? -1) || byName(x, y),
+      rating: (x, y) => (y.public?.rating ?? -1) - (x.public?.rating ?? -1) || byName(x, y),
+    };
+    return all
+      .filter((a) =>
+        (platform === "all" || a.platform === platform)
+        && (tone === null || cardTone(a) === tone)
+        && (project === null || a.project_id === project)
+        && (!q || `${a.name} ${a.store_id} ${a.project_name}`.toLocaleLowerCase("tr").includes(q)))
+      .sort(cmp[sort]);
+  }, [all, platform, tone, project, query, sort]);
+
+  if (apps.isLoading) return <section className="hud-panel app-stack"><Spinner /></section>;
+  if (apps.error) return <section className="hud-panel app-stack"><ErrorNote error={apps.error} /></section>;
+  if (all.length === 0) {
+    return (
+      <section className="hud-panel app-stack">
+        <EmptyState
+          title={s.empty}
+          hint={s.emptyHint}
+          action={can.edit ? <Button variant="primary" icon={<Plus className="size-4" />} onClick={onAdd}>{s.add}</Button> : undefined}
+        />
+      </section>
+    );
+  }
+  const filtered = tone !== null || platform !== "all" || project !== null || query.trim() !== "";
+  const clear = () => { setTone(null); setPlatform("all"); setProject(null); setQuery(""); };
+
+  return (
+    <div className="hud-page-grid">
+      <aside className="hud-page-side">
+        <section className="hud-panel" aria-label={h.fleet}>
+          <h2 className="hud-h2"><span>{h.fleet}</span><small>{h.fleetSub}</small></h2>
+          <FleetRing counts={stats.counts} total={all.length} focus={tone} />
+          <div className="hud-count-grid">
+            {CARD_TONES.map((t, k) => (
+              <button
+                key={t}
+                type="button"
+                // Elektrik yalnız dikkat isteyen kovada (sorunlu, incelemede); sağlıklı/ölçülmemiş sakin kalır.
+                className={t === "bad" || t === "wait" ? "hud-count hud-count-elektro" : "hud-count"}
+                style={{ "--k": k } as CSSProperties}
+                data-tone={t === "wait" ? "info" : t === "none" ? "dim" : t}
+                data-zero={stats.counts[t] === 0}
+                aria-pressed={tone === t}
+                title={h.toneHint[t]}
+                onClick={() => setTone(tone === t ? null : t)}
+              >
+                <b>{sayi(stats.counts[t])}</b>
+                <span>{h.tones[t].toLocaleUpperCase(LOCALE)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="hud-panel" aria-label={h.week}>
+          <h2 className="hud-h2"><span>{h.week}</span><small>{h.weekSub}</small></h2>
+          <div className="app-tele">
+            <div className="app-tele-row">
+              <span>{h.installs}</span>
+              <b data-off={stats.measured === 0}>{stats.measured ? sayi(stats.installs) : tr.common.notMeasured}</b>
+              {stats.measured > 0 && <small>{h.measuredOf(stats.measured, all.length)}</small>}
+            </div>
+            <div className="app-tele-row">
+              <span>{h.reviews}</span>
+              <b data-off={stats.withReviews === 0}>{stats.withReviews ? sayi(stats.newReviews) : tr.common.notMeasured}</b>
+              {stats.withReviews > 0 && <small>{h.measuredOf(stats.withReviews, all.length)}</small>}
+            </div>
+            {stats.withReviews > 0 && (
+              <div className="app-tele-row" data-tone={stats.lowReviews > 0 ? "warn" : undefined}>
+                <span>{h.low}</span>
+                <b>{sayi(stats.lowReviews)}</b>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="hud-panel" aria-label={h.stores}>
+          <h2 className="hud-h2"><span>{h.stores}</span><small>{h.storesSub(all.length)}</small></h2>
+          <ul className="hud-proj">
+            {(["all", "android", "ios"] as const).map((p) => (
+              <li key={p}>
+                <button type="button" aria-pressed={platform === p} onClick={() => setPlatform(p)}>
+                  <span className={p === "all" ? "hud-mono text-[10.5px] tracking-widest" : "truncate"}>
+                    {p === "all" ? h.allStores : s.platforms[p]}
+                  </span>
+                  <small>{sayi(p === "all" ? all.length : stats.platforms[p])}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {stats.projects.length > 1 && (
+          <section className="hud-panel" aria-label={h.projects}>
+            <h2 className="hud-h2"><span>{h.projects}</span><small>{sayi(stats.projects.length)}</small></h2>
+            <ul className="hud-proj">
+              <li>
+                <button type="button" aria-pressed={project === null} onClick={() => setProject(null)}>
+                  <span className="hud-mono text-[10.5px] tracking-widest">{h.allProjects}</span>
+                  <small>{sayi(all.length)}</small>
+                </button>
+              </li>
+              {stats.projects.map(([id, p]) => (
+                <li key={id}>
+                  <button type="button" aria-pressed={project === id} onClick={() => setProject(project === id ? null : id)}>
+                    <span className="truncate">{p.name}</span>
+                    <small data-tone={p.bad ? "bad" : undefined}>{sayi(p.n)}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </aside>
+
+      <div className="hud-page-body">
+        <section className="hud-panel" aria-label={h.board}>
+          <h2 className="hud-h2"><span>{h.board}</span><small>{h.boardSub(rows.length, all.length)}</small></h2>
+          <div className="app-tools">
+            <label className="app-search">
+              <Search aria-hidden />
+              <Input type="search" placeholder={s.search} aria-label={s.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            <Select aria-label={h.sortLabel} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              {(Object.keys(h.sort) as SortKey[]).map((k) => <option key={k} value={k}>{h.sort[k]}</option>)}
+            </Select>
+            <div className="app-seg" role="group" aria-label={h.viewLabel}>
+              {(Object.keys(h.view) as View[]).map((k) => (
+                <button key={k} type="button" className="hud-btn" aria-pressed={view === k} onClick={() => setView(k)}>{h.view[k]}</button>
+              ))}
+            </div>
+            {filtered && <button type="button" className="hud-btn" onClick={clear}>{h.clear}</button>}
+          </div>
+        </section>
+
+        {rows.length === 0 ? (
+          <section className="hud-panel"><p className="hud-empty">{h.noMatch}</p></section>
+        ) : view === "cards" ? (
+          // Süzgeç değişince kartlar yeniden sırayla belirsin (anahtar).
+          <div key={`${tone}:${platform}:${project}:${sort}`} className="app-grid">
+            {rows.map((a, i) => <AppCard key={a.id} app={a} index={i} />)}
+          </div>
+        ) : (
+          <section className="hud-panel">
+            <Table
+              head={[s.columns.app, s.columns.project, s.columns.status, s.columns.rating, s.columns.installs, s.columns.reviews, s.columns.sync, ""]}
+              numeric={[4, 5]}
+            >
+              {rows.map((a) => <AppRow key={a.id} app={a} />)}
+            </Table>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Üst bant hapları: yalnız yüklenmiş veriden. */
+function TopPills() {
+  const apps = useApps();
+  if (!apps.data || apps.data.length === 0) return null;
+  const all = apps.data;
+  const wait = all.filter((a) => cardTone(a) === "wait").length;
+  const bad = all.filter((a) => cardTone(a) === "bad").length;
+  const sync = all.filter((a) => (a.sync?.failing.length ?? 0) > 0).length;
+  return (
+    <div className="hud-status">
+      <span className="hud-pill hud-mono">{h.pillTotal(all.length)}</span>
+      <span className="hud-pill hud-mono" data-tone={wait ? "warn" : undefined}><i aria-hidden className="hud-dot" />{h.pillWait(wait)}</span>
+      <span className="hud-pill hud-mono" data-tone={bad ? "bad" : "ok"}><i aria-hidden className="hud-dot" />{h.pillBad(bad)}</span>
+      {sync > 0 && <span className="hud-pill hud-mono" data-tone="warn"><i aria-hidden className="hud-dot" />{h.pillSync(sync)}</span>}
+    </div>
+  );
+}
+
+export function AppsPage() {
+  const can = useCan();
+  const [tab, setTab] = useTabParam(TABS, "apps");
+  const [adding, setAdding] = useState(false);
+  const [preset, setPreset] = useState<AddPreset | null>(null);
+  const readConsole = useReadPlayConsole();
+  const openAdd = (p: AddPreset | null = null) => {
+    setPreset(p);
+    setAdding(true);
+  };
+  return (
+    <div className="hud-page dark hud-apps">
+      <div className="hud-fx-scan" aria-hidden />
+      <HudBackdrop />
+      <h1 className="sr-only">{s.title}</h1>
+      <header className="hud-panel hud-page-top">
+        <div className="hud-brand" title={s.subtitle}>
+          <span className="hud-glyph" aria-hidden>{tr.hud.glyph}</span>
+          <span>{h.brand}</span>
+          <em>{h.brandSub}</em>
+        </div>
+        <TopPills />
+        <div className="hud-page-actions">
+          <div className="app-seg" role="group" aria-label={h.tabs}>
+            {TABS.map((k) => (
+              <button key={k} type="button" className="hud-btn" aria-pressed={tab === k} onClick={() => setTab(k)}>
+                {s.tabs[k]}
+              </button>
+            ))}
+          </div>
+          {/* Faz 48b: Play Console'u (Chrome, salt-okunur) şimdi oku — ortak Chrome profili, yalnız yönetici */}
+          {can.admin && (
+            <Button size="sm" icon={<RefreshCw className="size-3.5" />} busy={readConsole.isPending} onClick={() => readConsole.mutate(null)}>
+              {s.console.readAll}
+            </Button>
+          )}
+          {can.edit && <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} onClick={() => openAdd()}>{s.add}</Button>}
+        </div>
+      </header>
+      {readConsole.isSuccess && <p className="app-msg">{s.console.queued}</p>}
+      {readConsole.error && <div className="mt-2"><ErrorNote error={readConsole.error} /></div>}
+      {tab === "apps" ? (
+        <AppsBoard onAdd={() => openAdd()} />
+      ) : (
+        <section className="hud-panel app-stack" aria-label={h.accounts}>
+          <h2 className="hud-h2"><span>{h.accounts}</span><small>{h.accountsSub}</small></h2>
+          <AccountsTab onAddApp={openAdd} />
+        </section>
+      )}
+      {/* Her açılışta yeni form: önceki seçim ve hazır değerler (preset) temiz başlasın. */}
+      {adding && <AddAppDialog open={adding} onClose={() => setAdding(false)} preset={preset} />}
+    </div>
+  );
+}

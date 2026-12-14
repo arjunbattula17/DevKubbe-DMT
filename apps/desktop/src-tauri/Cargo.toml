@@ -1,0 +1,44 @@
+[package]
+name = "project-control-center"
+version = "0.9.0"
+description = "DevKubbe — masaüstü kabuğu"
+authors = ["DMT (Dijitalde Müslümanlar Topluluğu)"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+# Windows'ta bin ve lib adı çakışmasın diye ayrı ad (cargo#8519)
+name = "pcc_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-global-shortcut = "2"
+# Updater eklentisi kayıtlı ama tauri.conf.json'da endpoint/pubkey YOK — bu nedenle devre dışı
+# (gerçek bir güncelleme sunucusu olmadan "check()" çağrılmaz; bkz. docs/phases/faz-18.md).
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.3"
+# Uzak PCC sunucusu oturum belirteci: Windows Kimlik Bilgisi Yöneticisi (v1 = platformun yerel deposu)
+keyring = "4.2"
+
+# Masaüstü widget'ının z-sırası (Faz 31). Tauri ile aynı sürüm ve özellikler; ayrıca derlenmez.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,66 @@
+# Motor paketi: composite — VE (all) / VEYA (any) birleşimi, on_fail ve bilinmeyen sonuçların etkisi
+detector: composite
+cases:
+  - name: all — tüm koşullar geçti
+    tags: [tr]
+    html: '<title>Umre Vizesi 2026: Gerekli Belgeler ve Başvuru</title><h1>Umre Vizesi</h1>'
+    params:
+      all:
+        - {type: element_count, params: {selector: h1, equals: 1}}
+        - {type: text_length, params: {source: title, pass: [30, 65]}}
+    expect: PASS
+  - name: all — bir koşul kaldı
+    html: '<title>Kısa</title><h1>Umre</h1>'
+    params:
+      all:
+        - {type: element_count, params: {selector: h1, equals: 1}}
+        - {type: text_length, params: {source: title, pass: [30, 65]}}
+    expect: FAIL
+  - name: any — bir koşul geçti
+    html: '<nav class="breadcrumb"><a href="/">Ana sayfa</a></nav>'
+    params:
+      any:
+        - {type: schema_type_present, params: {types: [BreadcrumbList]}}
+        - {type: element_exists, params: {slot: breadcrumb}}
+    expect: PASS
+  - name: any — hiçbiri geçmedi
+    html: <p>Breadcrumb yok</p>
+    params:
+      any:
+        - {type: schema_type_present, params: {types: [BreadcrumbList]}}
+        - {type: element_exists, params: {slot: breadcrumb}}
+    expect: FAIL
+  - name: Alt dedektörde on_fail WARN
+    html: <h1>A</h1><article><h2>B</h2><h4>C</h4><h2>D</h2></article>
+    params:
+      all:
+        - {type: element_count, params: {selector: h1, equals: 1}}
+        - {type: heading_structure, params: {slot: main_content, min_h2: 2}, on_fail: WARN}
+    expect: WARN
+  - name: any — biri bilinmiyor (ağ kapalı) diğeri kaldı → ATLANDI (kaldı denemez)
+    network: false
+    html: '<meta property="og:image" content="https://ornek.com/og.webp">'
+    params:
+      any:
+        - {type: url_resolves, params: {source: 'og:image'}}
+        - {type: element_exists, params: {selector: picture}}
+    expect: SKIPPED
+  - name: all — uygulanamaz alt sonuç birleşime katılmaz
+    html: '<article><img src="/px.gif" width="1" height="1"></article><h1>Başlık</h1>'
+    params:
+      all:
+        - {type: attribute_coverage, params: {slot: main_content}}
+        - {type: element_exists, params: {selector: h1}}
+    expect: PASS
+  - name: İç içe composite
+    tags: [ar]
+    html: '<html dir="rtl"><head><title>دليل العمرة الكامل لعام ٢٠٢٦ للمسافرين</title></head><body><h1>دليل العمرة</h1></body></html>'
+    params:
+      all:
+        - {type: element_exists, params: {selector: h1}}
+        - type: composite
+          params:
+            any:
+              - {type: text_length, params: {source: title, pass: [70, 90]}}
+              - {type: text_length, params: {source: title, pass: [20, 60]}}
+    expect: PASS

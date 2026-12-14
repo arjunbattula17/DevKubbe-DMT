@@ -1,0 +1,9 @@
+{
+  "//": "Testler Node API'lerini (node:fs…) kullanabilir; uygulama kodu kullanamaz (tsconfig.json'da Node tipleri yok).",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src"],
+  "exclude": []
+}

@@ -1,0 +1,49 @@
+# Motor paketi: meta_present — meta etiketi <head> içinde var ve dolu mu
+detector: meta_present
+cases:
+  - name: og:title var
+    tags: [tr]
+    html: '<meta property="og:title" content="Umre Rehberi 2026">'
+    params: {property: "og:title"}
+    expect: PASS
+    measured: {found: 1, length: 17}
+  - name: og:image yok
+    html: '<meta property="og:title" content="Umre Rehberi">'
+    params: {property: "og:image"}
+    expect: FAIL
+    reason: missing
+  - name: head içindeki geçersiz öğe head'i kapatır, sonraki meta gövdeye düşer
+    tags: [edge]
+    html: '<html><head><title>T</title><img src="/x.gif"><meta property="og:title" content="Umre Rehberi"></head><body></body></html>'
+    params: {property: "og:title"}
+    expect: FAIL
+    reason: outside_head
+  - name: BOM'lu belgede meta yine head içinde
+    tags: [bom]
+    bom: true
+    html: '<meta name="description" content="Umre rehberi ve vize belgeleri"><title>Umre</title>'
+    params: {name: description}
+    expect: PASS
+  - name: viewport içeriği büyük/küçük harfe duyarsız aranır
+    html: '<meta name="viewport" content="Width=Device-Width, initial-scale=1">'
+    params: {name: viewport, contains: "width=device-width"}
+    expect: PASS
+  - name: Boş description
+    html: '<meta name="description" content="   ">'
+    params: {name: description}
+    expect: FAIL
+    reason: empty
+  - name: Varlıklı içerik çözülerek desenle karşılaştırılır
+    tags: [entity]
+    html: '<meta property="og:title" content="Umre &amp; Hac Rehberi">'
+    params: {property: "og:title", pattern: "Umre & Hac"}
+    expect: PASS
+  - name: Ad büyük harfli yazılmış meta (Description)
+    html: '<meta name="Description" content="Arapça ve Türkçe umre rehberi">'
+    params: {name: description}
+    expect: PASS
+  - name: Arapça açıklama
+    tags: [ar]
+    html: '<meta name="description" content="دليل شامل لتأشيرة العمرة والوثائق المطلوبة">'
+    params: {name: description, min_length: 10}
+    expect: PASS

@@ -1,0 +1,47 @@
+# Motor paketi: element_exists — öğe (seçici ya da slot) sayfada görünür olarak var mı
+detector: element_exists
+cases:
+  - name: Görünür H1 var
+    tags: [tr]
+    html: <h1>Umre Rehberi 2026</h1>
+    params: {selector: h1}
+    expect: PASS
+    measured: {count: 1, hidden: 0}
+  - name: H1 yok
+    html: <h2>Umre Rehberi</h2>
+    params: {selector: h1}
+    expect: FAIL
+    reason: missing
+  - name: Gizli atanın içindeki H1 sayılmaz (büyük harf ve boşluklu stil)
+    tags: [edge]
+    html: '<div style="DISPLAY : none"><h1>Gizli başlık</h1></div>'
+    params: {selector: h1}
+    expect: FAIL
+    reason: hidden_only
+    measured: {count: 0, hidden: 1}
+  - name: hidden="until-found" aranabilir içeriktir, görünür sayılır
+    tags: [edge]
+    html: '<h1 hidden="until-found">Açılır içerik başlığı</h1>'
+    params: {selector: h1}
+    expect: PASS
+  - name: Arapça sayfada H1
+    tags: [ar]
+    html: '<html dir="rtl" lang="ar"><body><h1>دليل العمرة الكامل</h1></body></html>'
+    params: {selector: h1}
+    expect: PASS
+  - name: CTA slotu varsayılan seçiciyle (WhatsApp bağlantısı)
+    tags: [tr]
+    html: '<p>Bilgi için <a href="https://wa.me/905551112233">WhatsApp</a> hattımız</p>'
+    params: {slot: cta}
+    expect: PASS
+  - name: Proje seçicisi eşleşmezse öğe yok sayılır
+    html: '<a class="cta-btn" href="/teklif">Teklif al</a>'
+    slots: {cta: .teklif-al}
+    params: {slot: cta}
+    expect: FAIL
+    reason: missing
+  - name: Tanımsız slot HATA verir (yapılandırma sorunu)
+    html: <p>x</p>
+    params: {slot: kampanya}
+    expect: ERROR
+    reason: slot_undefined

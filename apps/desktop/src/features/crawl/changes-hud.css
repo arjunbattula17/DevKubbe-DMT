@@ -1,0 +1,203 @@
+/*
+ * Değişiklikler — HUD dili (Faz 66 kabuğunun üstüne; yalnız görünüm). Öneki `chg-` (route CSS'i sayfadan çıkınca kalkmaz,
+ * genel `.hud-*` adı açılmaz). Liste ve ayrıntı stilleri `.hud-skin` kapsamındadır: HUD olmayan yerde görünüm değişmez.
+ * - Değişim akışı: 7 günlük gün sütunları (tür başına renkli yığın), 24 saatlik saat şeridi, tür lejantı; yüklenmemiş
+ *   aralık taralı (sıfır değil).
+ * - Akış listesi: zaman çizelgesi rayı, satırda tür rengi düğüm; gün başlığı telemetri bandı.
+ * - Ayrıntı: ESKİ (kırmızı) / YENİ (turkuaz) sütunları terminal görünümünde.
+ * Tür renkleri: yeni turkuaz, değişti cyan, kaldırıldı kırmızı, yönlendi amber, geri geldi macenta.
+ * Yalnız transform/opacity/background-position canlanır; azaltılmış harekette hepsi durur.
+ */
+
+.chg-root {
+  --chg-new: var(--hud-teal, #3dffc5);
+  --chg-changed: var(--hud-cyan, #19f0ff);
+  --chg-removed: var(--hud-red, #ff2b55);
+  --chg-redirected: var(--hud-amber, #ffc23d);
+  --chg-returned: var(--hud-magenta, #ff2bd6);
+}
+.chg-root [data-kind="new"] { --k: var(--chg-new); }
+.chg-root [data-kind="changed"] { --k: var(--chg-changed); }
+.chg-root [data-kind="removed"] { --k: var(--chg-removed); }
+.chg-root [data-kind="redirected"] { --k: var(--chg-redirected); }
+.chg-root [data-kind="returned"] { --k: var(--chg-returned); }
+
+/* ---- değişim akışı ---- */
+.chg-stream.hud-panel {
+  position: relative;
+  inset: auto;
+  padding: 14px 18px 12px;
+  animation: chg-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.chg-stream-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 10px; }
+.chg-stream-title {
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #02040a;
+  background: var(--hud-cyan);
+  box-shadow: 0 0 10px rgb(25 240 255 / 0.5);
+}
+.chg-stream-hint { font-size: 11.5px; color: var(--hud-dim); }
+.chg-stream-total { margin-left: auto; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 8px rgb(25 240 255 / 0.5); }
+.chg-stream[data-idle="true"] .chg-stream-title { background: var(--hud-dim); box-shadow: none; }
+.chg-stream-note { margin-top: 8px; font-size: 11px; color: var(--hud-dim); }
+
+.chg-stream-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px 26px; }
+@media (max-width: 760px) { .chg-stream-body { grid-template-columns: minmax(0, 1fr); } }
+.chg-axis { display: block; margin-bottom: 6px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.18em; color: var(--hud-cyan); }
+
+.chg-week-cols { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 128px; }
+.chg-col {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  text-align: center;
+  background: none;
+  border: 0;
+  animation: chg-in 0.4s ease-out backwards;
+}
+button.chg-col { cursor: pointer; }
+.chg-col-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
+  background:
+    linear-gradient(rgb(25 240 255 / 0.06) 1px, transparent 1px) 0 0 / 100% 25%,
+    rgb(0 0 0 / 0.3);
+  border: 1px solid var(--hud-edge-soft);
+  border-bottom: 1px solid rgb(25 240 255 / 0.35);
+}
+.chg-col-bar i {
+  display: block;
+  flex: none;
+  background: linear-gradient(180deg, var(--k), color-mix(in srgb, var(--k) 55%, transparent));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--k) 55%, transparent);
+  border-top: 1px solid rgb(2 4 10 / 0.6);
+  transform-origin: bottom;
+  animation: chg-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s backwards;
+}
+.chg-col[data-state="missing"] .chg-col-bar {
+  background: repeating-linear-gradient(135deg, rgb(111 143 168 / 0.16) 0 4px, transparent 4px 9px), rgb(0 0 0 / 0.25);
+  border-style: dashed;
+}
+.chg-col[data-state="partial"] .chg-col-bar { border-top-style: dashed; }
+.chg-col-n { margin-top: 4px; font-size: 12px; font-weight: 700; color: #fff; }
+.chg-col[data-zero="true"] .chg-col-n { color: var(--hud-dim); font-weight: 400; }
+.chg-col-day { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; color: var(--hud-dim); white-space: nowrap; }
+.chg-col[data-today="true"] .chg-col-day { color: var(--hud-cyan); }
+.chg-col[data-today="true"] .chg-col-bar { box-shadow: 0 0 0 1px rgb(25 240 255 / 0.35), 0 0 14px rgb(25 240 255 / 0.15); }
+button.chg-col:is(:hover, :focus-visible) { outline: none; }
+button.chg-col:is(:hover, :focus-visible) .chg-col-bar { border-color: var(--hud-cyan); box-shadow: 0 0 12px rgb(25 240 255 / 0.35); }
+button.chg-col:is(:hover, :focus-visible) .chg-col-day { color: #fff; }
+
+.chg-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 2px; height: 56px; padding-bottom: 2px; border-bottom: 1px solid rgb(25 240 255 / 0.35); }
+.chg-hours i {
+  display: block;
+  height: 100%;
+  background: rgb(111 143 168 / 0.35);
+  transform-origin: bottom;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: chg-rise 0.6s ease-out 0.25s backwards;
+}
+.chg-hours i[data-on="true"] { background: linear-gradient(180deg, var(--hud-cyan), rgb(25 240 255 / 0.35)); box-shadow: 0 0 6px rgb(25 240 255 / 0.5); }
+.chg-hours i:last-child[data-on="true"] { animation: chg-rise 0.6s ease-out 0.25s backwards, chg-blink 1.6s ease-in-out 1s infinite; }
+.chg-hours i[data-missing="true"] { transform: none !important; background: repeating-linear-gradient(135deg, rgb(111 143 168 / 0.2) 0 3px, transparent 3px 6px); box-shadow: none; }
+.chg-hours-scale { display: flex; justify-content: space-between; margin-top: 3px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--hud-dim); }
+
+.chg-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--hud-ink); }
+.chg-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chg-legend i { width: 8px; height: 8px; background: var(--k); box-shadow: 0 0 6px var(--k); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.chg-legend li[data-zero="true"] { color: var(--hud-dim); }
+.chg-legend li[data-zero="true"] i { background: var(--hud-dim); box-shadow: none; }
+
+/* ---- özet kutuları ---- */
+.hud-skin .chg-summary .ui-stat { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); animation: chg-in 0.45s ease-out backwards; }
+.hud-skin .chg-summary .ui-stat:nth-child(1) { --c: var(--chg-new); }
+.hud-skin .chg-summary .ui-stat:nth-child(2) { --c: var(--chg-changed); animation-delay: 40ms; }
+.hud-skin .chg-summary .ui-stat:nth-child(3) { --c: var(--chg-removed); animation-delay: 80ms; }
+.hud-skin .chg-summary .ui-stat:nth-child(4) { --c: var(--chg-redirected); animation-delay: 120ms; }
+.hud-skin .chg-summary .ui-stat:nth-child(5) { --c: var(--chg-returned); animation-delay: 160ms; }
+.hud-skin .chg-summary .ui-stat[data-tone="idle"] { --c: var(--hud-dim); }
+.hud-skin .chg-summary > h2 { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hud-dim); }
+
+/* ---- akış listesi: zaman çizelgesi ---- */
+.hud-skin .chg-group { scroll-margin-top: 16px; }
+.hud-skin .chg-day {
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hud-cyan);
+  background: linear-gradient(90deg, rgb(25 240 255 / 0.1), transparent 70%);
+  border-left: 2px solid var(--hud-cyan);
+}
+.hud-skin .chg-list {
+  position: relative;
+  border-radius: 2px;
+  border-color: var(--hud-edge-soft);
+  background: rgb(2 8 18 / 0.4);
+}
+.hud-skin .chg-list::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 62px;
+  width: 1px;
+  background: linear-gradient(180deg, rgb(25 240 255 / 0.5), rgb(25 240 255 / 0.1));
+  pointer-events: none;
+}
+.hud-skin .chg-row { --k: var(--hud-dim); position: relative; animation: chg-fade 0.35s ease-out backwards; }
+.hud-skin .chg-row::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 59px;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  background: var(--k);
+  box-shadow: 0 0 8px var(--k);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  pointer-events: none;
+}
+.hud-skin .chg-row:nth-child(2) { animation-delay: 30ms; }
+.hud-skin .chg-row:nth-child(3) { animation-delay: 60ms; }
+.hud-skin .chg-row:nth-child(4) { animation-delay: 90ms; }
+.hud-skin .chg-row:nth-child(n + 5) { animation-delay: 120ms; }
+.hud-skin .chg-row-btn { gap: 1.25rem; }
+.hud-skin .chg-row-btn > span:first-child { font-family: var(--font-mono); color: var(--hud-dim); }
+.hud-skin .chg-row-btn:is(:hover, :focus-visible) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 14%, transparent), transparent 70%);
+  box-shadow: inset 2px 0 0 var(--k);
+}
+.hud-skin .chg-runs { border-radius: 2px; border-color: var(--hud-edge-soft); background: rgb(2 8 18 / 0.5); }
+.hud-skin .chg-runs h2 { font-family: var(--font-mono); letter-spacing: 0.1em; }
+
+/* ---- ayrıntı ---- */
+.hud-skin .chg-text { border-radius: 2px; border-color: var(--hud-edge-soft); background: rgb(0 0 0 / 0.35); font-family: var(--font-mono); }
+.hud-skin .chg-field { font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hud-cyan); }
+.hud-skin .chg-lines { border-radius: 2px; background: rgb(0 0 0 / 0.4); font-family: var(--font-mono); font-size: 12px; }
+.hud-skin .chg-lines[data-tone="bad"] { border-color: rgb(255 43 85 / 0.35); border-left: 2px solid var(--hud-red); }
+.hud-skin .chg-lines[data-tone="ok"] { border-color: rgb(61 255 197 / 0.3); border-left: 2px solid var(--hud-teal); }
+
+/* ---- hareket ---- */
+@keyframes chg-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes chg-fade { from { opacity: 0; } }
+@keyframes chg-rise { from { transform: scaleY(0); } }
+@keyframes chg-blink { 50% { opacity: 0.4; } }
+
+:root[data-hareket="azaltilmis"] .chg-root,
+:root[data-hareket="azaltilmis"] .chg-root *,
+:root[data-hareket="azaltilmis"] .chg-root *::before { animation: none !important; transition: none !important; }
+
+@media (max-width: 640px) {
+  .hud-skin .chg-list::before, .hud-skin .chg-row::before { display: none; }
+}

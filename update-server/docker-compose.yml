@@ -1,0 +1,37 @@
+# DevKubbe güncelleme sunucusu (ana DevKubbe sunucusundan AYRI uygulama, ayrı birim; bizim veri yok).
+# Zorunlu: UPDATE_PUBLISH_TOKEN (yayın anahtarı). Önerilen: UPDATE_PUBLIC_URL (https://<alan adı>, yol yok).
+# Yerel deneme: UPDATE_PUBLISH_TOKEN=deneme docker compose up --build  (127.0.0.1:18081, bkz. docker-compose.yerel.yml)
+
+services:
+  guncelleme:
+    build:
+      context: .
+      target: runtime
+    image: devkubbe-guncelleme:${UPDATE_VERSION:-0.1.0}
+    restart: unless-stopped
+    environment:
+      # Kısa `:?` biçimi bilinçli (Coolify açıklamalı biçimi bozuyor); anahtar yoksa yayın zaten kapalı kalır.
+      UPDATE_PUBLISH_TOKEN: ${UPDATE_PUBLISH_TOKEN:-}
+      UPDATE_PUBLIC_URL: ${UPDATE_PUBLIC_URL:-}
+      UPDATE_FORWARDED_ALLOW_IPS: ${UPDATE_FORWARDED_ALLOW_IPS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - guncelleme-veri:/srv/updates
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  guncelleme-veri:

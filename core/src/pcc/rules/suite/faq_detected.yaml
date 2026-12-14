@@ -1,0 +1,86 @@
+# Motor paketi: faq_detected — görünür soru-cevap (SSS) çiftleri
+detector: faq_detected
+cases:
+  - name: Türkçe H3 soruları ve paragraf cevapları
+    tags: [tr]
+    html: |
+      <article>
+        <h2>Sıkça Sorulan Sorular</h2>
+        <h3>Umre vizesi kaç günde çıkar?</h3><p>Başvurudan sonra genellikle 3 ile 5 iş günü içinde sonuçlanır.</p>
+        <h3>Umre için aşı zorunlu mu?</h3><p>Menenjit aşısı Suudi Arabistan tarafından zorunlu tutulmaktadır.</p>
+        <h3>Çocuklar umreye gidebilir mi?</h3><p>Evet, çocuklar velileriyle birlikte umre ziyareti yapabilir.</p>
+      </article>
+    params: {slot: main_content, min_pairs: 3}
+    expect: PASS
+    measured: {pairs: 3}
+  - name: Arapça soru işaretiyle (؟) biten sorular
+    tags: [ar]
+    html: |
+      <article dir="rtl">
+        <h3>كم يستغرق إصدار تأشيرة العمرة؟</h3><p>عادة ما تصدر التأشيرة خلال ثلاثة إلى خمسة أيام عمل.</p>
+        <h3>هل التطعيم إلزامي للعمرة؟</h3><p>نعم، لقاح الحمى الشوكية مطلوب من قبل السلطات السعودية.</p>
+        <h3>هل يمكن للأطفال أداء العمرة؟</h3><p>نعم، يمكن للأطفال أداء العمرة برفقة أولياء أمورهم.</p>
+      </article>
+    params: {slot: main_content, min_pairs: 3}
+    expect: PASS
+    measured: {pairs: 3}
+  - name: details/summary akordeonu
+    tags: [tr]
+    html: |
+      <section class="faq">
+        <details><summary>Program kaç gün sürer?</summary><p>Ortalama on dört gün süren programlarımız vardır.</p></details>
+        <details><summary>Fiyata uçak dahil mi?</summary><p>Evet, gidiş ve dönüş uçak biletleri fiyata dahildir.</p></details>
+        <details><summary>Rehber eşlik ediyor mu?</summary><p>Tüm program boyunca Türkçe konuşan rehber eşlik eder.</p></details>
+      </section>
+    params: {slot: faq, min_pairs: 3}
+    expect: PASS
+    measured: {pairs: 3}
+  - name: Tanım listesi (dl/dt/dd)
+    tags: [tr]
+    html: |
+      <article><dl>
+        <dt>Vize ücreti ne kadar?</dt><dd>Güncel vize ücreti başvuru sırasında resmî sitede gösterilir.</dd>
+        <dt>Pasaport süresi ne olmalı?</dt><dd>Pasaportun dönüş tarihinden itibaren en az altı ay geçerli olması gerekir.</dd>
+        <dt>Vesikalık gerekiyor mu?</dt><dd>Evet, beyaz fonlu güncel bir vesikalık fotoğraf gereklidir.</dd>
+      </dl></article>
+    params: {slot: main_content, min_pairs: 3}
+    expect: PASS
+  - name: SSS bölüm başlığı altında soru işaretsiz alt başlıklar
+    tags: [tr]
+    html: |
+      <article>
+        <h2>Sıkça Sorulan Sorular</h2>
+        <h3>Vize başvurusu nasıl yapılır</h3><p>Başvuru, acentemiz aracılığıyla çevrim içi olarak yapılır.</p>
+        <h3>Ödeme seçenekleri</h3><p>Kredi kartına taksit ve havale ile ödeme seçenekleri vardır.</p>
+        <h3>İptal koşulları</h3><p>Uçuştan otuz gün öncesine kadar ücretsiz iptal yapılabilir.</p>
+        <h2>İletişim</h2><p>Bize haftanın her günü ulaşabilirsiniz.</p>
+      </article>
+    params: {slot: main_content, min_pairs: 3, headings: ['(?i)sıkça sorulan', '(?i)\bsss\b']}
+    expect: PASS
+    measured: {pairs: 3}
+  - name: Cevapsız sorular sayılmaz
+    html: <article><h3>Kaç gün sürer?</h3><h3>Fiyat nedir peki?</h3></article>
+    params: {slot: main_content, min_pairs: 1}
+    expect: FAIL
+    reason: missing
+  - name: Yetersiz sayıda soru-cevap
+    tags: [tr]
+    html: |
+      <article>
+        <h3>Umre vizesi kaç günde çıkar?</h3><p>Başvurudan sonra genellikle 3 ile 5 iş günü içinde sonuçlanır.</p>
+        <h3>Umre için aşı zorunlu mu?</h3><p>Menenjit aşısı Suudi Arabistan tarafından zorunlu tutulmaktadır.</p>
+      </article>
+    params: {slot: main_content, min_pairs: 3}
+    expect: FAIL
+    reason: too_few
+    measured: {pairs: 2}
+  - name: Varlıklı soru metni
+    tags: [entity]
+    html: |
+      <article>
+        <h3>Umre &amp; Hac farkı nedir?</h3><p>Hac belirli günlerde yapılan farz ibadettir; umre yıl boyunca yapılabilir.</p>
+        <h3>İhram &quot;yasakları&quot; nelerdir?</h3><p>Saç ve tırnak kesmek, koku sürünmek gibi davranışlar yasaktır.</p>
+        <h3>Tavaf kaç şavt?</h3><p>Tavaf, Kâbe etrafında yedi şavt olarak yapılır ve her şavt bir turdur.</p>
+      </article>
+    params: {slot: main_content, min_pairs: 3}
+    expect: PASS

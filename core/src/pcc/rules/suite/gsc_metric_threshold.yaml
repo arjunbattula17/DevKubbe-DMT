@@ -1,0 +1,180 @@
+# Motor paketi: gsc_metric_threshold — sayfanın Search Console metriği (son veri gününde biten dönem) eşikte mi
+# Veri site.gsc'den okunur (bulgu taramasında projeye bağlı mülkün gsc_page_daily satırları). Test saati 2026-06-01.
+detector: gsc_metric_threshold
+cases:
+  - name: Türkçe yazının 28 günlük tıklaması yeterli
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/umre-rehberi: {clicks: 40, impressions: 2000, position: 8.4}}
+    html: <title>Umre rehberi</title>
+    params: {metric: clicks, min: 10}
+    expect: PASS
+    measured: {value: 40, impressions: 2000, days: 28}
+  - name: Tıklama eşiğin altında
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/umre-rehberi: {clicks: 40, impressions: 2000, position: 8.4}}
+    html: <title>Umre rehberi</title>
+    params: {metric: clicks, min: 100}
+    expect: FAIL
+    reason: below_min
+  - name: Ortalama konum 5'ten kötü
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/umre-rehberi: {clicks: 40, impressions: 2000, position: 8.4}}
+    html: <title>Umre rehberi</title>
+    params: {metric: position, max: 5}
+    expect: FAIL
+    reason: above_max
+  - name: CTR %2, en az %5 isteniyor
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/umre-rehberi: {clicks: 40, impressions: 2000, position: 8.4}}
+    html: <title>Umre rehberi</title>
+    params: {metric: ctr, min: 0.05}
+    expect: FAIL
+    reason: below_min
+    measured: {value: 0.02}
+  - name: Gösterim değerlendirme eşiğinin altında → kapsam dışı
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/umre-rehberi: {clicks: 40, impressions: 2000, position: 8.4}}
+    html: <title>Umre rehberi</title>
+    params: {metric: ctr, min: 0.05, min_impressions: 5000}
+    expect: NOT_APPLICABLE
+    reason: few_impressions
+  - name: Sayfa dönemde hiç görünmedi → tıklama 0
+    tags: [edge]
+    network: false
+    page_url: https://ornek.com/blog/yeni-yazi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/umre-rehberi: {clicks: 40, impressions: 2000, position: 8.4}}
+    html: <title>Yeni yazı</title>
+    params: {metric: clicks, min: 1}
+    expect: FAIL
+    reason: below_min
+    measured: {value: 0}
+  - name: Gösterimi olmayan sayfanın CTR'si hesaplanamaz
+    network: false
+    page_url: https://ornek.com/blog/yeni-yazi
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {}
+    html: <title>Yeni yazı</title>
+    params: {metric: ctr, min: 0.01}
+    expect: NOT_APPLICABLE
+    reason: no_impressions
+  - name: Search Console verisi yok → ATLANDI
+    network: false
+    html: <title>Sayfa</title>
+    params: {metric: clicks, min: 1}
+    expect: SKIPPED
+    reason: gsc_unavailable
+  - name: Veri bayat (son veri günü 2 ay önce) → ATLANDI
+    network: false
+    site:
+      gsc:
+        last_date: "2026-04-01"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/sayfa: {clicks: 5, impressions: 100, position: 12}}
+    html: <title>Sayfa</title>
+    params: {metric: clicks, min: 1}
+    expect: SKIPPED
+    reason: gsc_stale
+  - name: İstenen dönem yüklenmemiş → ATLANDI
+    network: false
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/sayfa: {clicks: 5, impressions: 100, position: 12}}
+    html: <title>Sayfa</title>
+    params: {metric: clicks, min: 1, days: 90}
+    expect: SKIPPED
+    reason: gsc_window_missing
+  - name: Geçmiş 28 günden kısa → ATLANDI
+    network: false
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-05-20"
+        windows:
+          28: {https://ornek.com/sayfa: {clicks: 5, impressions: 100, position: 12}}
+    html: <title>Sayfa</title>
+    params: {metric: clicks, min: 1}
+    expect: SKIPPED
+    reason: gsc_short_history
+  - name: Türkçe karakterli adres yüzde kodlamasıyla eşleşir
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/blog/%C3%BCmre-sorular%C4%B1
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/blog/ümre-soruları: {clicks: 12, impressions: 300, position: 6.2}}
+    html: <title>Umre soruları</title>
+    params: {metric: position, max: 10}
+    expect: PASS
+  - name: Arapça adresin gösterimi yeterli
+    tags: [ar]
+    network: false
+    page_url: https://ornek.com/ar/%D8%B5%D9%81%D8%AD%D8%A9
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/ar/صفحة: {clicks: 3, impressions: 150, position: 14}}
+    html: '<html lang="ar" dir="rtl"><title>صفحة اختبار</title></html>'
+    params: {metric: impressions, min: 100}
+    expect: PASS
+  - name: BOM'lu belge
+    tags: [bom]
+    bom: true
+    network: false
+    site:
+      gsc:
+        last_date: "2026-05-29"
+        first_date: "2026-01-01"
+        windows:
+          28: {https://ornek.com/sayfa: {clicks: 5, impressions: 100, position: 12}}
+    html: <title>Sayfa</title>
+    params: {metric: clicks, min: 1, max: 50}
+    expect: PASS

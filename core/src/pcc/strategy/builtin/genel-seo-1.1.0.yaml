@@ -1,0 +1,199 @@
+# Genel SEO Stratejisi — tüm sayfa tipleri için temel teknik SEO denetimi (taslak olarak yüklenir).
+# Her kuralın GOOD/BAD/EDGE testleri etkinleştirmeden önce otomatik çalışır.
+# 1.1.0 (Faz 53): SEO-005 noindex olup sitemap'te olmayan sayfayı kasıtlı sayar (UYARI, önem "bilgi").
+schema: pcc.strategy/v1
+key: genel-seo
+name: Genel SEO Stratejisi
+version: 1.1.0
+category: seo
+description: Her sayfa için temel teknik SEO kontrolleri. Puanlar Google sıralama puanı değildir.
+applies_to:
+  page_types: [home, blog_index, blog_article, landing, category, product, hotel, tour, service, location, other]
+changelog: >-
+  SEO-005 (Dizine eklenebilir): noindex olup sitemap'te olmayan sayfa kasıtlı kapatılmış sayılır ve kritik değil
+  bilgi düzeyinde gösterilir. Sitemap'teki noindex sayfa çelişki olarak kritik kalır.
+rules:
+  - id: SEO-001
+    name: Title mevcut ve uzunluğu uygun
+    category: seo
+    severity: high
+    risk: B
+    detector: {type: text_length, params: {source: title, unit: chars, pass: [25, 65], warn: [15, 75], on_missing: FAIL}}
+    recommendation: Her sayfanın benzersiz, 25–65 karakterlik bir title'ı olsun.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: "<title>Umre</title>", expect: FAIL}
+      - {kind: EDGE, html: "<title>Umre &amp; Hac Turları | Örnek Tur</title>", expect: PASS, evidence: {length: 30}}
+  - id: SEO-002
+    name: Meta description mevcut
+    category: seo
+    severity: medium
+    risk: B
+    detector: {type: text_length, params: {source: meta_description, unit: chars, pass: [70, 160], warn: [40, 180], on_missing: FAIL}}
+    recommendation: Sayfayı özetleyen 70–160 karakterlik bir açıklama yazın.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: "<title>Umre</title>", expect: FAIL, note: Açıklama yok}
+      - {kind: EDGE, html: '<meta name="description" content="Umre ve hac turları için güncel programlar ve fiyatlar.">', expect: WARN}
+  - id: SEO-003
+    name: Tek H1
+    category: seo
+    severity: medium
+    risk: A
+    fix_scope: template
+    detector: {type: element_count, params: {selector: h1, exclude_hidden: true, equals: 1}}
+    recommendation: Her sayfada tam olarak bir görünür H1 olsun.
+    tests:
+      - {kind: GOOD, html: "<h1>Umre Turları</h1>", expect: PASS}
+      - {kind: BAD, html: "<h1>Logo</h1><h1>Umre Turları</h1>", expect: FAIL}
+      - {kind: EDGE, html: "<h1>Umre Turları</h1><h1 hidden>Mobil başlık</h1>", expect: PASS, note: Gizli ikinci H1 sayılmaz}
+  - id: SEO-004
+    name: Canonical doğru
+    category: seo
+    severity: high
+    risk: C
+    fix_scope: template
+    detector: {type: canonical_valid, params: {absolute: true, https: true, self_referencing: true, resolves: true}}
+    recommendation: Canonical mutlak https ve sayfanın kendisi olmalı. Değişiklik yüksek risklidir; onaysız yapılmaz.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, page_url: "https://ornek.com/blog/umre-vizesi-rehberi", http: {status: 200}, expect: PASS}
+      - {kind: BAD, html: '<link rel="canonical" href="/turlar">', page_url: "https://ornek.com/turlar", expect: FAIL}
+      - {kind: EDGE, html: '<link rel="canonical" href="https://ornek.com/turlar">', page_url: "https://ornek.com/turlar?sayfa=2", expect: FAIL, note: Sayfalanmış adres ilk sayfayı gösteriyor}
+  - id: SEO-005
+    name: Dizine eklenebilir
+    category: indexing
+    severity: critical
+    risk: C
+    detector:
+      type: indexable
+      params: {require_status: 200, deny_noindex: true, respect_robots: true, intentional_noindex: true}
+    recommendation: >-
+      Dizine girmesi gereken sayfa 200 dönmeli, noindex içermemeli, robots.txt engellememeli. noindex olup
+      sitemap'te olmayan sayfa kasıtlı kapatılmış sayılır (bilgi); sitemap'teki noindex sayfa çelişkidir.
+    note: Kasıtlı sayma için sitemap verisi gerekir; hiç sitemap okunmadıysa noindex sayfa kritik kalır.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, http: {status: 200}, expect: PASS}
+      - kind: BAD
+        html: '<meta name="robots" content="noindex"><title>Umre Turları</title>'
+        page_url: "https://ornek.com/umre-turlari"
+        http: {status: 200}
+        site: {sitemap: ["https://ornek.com/", "https://ornek.com/umre-turlari"]}
+        expect: FAIL
+        evidence: {in_sitemap: true}
+        note: Sitemap'teki sayfada noindex çelişkidir
+      - {kind: EDGE, html: "<h1>Sunucu hatası</h1>", http: {status: 503}, expect: FAIL}
+      - kind: EDGE
+        html: '<meta name="robots" content="noindex, follow"><title>Ramazan Umresi — İstanbul çıkışlı</title>'
+        page_url: "https://ornek.com/umre-turlari/ramazan-umresi"
+        http: {status: 200}
+        site: {sitemap: ["https://ornek.com/", "https://ornek.com/umre-turlari"]}
+        expect: WARN
+        evidence: {intentional: true, in_sitemap: false}
+        note: noindex ve sitemap'te yok → kasıtlı kapatılmış (bilgi)
+  - id: SEO-006
+    name: Sitemap'te mevcut
+    category: indexing
+    severity: medium
+    risk: A
+    detector: {type: in_sitemap, params: {}}
+    recommendation: Dizine girmesi gereken her sayfa sitemap'te yer almalı.
+    note: Sitemap verisi tarayıcının okuduğu sitemap'lerden gelir; hiç sitemap okunmadıysa sonuç ATLANDI olur.
+    tests:
+      - {kind: GOOD, html: "<title>Umre vizesi rehberi</title>", page_url: "https://ornek.com/blog/umre-vizesi-rehberi", http: {status: 200}, site: {sitemap: ["https://ornek.com/", "https://ornek.com/blog/umre-vizesi-rehberi"]}, expect: PASS}
+      - {kind: BAD, html: "<title>Umre turları</title>", page_url: "https://ornek.com/turlar", http: {status: 200}, site: {sitemap: ["https://ornek.com/"]}, expect: FAIL}
+      - {kind: EDGE, html: '<meta name="robots" content="noindex"><title>Arama</title>', page_url: "https://ornek.com/ara", http: {status: 200}, site: {sitemap: ["https://ornek.com/"]}, expect: NOT_APPLICABLE, note: noindex sayfanın sitemap'te olması gerekmez}
+  - id: SEO-007
+    name: Open Graph etiketleri (başlık, açıklama, görsel)
+    category: social
+    severity: low
+    risk: A
+    fix_scope: template
+    detector:
+      type: composite
+      params:
+        all:
+          - {type: meta_present, params: {property: "og:title"}}
+          - {type: meta_present, params: {property: "og:description"}}
+          - {type: meta_present, params: {property: "og:image"}}
+    recommendation: og:title, og:description ve og:image etiketlerini ekleyin.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<meta property="og:title" content="Umre Turları">', expect: FAIL}
+      - kind: EDGE
+        html: >-
+          <html><head><title>T</title><img src="/x.gif"><meta property="og:title" content="A"><meta property="og:description" content="B">
+          <meta property="og:image" content="https://ornek.com/og.webp"></head><body></body></html>
+        expect: FAIL
+        note: head erken kapanınca OG etiketleri gövdeye düşer
+  - id: SEO-008
+    name: Twitter/X kartı
+    category: social
+    severity: info
+    risk: A
+    fix_scope: template
+    detector: {type: meta_present, params: {name: "twitter:card"}}
+    recommendation: twitter:card etiketini (summary_large_image) ekleyin.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<meta property="og:title" content="Umre">', expect: FAIL}
+      - {kind: EDGE, html: '<meta property="twitter:card" content="summary_large_image">', expect: PASS, note: property ile yazılmış etiket de geçerli}
+  - id: SEO-009
+    name: Sayfa dili tanımlı
+    category: technical
+    severity: low
+    risk: A
+    fix_scope: template
+    detector: {type: regex, params: {target: html_tag, pattern: '\blang="[a-z]{2}(-[A-Za-z]{2})?"'}}
+    recommendation: <html lang="tr"> gibi doğru dil kodunu belirtin.
+    tests:
+      - {kind: GOOD, html: '<html lang="tr"><body>x</body></html>', expect: PASS}
+      - {kind: BAD, html: "<html><body>x</body></html>", expect: FAIL}
+      - {kind: EDGE, html: "<html lang='ar'><body>x</body></html>", expect: PASS, note: Tek tırnak ve Arapça dil kodu}
+  - id: SEO-010
+    name: Mobil viewport
+    category: technical
+    severity: medium
+    risk: A
+    fix_scope: template
+    detector: {type: meta_present, params: {name: viewport, contains: "width=device-width"}}
+    recommendation: '<meta name="viewport" content="width=device-width, initial-scale=1"> ekleyin.'
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<meta name="viewport" content="width=1024">', expect: FAIL}
+      - {kind: EDGE, html: '<meta name="viewport" content="Width=Device-Width, Initial-Scale=1">', expect: PASS}
+  - id: SEO-011
+    name: Yapılandırılmış veri geçerli JSON-LD
+    category: technical
+    severity: low
+    risk: A
+    fix_scope: template
+    detector: {type: schema_type_present, params: {types: ["*"], require_valid_json: true}}
+    recommendation: JSON-LD blokları geçerli JSON olmalı ve en az bir uygun şema tipi içermeli.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, html: '<script type="application/ld+json">{"@type":"Organization","name":"Örnek",}</script>', expect: FAIL, note: Sondaki virgül}
+      - {kind: EDGE, html: '<div itemscope itemtype="https://schema.org/TravelAgency"><span itemprop="name">Örnek Tur</span></div>', expect: PASS, note: Microdata da geçerli}
+  - id: SEO-012
+    name: Görsellerde alt metin
+    category: media
+    severity: low
+    risk: A
+    detector: {type: attribute_coverage, params: {selector: img, attribute: alt, min_ratio: 0.9, min_length: 3}}
+    recommendation: Anlam taşıyan her görsele alt metin yazın; süs görsellerinde alt="" kullanın.
+    tests:
+      - {kind: GOOD, fixture: blog-tam, expect: PASS}
+      - {kind: BAD, fixture: blog-zayif, expect: FAIL}
+      - {kind: EDGE, html: '<img src="/cizgi.svg" alt=""><img src="/tur.webp" alt="Umre turu otel odası">', expect: PASS, note: Süs görseli paydaya girmez}
+  - id: SEO-013
+    name: hreflang tutarlı (çok dilli sitelerde)
+    category: technical
+    severity: medium
+    risk: C
+    fix_scope: template
+    detector: {type: hreflang_valid, params: {reciprocal: true, self_reference: true, x_default: recommended}}
+    recommendation: Her dil sürümü birbirine ve kendine hreflang ile işaret etmeli. Yalnızca çok dilli sitelerde uygulanır.
+    note: Diğer dil sürümleri tarayıcı kaydından okunur; taranmamış sürüm varsa sonuç ATLANDI olur.
+    tests:
+      - {kind: GOOD, page_url: "https://ornek.com/tr/umre", html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>', site: {peers: {"https://ornek.com/ar/umre": {status: 200, hreflang: {tr: "https://ornek.com/tr/umre", ar: "https://ornek.com/ar/umre"}}}}, expect: PASS}
+      - {kind: BAD, page_url: "https://ornek.com/tr/umre", html: '<head><link rel="alternate" hreflang="tr" href="https://ornek.com/tr/umre"><link rel="alternate" hreflang="ar" href="https://ornek.com/ar/umre"><link rel="alternate" hreflang="x-default" href="https://ornek.com/tr/umre"></head>', site: {peers: {"https://ornek.com/ar/umre": {status: 200, hreflang: {ar: "https://ornek.com/ar/umre"}}}}, expect: FAIL, note: Arapça sürüm Türkçe sayfaya geri bağlantı vermiyor}
+      - {kind: EDGE, fixture: blog-tam, expect: NOT_APPLICABLE, note: Tek dilli sayfada uygulanmaz}

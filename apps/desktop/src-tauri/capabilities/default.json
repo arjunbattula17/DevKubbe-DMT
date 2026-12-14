@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Ana pencere ve masaüstü widget'ı (aynı arayüz kodu) yetkileri — dosya sistemi ve kabuk (shell) erişimi webview'a VERİLMEZ",
+  "windows": ["main", "widget"],
+  "permissions": [
+    "core:default",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled",
+    "notification:default",
+    "opener:default",
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        { "path": "$LOCALDATA/ProjectControlCenter" },
+        { "path": "$LOCALDATA/ProjectControlCenter/**" }
+      ]
+    }
+  ]
+}

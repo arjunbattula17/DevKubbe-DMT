@@ -1,0 +1,146 @@
+# Motor paketi: image_props — görsellerin biçimi, piksel boyutu, dosya boyutu ve width/height öznitelikleri
+# Ölçümler site verisinden (site.images: Görsel Merkezi kaydı) ya da taklit edilen ağdan (mocks) okunur.
+detector: image_props
+cases:
+  - name: Türkçe yazıda WebP kapak yeterince büyük (Görsel Merkezi kaydı)
+    tags: [tr]
+    network: false
+    page_url: https://ornek.com/blog/umre-rehberi
+    site:
+      images:
+        https://ornek.com/img/kapak.webp: {format: webp, width: 1200, height: 675, bytes: 90000}
+    html: '<article><h1>Umre rehberi</h1><img src="/img/kapak.webp" alt="Kâbe önünde umre kafilesi" width="1200" height="675"></article>'
+    params: {formats: [webp, avif], min_width: 800}
+    expect: PASS
+    measured: {images: 1, failed: 0, unknown: 0, checked: 1}
+  - name: JPEG biçimi izin verilenler arasında değil
+    network: false
+    site:
+      images:
+        https://ornek.com/img/kapak.jpg: {format: JPEG, width: 1200, height: 675, bytes: 120000}
+    html: '<article><img src="/img/kapak.jpg" alt="Kapak"></article>'
+    params: {formats: [webp, avif]}
+    expect: FAIL
+    reason: format
+  - name: Görsel çok küçük
+    network: false
+    site:
+      images:
+        https://ornek.com/img/kucuk.webp: {format: webp, width: 400, height: 225, bytes: 20000}
+    html: '<article><img src="/img/kucuk.webp" alt="Küçük görsel"></article>'
+    params: {min_width: 800, min_height: 400}
+    expect: FAIL
+    reason: too_small
+  - name: Dosya çok büyük
+    network: false
+    site:
+      images:
+        https://ornek.com/img/buyuk.webp: {format: webp, width: 3000, height: 2000, bytes: 900000}
+    html: '<article><img src="/img/buyuk.webp" alt="Büyük görsel"></article>'
+    params: {max_bytes: 204800}
+    expect: FAIL
+    reason: too_large
+  - name: Görsel 404 döndürüyor
+    network: false
+    site:
+      images:
+        https://ornek.com/img/yok.webp: {status: 404}
+    html: '<article><img src="/img/yok.webp" alt="Kayıp görsel"></article>'
+    params: {formats: [webp]}
+    expect: FAIL
+    reason: broken
+  - name: Ölçüm kaydı yok ve ağ kapalı → ATLANDI
+    network: false
+    html: '<article><img src="/img/kapak.webp" alt="Kapak"></article>'
+    params: {formats: [webp]}
+    expect: SKIPPED
+    reason: images_unknown
+  - name: İki görselden biri henüz ölçülmemiş → ATLANDI (GEÇTİ sayılmaz)
+    tags: [edge]
+    network: false
+    site:
+      images:
+        https://ornek.com/img/a.webp: {format: webp, width: 1200, height: 675, bytes: 50000}
+    html: '<article><img src="/img/a.webp" alt="A"><img src="/img/b.webp" alt="B"></article>'
+    params: {formats: [webp]}
+    expect: SKIPPED
+    reason: images_unknown
+    measured: {images: 2, unknown: 1}
+  - name: Ana içerikte görsel yok → kapsam dışı
+    html: '<article><p>Yalnız metin</p></article>'
+    params: {formats: [webp]}
+    expect: NOT_APPLICABLE
+    reason: no_images
+  - name: width/height öznitelikleri eksik (ağ gerekmez)
+    network: false
+    html: '<article><img src="/img/kapak.webp" alt="Kapak"></article>'
+    params: {require_size_attrs: true}
+    expect: FAIL
+    reason: no_size_attrs
+  - name: width/height öznitelikleri var (ağ gerekmez)
+    network: false
+    html: '<article><img src="/img/kapak.webp" alt="Kapak" width="1200" height="675px"></article>'
+    params: {require_size_attrs: true}
+    expect: PASS
+  - name: Canlı ölçüm (taklit) uygun
+    mocks:
+      https://ornek.com/img/kapak.avif: {status: 200, content_type: image/avif, width: 1600, height: 900, size: 70000}
+    html: '<article><img src="/img/kapak.avif" alt="Kapak"></article>'
+    params: {formats: [webp, avif], min_width: 1200, max_bytes: 204800}
+    expect: PASS
+  - name: SVG logonun piksel boyutu aranmaz
+    tags: [edge]
+    network: false
+    site:
+      images:
+        https://ornek.com/img/logo.svg: {format: svg+xml, bytes: 3000}
+    html: '<article><img src="/img/logo.svg" alt="Logo"></article>'
+    params: {min_width: 800}
+    expect: PASS
+  - name: OG görseli de kontrol edilir ve küçük
+    network: false
+    site:
+      images:
+        https://ornek.com/img/kapak.webp: {format: webp, width: 1200, height: 630, bytes: 80000}
+        https://ornek.com/img/og.jpg: {format: jpeg, width: 300, height: 157, bytes: 9000}
+    html: '<meta property="og:image" content="https://ornek.com/img/og.jpg"><article><img src="/img/kapak.webp" alt="Kapak"></article>'
+    params: {include_og: true, min_width: 1200}
+    expect: FAIL
+    reason: too_small
+  - name: Next.js görsel uç noktası kaynak adrese çevrilir
+    tags: [edge]
+    network: false
+    site:
+      images:
+        https://ornek.com/img/kapak.webp: {format: webp, width: 1200, height: 675, bytes: 60000}
+    html: '<article><img src="/_next/image?url=%2Fimg%2Fkapak.webp&w=1080&q=75" alt="Kapak"></article>'
+    params: {formats: [webp]}
+    expect: PASS
+  - name: Arapça dosya adlı görsel
+    tags: [ar]
+    network: false
+    site:
+      images:
+        https://ornek.com/img/صورة.webp: {format: webp, width: 1000, height: 600, bytes: 40000}
+    html: '<article dir="rtl"><img src="/img/%D8%B5%D9%88%D8%B1%D8%A9.webp" alt="صفحة اختبار"></article>'
+    params: {formats: [webp], min_width: 800}
+    expect: PASS
+  - name: HTML varlıklı (&amp;) görsel adresi
+    tags: [entity]
+    network: false
+    site:
+      images:
+        https://ornek.com/img/kapak.webp?v=2&w=800: {format: webp, width: 800, height: 450, bytes: 30000}
+    html: '<article><img src="/img/kapak.webp?v=2&amp;w=800" alt="Kapak"></article>'
+    params: {formats: [webp]}
+    expect: PASS
+  - name: BOM'lu belge
+    tags: [bom]
+    bom: true
+    network: false
+    site:
+      images:
+        https://ornek.com/img/kapak.webp: {format: webp, width: 1200, height: 675, bytes: 60000}
+    html: '<article><img src="/img/kapak.webp" alt="Kapak"></article>'
+    params: {formats: [webp]}
+    expect: PASS

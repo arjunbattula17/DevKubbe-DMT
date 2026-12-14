@@ -1,0 +1,93 @@
+# Motor paketi: robots_ai_access — robots.txt AI tarayıcılarına (GPTBot, ClaudeBot…) beklenen erişimi veriyor mu
+# allow: ['*'] bilinen AI tarayıcılarının tümü demektir. Taklit edilmemiş /robots.txt 404 sayılır (her şey serbest).
+detector: robots_ai_access
+cases:
+  - name: robots.txt yok → tüm AI tarayıcıları erişebilir
+    params: {}
+    html: <title>Sayfa</title>
+    expect: PASS
+    measured: {mismatches: 0}
+  - name: GPTBot tüm siteden engellenmiş
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: GPTBot\nDisallow: /\n"}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: FAIL
+    reason: mismatch
+  - name: Eğitim botu engelli, arama botu izinli (beklenen)
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"}
+    html: <title>Sayfa</title>
+    params: {allow: [OAI-SearchBot, ChatGPT-User], block: [GPTBot]}
+    expect: PASS
+  - name: Engellenmesi gereken CCBot erişebiliyor
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: *\nAllow: /\n"}
+    html: <title>Sayfa</title>
+    params: {allow: [], block: [CCBot]}
+    expect: FAIL
+    reason: mismatch
+  - name: Sayfanın yolu engelli (scope page)
+    page_url: https://ornek.com/blog/umre-rehberi
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: *\nDisallow: /blog/\n"}
+    html: <title>Umre rehberi</title>
+    params: {allow: [ClaudeBot]}
+    expect: FAIL
+    reason: mismatch
+  - name: Aynı robots.txt site kökünde (/) serbest (scope site)
+    tags: [edge]
+    page_url: https://ornek.com/blog/umre-rehberi
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: *\nDisallow: /blog/\n"}
+    html: <title>Umre rehberi</title>
+    params: {allow: [ClaudeBot], scope: site}
+    expect: PASS
+    measured: {path: /}
+  - name: Tarama kaydındaki robots.txt kullanılır (ağ kapalı)
+    network: false
+    site:
+      robots:
+        ornek.com: {status: 200, body: "User-agent: PerplexityBot\nDisallow: /\n"}
+    html: <title>Sayfa</title>
+    params: {allow: [PerplexityBot]}
+    expect: FAIL
+    reason: mismatch
+  - name: Ağ kapalı ve kayıt yok → ATLANDI
+    network: false
+    html: <title>Sayfa</title>
+    params: {}
+    expect: SKIPPED
+    reason: robots_unknown
+  - name: robots.txt 500 döndü → ATLANDI
+    mocks:
+      https://ornek.com/robots.txt: {status: 500}
+    html: <title>Sayfa</title>
+    params: {}
+    expect: SKIPPED
+    reason: robots_unavailable
+  - name: Türkçe karakterli yol yüzde kodlamasıyla da engelli
+    tags: [tr]
+    page_url: https://ornek.com/%C3%B6zel/umre-fiyatlar%C4%B1
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: GPTBot\nDisallow: /özel/\n"}
+    html: <title>Umre fiyatları</title>
+    params: {allow: [GPTBot]}
+    expect: FAIL
+    reason: mismatch
+  - name: Arapça yol engellenmiş
+    tags: [ar]
+    page_url: https://ornek.com/ar/صفحة
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "User-agent: ClaudeBot\nDisallow: /ar/\n"}
+    html: '<html lang="ar" dir="rtl"><title>صفحة اختبار</title></html>'
+    params: {allow: [ClaudeBot]}
+    expect: FAIL
+    reason: mismatch
+  - name: BOM ile başlayan robots.txt yine okunur
+    tags: [bom]
+    mocks:
+      https://ornek.com/robots.txt: {status: 200, body: "\ufeffUser-agent: GPTBot\nDisallow: /\n"}
+    html: <title>Sayfa</title>
+    params: {block: [GPTBot], allow: []}
+    expect: PASS

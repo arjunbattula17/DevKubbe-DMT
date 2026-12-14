@@ -1,0 +1,116 @@
+# Genel SEO Stratejisi — tüm sayfa tipleri için temel teknik SEO denetimi (taslak olarak yüklenir).
+schema: pcc.strategy/v1
+key: genel-seo
+name: Genel SEO Stratejisi
+version: 1.0.0
+category: seo
+description: Her sayfa için temel teknik SEO kontrolleri. Puanlar Google sıralama puanı değildir.
+applies_to:
+  page_types: [home, blog_index, blog_article, landing, category, product, hotel, tour, service, location, other]
+changelog: İlk sürüm.
+rules:
+  - id: SEO-001
+    name: Title mevcut ve uzunluğu uygun
+    category: seo
+    severity: high
+    risk: B
+    detector: {type: text_length, params: {source: title, unit: chars, pass: [25, 65], warn: [15, 75], on_missing: FAIL}}
+    recommendation: Her sayfanın benzersiz, 25–65 karakterlik bir title'ı olsun.
+  - id: SEO-002
+    name: Meta description mevcut
+    category: seo
+    severity: medium
+    risk: B
+    detector: {type: text_length, params: {source: meta_description, unit: chars, pass: [70, 160], warn: [40, 180], on_missing: FAIL}}
+    recommendation: Sayfayı özetleyen 70–160 karakterlik bir açıklama yazın.
+  - id: SEO-003
+    name: Tek H1
+    category: seo
+    severity: medium
+    risk: A
+    fix_scope: template
+    detector: {type: element_count, params: {selector: h1, exclude_hidden: true, equals: 1}}
+    recommendation: Her sayfada tam olarak bir görünür H1 olsun.
+  - id: SEO-004
+    name: Canonical doğru
+    category: seo
+    severity: high
+    risk: C
+    fix_scope: template
+    detector: {type: canonical_valid, params: {absolute: true, https: true, self_referencing: true, resolves: true}}
+    recommendation: Canonical mutlak https ve sayfanın kendisi olmalı. Değişiklik yüksek risklidir; onaysız yapılmaz.
+  - id: SEO-005
+    name: Dizine eklenebilir
+    category: indexing
+    severity: critical
+    risk: C
+    detector: {type: indexable, params: {require_status: 200, deny_noindex: true, respect_robots: true}}
+    recommendation: Dizine girmesi gereken sayfa 200 dönmeli, noindex içermemeli, robots.txt engellememeli.
+  - id: SEO-006
+    name: Sitemap'te mevcut
+    category: indexing
+    severity: medium
+    risk: A
+    detector: {type: in_sitemap, params: {}}
+    recommendation: Dizine girmesi gereken her sayfa sitemap'te yer almalı.
+  - id: SEO-007
+    name: Open Graph etiketleri (başlık, açıklama, görsel)
+    category: social
+    severity: low
+    risk: A
+    fix_scope: template
+    detector:
+      type: composite
+      params:
+        all:
+          - {type: meta_present, params: {property: "og:title"}}
+          - {type: meta_present, params: {property: "og:description"}}
+          - {type: meta_present, params: {property: "og:image"}}
+    recommendation: og:title, og:description ve og:image etiketlerini ekleyin.
+  - id: SEO-008
+    name: Twitter/X kartı
+    category: social
+    severity: info
+    risk: A
+    fix_scope: template
+    detector: {type: meta_present, params: {name: "twitter:card"}}
+    recommendation: twitter:card etiketini (summary_large_image) ekleyin.
+  - id: SEO-009
+    name: Sayfa dili tanımlı
+    category: technical
+    severity: low
+    risk: A
+    fix_scope: template
+    detector: {type: regex, params: {target: html_tag, pattern: '\blang="[a-z]{2}(-[A-Za-z]{2})?"'}}
+    recommendation: <html lang="tr"> gibi doğru dil kodunu belirtin.
+  - id: SEO-010
+    name: Mobil viewport
+    category: technical
+    severity: medium
+    risk: A
+    fix_scope: template
+    detector: {type: meta_present, params: {name: viewport, contains: "width=device-width"}}
+    recommendation: '<meta name="viewport" content="width=device-width, initial-scale=1"> ekleyin.'
+  - id: SEO-011
+    name: Yapılandırılmış veri geçerli JSON-LD
+    category: technical
+    severity: low
+    risk: A
+    fix_scope: template
+    detector: {type: schema_type_present, params: {types: ["*"], require_valid_json: true}}
+    recommendation: JSON-LD blokları geçerli JSON olmalı ve en az bir uygun şema tipi içermeli.
+  - id: SEO-012
+    name: Görsellerde alt metin
+    category: media
+    severity: low
+    risk: A
+    detector: {type: attribute_coverage, params: {selector: img, attribute: alt, min_ratio: 0.9, min_length: 3}}
+    recommendation: Anlam taşıyan her görsele alt metin yazın; süs görsellerinde alt="" kullanın.
+  - id: SEO-013
+    name: hreflang tutarlı (çok dilli sitelerde)
+    category: technical
+    severity: medium
+    risk: C
+    fix_scope: template
+    detector: {type: hreflang_valid, params: {reciprocal: true, self_reference: true, x_default: recommended}}
+    recommendation: Her dil sürümü birbirine ve kendine hreflang ile işaret etmeli. Yalnızca çok dilli sitelerde uygulanır.

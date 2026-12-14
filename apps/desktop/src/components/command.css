@@ -1,0 +1,259 @@
+/*
+ * Faz 85 — komut merkezi (Ctrl+K), kısayol penceresi, bağlam menüsü ve üst çubuk tetikleyicisi.
+ * HUD dilinin sakin hâli: koyu cam yerine opak panel (okunurluk), kesik köşe, eş aralıklı küçük başlıklar, tek vurgu
+ * rengi (cyan). Animasyonlar yalnız transform/opacity; hareket azaltılınca (data-hareket) kalkar.
+ */
+
+/* ---- üst çubuk tetikleyicisi: arama kutusu görünümlü düğme ------------------------------------------------------- */
+.cmd-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 28rem;
+  height: 2.25rem;
+  padding: 0 0.5rem 0 0.7rem;
+  font-size: 0.8125rem;
+  color: var(--hud-dim);
+  text-align: left;
+  background: rgb(0 0 0 / 0.32);
+  border: 1px solid var(--hud-edge-soft);
+  border-radius: 6px;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+.cmd-trigger:hover { color: var(--hud-ink); border-color: var(--hud-edge); background: rgb(25 240 255 / 0.05); }
+.cmd-trigger-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cmd-kbds { display: inline-flex; gap: 3px; }
+
+.cmd-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.2rem;
+  padding: 0 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--hud-ink);
+  background: rgb(25 240 255 / 0.06);
+  border: 1px solid rgb(25 240 255 / 0.22);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* ---- pencere -------------------------------------------------------------------------------------------------- */
+.cmd-dialog {
+  position: fixed;
+  inset: 11vh 0 auto;
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: visible;
+  color: var(--hud-ink);
+  background: transparent;
+  border: 0;
+}
+.cmd-dialog::backdrop { background: rgb(1 4 10 / 0.62); }
+
+.cmd-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(34rem, 78vh);
+  background: linear-gradient(165deg, rgb(25 240 255 / 0.06), transparent 35%), rgb(5 11 22 / 0.98);
+  border: 1px solid var(--hud-edge);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 0 40px rgb(25 240 255 / 0.04);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  animation: cmd-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 50% 0;
+}
+/* İki kesik olmayan köşede parantez (menü ve panellerle aynı imza). */
+.cmd-box::before,
+.cmd-box::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--hud-cyan);
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px rgb(25 240 255 / 0.7));
+}
+.cmd-box::before { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.cmd-box::after { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+@keyframes cmd-in { from { opacity: 0; transform: translateY(-8px) scale(0.985); } }
+
+.cmd-search {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 3.35rem;
+  padding: 0 1rem;
+  color: var(--hud-cyan);
+  border-bottom: 1px solid var(--hud-edge-soft);
+}
+.cmd-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 0.975rem;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.cmd-input::placeholder { color: rgb(111 143 168 / 0.9); }
+.cmd-input:focus-visible { outline: none; }
+
+.cmd-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem 0.45rem 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(25 240 255 / 0.25) transparent;
+}
+.cmd-group + .cmd-group { margin-top: 0.35rem; }
+.cmd-group-title {
+  padding: 0.5rem 0.6rem 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(25 240 255 / 0.62);
+}
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  scroll-margin: 0.4rem;
+}
+.cmd-item[aria-selected="true"] {
+  background: linear-gradient(90deg, rgb(25 240 255 / 0.15), rgb(25 240 255 / 0.04) 75%, transparent);
+  border-color: rgb(25 240 255 / 0.22);
+  box-shadow: inset 2px 0 0 var(--hud-cyan);
+}
+.cmd-item-icon {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  flex-shrink: 0;
+  color: rgb(25 240 255 / 0.75);
+  background: rgb(0 0 0 / 0.3);
+  border: 1px solid rgb(25 240 255 / 0.18);
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.cmd-item[aria-selected="true"] .cmd-item-icon { color: var(--hud-bg); background: var(--hud-cyan); border-color: var(--hud-cyan); }
+.cmd-item-text { display: grid; flex: 1; min-width: 0; }
+.cmd-item-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; color: rgb(225 245 255 / 0.92); }
+.cmd-item[aria-selected="true"] .cmd-item-label { color: #fff; }
+.cmd-item-hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.72rem; color: var(--hud-dim); }
+.cmd-item-meta {
+  flex-shrink: 0;
+  padding: 0.05rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  color: var(--hud-teal);
+  border: 1px solid rgb(61 255 197 / 0.3);
+  border-radius: 3px;
+}
+.cmd-item-enter { flex-shrink: 0; color: var(--hud-cyan); }
+
+.cmd-empty { display: grid; justify-items: center; gap: 0.35rem; padding: 2.2rem 1.5rem; text-align: center; color: var(--hud-dim); }
+.cmd-empty-title { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--hud-ink); }
+.cmd-empty-hint { max-width: 26rem; margin: 0; font-size: 0.75rem; }
+
+.cmd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.7rem;
+  color: var(--hud-dim);
+  border-top: 1px solid var(--hud-edge-soft);
+}
+.cmd-foot > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* ---- kısayol penceresi (aynı kabuk) ----------------------------------------------------------------------------- */
+.cmd-sheet { padding: 0.25rem 1.1rem 1rem; overflow-y: auto; }
+.cmd-sheet-intro { margin: 0.6rem 0 0.2rem; font-size: 0.78rem; color: var(--hud-dim); }
+.cmd-sheet-grid { display: grid; gap: 0.25rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.cmd-sheet-group { margin-top: 0.4rem; }
+.cmd-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  font-size: 0.8rem;
+  border-bottom: 1px dashed rgb(25 240 255 / 0.1);
+}
+.cmd-sheet-keys { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; font-size: 0.65rem; color: var(--hud-dim); }
+.cmd-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 3.35rem; padding: 0 1rem 0 1.1rem; border-bottom: 1px solid var(--hud-edge-soft); }
+.cmd-sheet-title { display: flex; align-items: center; gap: 0.5rem; margin: 0; white-space: nowrap; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #fff; }
+
+/* ---- bağlam menüsü (sağ tık) ---------------------------------------------------------------------------------- */
+.ctx-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 14.5rem;
+  padding: 0.3rem;
+  color: var(--hud-ink);
+  background: rgb(5 11 22 / 0.98);
+  border: 1px solid var(--hud-edge);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  animation: ctx-in 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 0 0;
+}
+@keyframes ctx-in { from { opacity: 0; transform: scale(0.97); } }
+/* Düğmeye bağlı açılır menü (hesap menüsü): aynı görünüm, düğmenin altında. */
+.ctx-menu.ctx-drop { position: absolute; top: calc(100% + 6px); right: 0; transform-origin: 100% 0; }
+.ctx-title { padding: 0.35rem 0.55rem 0.3rem; font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(25 240 255 / 0.6); }
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.8rem;
+  text-align: left;
+  border-radius: 3px;
+}
+.ctx-item:hover:not(:disabled),
+.ctx-item:focus-visible,
+.ctx-item:focus { color: #fff; background: rgb(25 240 255 / 0.12); outline: none; }
+.ctx-item:disabled { cursor: not-allowed; color: var(--hud-dim); }
+.ctx-item svg { color: rgb(25 240 255 / 0.75); }
+.ctx-meta { margin-left: auto; padding-left: 1rem; font-family: var(--font-mono); font-size: 0.6rem; color: var(--hud-dim); }
+
+:root[data-hareket="azaltilmis"] :is(.cmd-box, .ctx-menu) { animation: none; }
+
+/* Pencere başlığındaki kapat düğmesi (kısayol penceresi). */
+.cmd-close {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  color: var(--hud-dim);
+  border: 1px solid var(--hud-edge-soft);
+  border-radius: 4px;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.cmd-close:hover,
+.cmd-close:focus-visible { color: #fff; border-color: var(--hud-edge); background: rgb(25 240 255 / 0.1); outline: none; }
+.cmd-foot-busy { margin-left: auto; color: var(--hud-cyan); }
+/* Seçili satırın açıklaması vurgu zemininde okunur kalsın (AA). */
+.cmd-item[aria-selected="true"] .cmd-item-hint { color: rgb(176 206 224); }

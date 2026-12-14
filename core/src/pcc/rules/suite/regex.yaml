@@ -1,0 +1,43 @@
+# Motor paketi: regex — kaynak bir düzenli ifadeyle eşleşiyor mu (zaman sınırlı)
+detector: regex
+cases:
+  - name: html lang tanımlı
+    tags: [tr]
+    html: <html lang="tr"><body>x</body></html>
+    params: {target: html_tag, pattern: '\blang="[a-z]{2}(-[A-Za-z]{2})?"'}
+    expect: PASS
+  - name: html lang yok
+    html: <html><body>x</body></html>
+    params: {target: html_tag, pattern: '\blang="[a-z]{2}(-[A-Za-z]{2})?"'}
+    expect: FAIL
+    reason: no_match
+  - name: Tek tırnaklı öznitelik normalleştirilir
+    html: "<html lang='tr-TR'><body>x</body></html>"
+    params: {target: html_tag, pattern: '\blang="[a-z]{2}(-[A-Za-z]{2})?"'}
+    expect: PASS
+  - name: İstenmeyen yer tutucu metin var
+    html: <p>Lorem Ipsum dolor sit amet</p>
+    params: {target: text, pattern: '(?i)lorem ipsum', must_match: false}
+    expect: FAIL
+    reason: unwanted_match
+  - name: İstenmeyen metin yok
+    tags: [tr]
+    html: <p>Umre rehberimiz hazır</p>
+    params: {target: text, pattern: '(?i)lorem ipsum', must_match: false}
+    expect: PASS
+  - name: Türkçe büyük harfli metinde büyük/küçük harfe duyarsız arama
+    tags: [tr]
+    html: <h1>UMRE REHBERİ</h1>
+    params: {target: text, pattern: '(?i)umre'}
+    expect: PASS
+  - name: Felaket geri izlemeli desen zaman sınırında kesilir
+    tags: [edge]
+    html: <p>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!</p>
+    params: {target: text, pattern: '(a|aa)+$', timeout_ms: 10}
+    expect: ERROR
+    reason: timeout
+  - name: Arapça metinde arama
+    tags: [ar]
+    html: '<p>تأشيرة العمرة متاحة الآن</p>'
+    params: {target: text, pattern: 'العمرة'}
+    expect: PASS

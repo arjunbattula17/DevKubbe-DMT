@@ -1,0 +1,76 @@
+# Motor paketi: url_resolves — bağlantılı kaynak erişilebilir ve beklenen nitelikte mi (ağ taklitli)
+detector: url_resolves
+cases:
+  - name: OG görseli erişilebilir ve yeterli boyutta
+    html: '<meta property="og:image" content="https://ornek.com/og.webp">'
+    params: {source: 'meta[property="og:image"]@content', absolute_https: true, expect: {status: 200, content_type: "image/*"}, image: {min_width: 1200, min_height: 630}}
+    mocks: {"https://ornek.com/og.webp": {status: 200, content_type: image/webp, width: 1200, height: 630}}
+    expect: PASS
+    measured: {status: 200, width: 1200, height: 630, redirects: 0}
+  - name: Göreli adres (mutlak https istenirken) — ağsız kesin sonuç
+    html: '<meta property="og:image" content="/og.jpg">'
+    params: {source: 'meta[property="og:image"]@content', absolute_https: true}
+    expect: FAIL
+    reason: not_absolute_https
+  - name: Yönlendirmeli görsel → UYARI
+    html: '<meta property="og:image" content="https://ornek.com/og.jpg">'
+    params: {source: 'og:image', image: {min_width: 1200, min_height: 630}, on_redirect: WARN}
+    mocks:
+      "https://ornek.com/og.jpg": {status: 301, location: "https://cdn.ornek.com/og.jpg"}
+      "https://cdn.ornek.com/og.jpg": {status: 200, content_type: image/jpeg, width: 1200, height: 630}
+    expect: WARN
+    reason: redirect
+    measured: {redirects: 1}
+  - name: Görsel çok küçük
+    html: '<meta property="og:image" content="https://ornek.com/kucuk.png">'
+    params: {source: 'og:image', image: {min_width: 1200, min_height: 630}}
+    mocks: {"https://ornek.com/kucuk.png": {status: 200, content_type: image/png, width: 800, height: 418}}
+    expect: FAIL
+    reason: too_small
+  - name: Görsel 404
+    html: '<meta property="og:image" content="https://ornek.com/yok.webp">'
+    params: {source: 'og:image'}
+    mocks: {"https://ornek.com/yok.webp": {status: 404, content_type: text/html}}
+    expect: FAIL
+    reason: status
+  - name: İçerik türü görsel değil
+    html: '<meta property="og:image" content="https://ornek.com/sayfa">'
+    params: {source: 'og:image', expect: {content_type: "image/*"}}
+    mocks: {"https://ornek.com/sayfa": {status: 200, content_type: text/html}}
+    expect: FAIL
+    reason: content_type
+  - name: Ağ kapalıyken erişilebilirlik ATLANDI (geçti sayılmaz)
+    network: false
+    html: '<meta property="og:image" content="https://ornek.com/og.webp">'
+    params: {source: 'og:image', absolute_https: true}
+    expect: SKIPPED
+    reason: network_disabled
+  - name: og:image yok
+    html: '<meta property="og:title" content="x">'
+    params: {source: 'og:image'}
+    expect: FAIL
+    reason: missing
+  - name: Taklidi tanımlanmamış adres testte HATA verir
+    html: '<meta property="og:image" content="https://ornek.com/tanimsiz.webp">'
+    params: {source: 'og:image'}
+    mocks: {}
+    expect: ERROR
+    reason: mock_missing
+  - name: Boyut okunamadı → UYARI
+    html: '<meta property="og:image" content="https://ornek.com/og.svg">'
+    params: {source: 'og:image', image: {min_width: 1200}}
+    mocks: {"https://ornek.com/og.svg": {status: 200, content_type: image/svg+xml}}
+    expect: WARN
+    reason: unknown_size
+  - name: Türkçe karakterli görsel adresi
+    tags: [tr]
+    html: '<meta property="og:image" content="https://ornek.com/görseller/kâbe.webp">'
+    params: {source: 'og:image', image: {min_width: 1200, min_height: 630}}
+    mocks: {"https://ornek.com/görseller/kâbe.webp": {status: 200, content_type: image/webp, width: 1600, height: 900}}
+    expect: PASS
+  - name: Arapça karakterli görsel adresi
+    tags: [ar]
+    html: '<meta property="og:image" content="https://ornek.com/صور/الكعبة.webp">'
+    params: {source: 'og:image', image: {min_width: 1200, min_height: 630}}
+    mocks: {"https://ornek.com/صور/الكعبة.webp": {status: 200, content_type: image/webp, width: 1200, height: 630}}
+    expect: PASS

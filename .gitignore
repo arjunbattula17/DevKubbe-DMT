@@ -1,0 +1,60 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Rust / Tauri
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/binaries/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+core/build/
+core/dist/
+
+# Yerel veri ve gizli bilgiler — asla commit edilmez
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+veri/
+*.log
+# Özel anahtarlar ve sertifikalar (App Store Connect .p8, imza anahtarları) — otomatik commit'e de girmez
+*.p8
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+AuthKey_*
+id_rsa*
+id_ed25519*
+*.sqlite
+credentials.json
+client_secret*.json
+service-account*.json
+
+# Editör
+.vscode/
+.idea/
+
+# Kökte bırakılan kurulum dosyaları (GitHub 100 MB sınırı; otomatik commit'e girmesin)
+/*.exe
+
+# Açık kaynak hazırlığı (Faz 90): deneme/analiz çıktıları ve iç kayıtlar depoya girmez (diskte kalır).
+/scratch/
+/z0*_*.png
+
+# Local, never committed: personal agent rules and per-checkout calendar files
+CLAUDE.local.md
+.claude/

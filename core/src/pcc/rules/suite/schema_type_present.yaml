@@ -1,0 +1,77 @@
+# Motor paketi: schema_type_present — JSON-LD (@graph dahil) / microdata şema tipi
+detector: schema_type_present
+cases:
+  - name: Article JSON-LD
+    tags: [tr]
+    html: '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Umre Rehberi"}</script>'
+    params: {types: [Article, BlogPosting]}
+    expect: PASS
+  - name: '@graph içinde BreadcrumbList'
+    html: |
+      <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Umre"},{"@type":"BreadcrumbList","itemListElement":[]}]}
+      </script>
+    params: {types: [BreadcrumbList]}
+    expect: PASS
+  - name: FAQPage yok
+    html: '<script type="application/ld+json">{"@type":"Article"}</script>'
+    params: {types: [FAQPage]}
+    expect: FAIL
+    reason: missing
+  - name: Sondaki virgül geçersiz JSON'dur (Google okuyamaz)
+    tags: [edge]
+    html: '<script type="application/ld+json">{"@type":"Article","headline":"Umre",}</script>'
+    params: {types: ["*"], require_valid_json: true}
+    expect: FAIL
+    reason: invalid_json
+    measured: {invalid_jsonld: 1}
+  - name: Microdata Product
+    html: '<div itemscope itemtype="https://schema.org/Product"><span itemprop="name">Umre Turu</span></div>'
+    params: {types: [Product]}
+    expect: PASS
+  - name: Tip adresi biçiminde (http://schema.org/FAQPage)
+    html: '<script type="application/ld+json">{"@type":"http://schema.org/FAQPage","mainEntity":[]}</script>'
+    params: {types: [FAQPage]}
+    expect: PASS
+  - name: FAQPage soruları sayfada görünüyor
+    tags: [tr]
+    html: |
+      <script type="application/ld+json">
+      {"@type":"FAQPage","mainEntity":[
+        {"@type":"Question","name":"Umre vizesi kaç günde çıkar?","acceptedAnswer":{"@type":"Answer","text":"3-5 iş günü."}},
+        {"@type":"Question","name":"Aşı zorunlu mu?","acceptedAnswer":{"@type":"Answer","text":"Evet."}}]}
+      </script>
+      <article><h3>Umre vizesi kaç günde çıkar?</h3><p>3-5 iş günü.</p><h3>Aşı zorunlu mu?</h3><p>Evet.</p></article>
+    params: {types: [FAQPage], must_match_visible: true}
+    expect: PASS
+    measured: {questions: 2}
+  - name: Şemadaki soru sayfada yok
+    tags: [tr]
+    html: |
+      <script type="application/ld+json">
+      {"@type":"FAQPage","mainEntity":[
+        {"@type":"Question","name":"Umre vizesi kaç günde çıkar?"},
+        {"@type":"Question","name":"İhramda parfüm kullanılır mı?"}]}
+      </script>
+      <article><h3>Umre vizesi kaç günde çıkar?</h3><p>3-5 iş günü.</p></article>
+    params: {types: [FAQPage], must_match_visible: true}
+    expect: FAIL
+    reason: not_visible
+  - name: Hiç yapılandırılmış veri yok
+    html: <p>Düz sayfa</p>
+    params: {types: ["*"]}
+    expect: FAIL
+    reason: missing
+  - name: Hepsi gerekli (all) ama biri eksik
+    html: '<script type="application/ld+json">{"@type":"Article"}</script>'
+    params: {types: [Article, BreadcrumbList], mode: all}
+    expect: FAIL
+  - name: Arapça SSS şeması görünür metinle uyumlu
+    tags: [ar]
+    html: |
+      <script type="application/ld+json">
+      {"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل التطعيم إلزامي للعمرة؟"}]}
+      </script>
+      <article dir="rtl"><h3>هل التطعيم إلزامي للعمرة؟</h3><p>نعم.</p></article>
+    params: {types: [FAQPage], must_match_visible: true}
+    expect: PASS

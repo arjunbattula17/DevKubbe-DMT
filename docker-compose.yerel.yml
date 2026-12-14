@@ -1,0 +1,13 @@
+# YALNIZCA YEREL DENEME (bu bilgisayar): sunucuyu http://localhost:18080 adresinde açar.
+# Kullanım:
+#   docker compose -f docker-compose.yml -f docker-compose.yerel.yml --env-file <yerel-deneme.env> up --build
+# Port yalnızca 127.0.0.1'e bağlanır; ağdaki diğer cihazlar erişemez. Üretimde bu dosya KULLANILMAZ.
+
+services:
+  pcc:
+    ports:
+      - "127.0.0.1:18080:8080"
+    environment:
+      PCC_FORWARDED_ALLOW_IPS: "127.0.0.1"
+      # Yerel uçtan uca denemede web arayüzü de denenir (tests/e2e/server-ui.mjs); üretimde kapalıdır.
+      PCC_WEB_DIR: "/app/web"

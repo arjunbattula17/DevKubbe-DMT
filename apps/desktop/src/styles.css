@@ -1,0 +1,192 @@
+@import "tailwindcss";
+/* Faz 66: HUD tasarımı (sol menü, üst çubuk, ana sayfa) */
+@import "./hud.css";
+@import "./hud-skin.css";
+
+/* Koyu tema: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+
+  /* Yazı ölçeğinin Tailwind adımları (xs 12px, sm 14px, base 16px) arasında kalan boyutları */
+  --text-micro: 0.65625rem; /* 10.5px: sayaç rozetleri, menü grup başlıkları */
+  --text-caption: 0.6875rem; /* 11px: küçük ek bilgi, kod parçası */
+  --text-ui: 0.8125rem; /* 13px: menü, küçük düğme, alan etiketi */
+  --text-title: 0.9375rem; /* 15px: kart başlığı */
+
+  --color-bg: var(--pcc-bg);
+  --color-panel: var(--pcc-panel);
+  --color-panel-2: var(--pcc-panel-2);
+  --color-line: var(--pcc-line);
+  --color-field: var(--pcc-field);
+  --color-field-line: var(--pcc-field-line);
+  --color-ink: var(--pcc-ink);
+  --color-muted: var(--pcc-muted);
+  --color-accent: var(--pcc-accent);
+  --color-accent-ink: var(--pcc-accent-ink);
+  --color-accent-soft: var(--pcc-accent-soft);
+  --color-ok: var(--pcc-ok);
+  --color-ok-soft: var(--pcc-ok-soft);
+  --color-warn: var(--pcc-warn);
+  --color-warn-soft: var(--pcc-warn-soft);
+  --color-warn-ink: var(--pcc-warn-ink);
+  --color-bad: var(--pcc-bad);
+  --color-bad-soft: var(--pcc-bad-soft);
+  --color-bad-ink: var(--pcc-bad-ink);
+  --color-info: var(--pcc-info);
+  --color-info-soft: var(--pcc-info-soft);
+  --color-side: var(--pcc-side);
+  --color-side-ink: var(--pcc-side-ink);
+  --color-side-muted: var(--pcc-side-muted);
+  --color-side-hover: var(--pcc-side-hover);
+  --color-side-accent: var(--pcc-side-accent);
+}
+
+:root {
+  --pcc-bg: #f4f6fa;
+  --pcc-panel: #ffffff;
+  --pcc-panel-2: #f8fafc;
+  --pcc-line: #e2e8f0;
+  --pcc-field: #ffffff;
+  --pcc-field-line: #cbd5e1;
+  --pcc-ink: #0f172a;
+  --pcc-muted: #5f6f86;
+  --pcc-accent: #0f766e;
+  --pcc-accent-ink: #ffffff;
+  --pcc-accent-soft: #ccfbf1;
+  --pcc-ok: #15803d;
+  --pcc-ok-soft: #dcfce7;
+  --pcc-warn: #b45309;
+  --pcc-warn-soft: #fef3c7;
+  --pcc-warn-ink: #ffffff;
+  --pcc-bad: #b91c1c;
+  --pcc-bad-soft: #fee2e2;
+  --pcc-bad-ink: #ffffff;
+  --pcc-info: #4338ca;
+  --pcc-info-soft: #e0e7ff;
+  --pcc-side: #0f172a;
+  --pcc-side-ink: #e2e8f0;
+  --pcc-side-muted: #94a3b8;
+  --pcc-side-hover: #1e293b;
+  --pcc-side-accent: #2dd4bf;
+  color-scheme: light;
+}
+
+.dark {
+  --pcc-bg: #0b1120;
+  --pcc-panel: #111a2e;
+  --pcc-panel-2: #1a2540;
+  --pcc-line: #2a3854;
+  --pcc-field: #0b1120;
+  --pcc-field-line: #64748b;
+  --pcc-ink: #e2e8f0;
+  --pcc-muted: #94a3b8;
+  --pcc-accent: #2dd4bf;
+  --pcc-accent-ink: #042f2e;
+  --pcc-accent-soft: #134e4a;
+  --pcc-ok: #4ade80;
+  --pcc-ok-soft: #14532d;
+  --pcc-warn: #fbbf24;
+  --pcc-warn-soft: #451a03;
+  --pcc-warn-ink: #451a03;
+  --pcc-bad: #f87171;
+  --pcc-bad-soft: #450a0a;
+  --pcc-bad-ink: #450a0a;
+  --pcc-info: #a5b4fc;
+  --pcc-info-soft: #1e1b4b;
+  --pcc-side: #060b16;
+  --pcc-side-ink: #e2e8f0;
+  --pcc-side-muted: #7c8aa5;
+  --pcc-side-hover: #16213a;
+  --pcc-side-accent: #2dd4bf;
+  color-scheme: dark;
+}
+
+/* HUD kökleri (Faz 66: `.hud-page.dark`, `.hud-widget.dark`) `dark` sınıfını html yerine kendi kutusunda taşır. Tailwind
+   renk değişkenleri :root'ta bir kez çözülüp miras kaldığından o kutuda yeniden bağlanır; yoksa açık temalı html
+   altında (widget her zaman, tema ayarı "açık" iken HUD sayfaları) kartlar beyaz, yazılar açık renk kalır. */
+.dark {
+  --color-bg: var(--pcc-bg);
+  --color-panel: var(--pcc-panel);
+  --color-panel-2: var(--pcc-panel-2);
+  --color-line: var(--pcc-line);
+  --color-field: var(--pcc-field);
+  --color-field-line: var(--pcc-field-line);
+  --color-ink: var(--pcc-ink);
+  --color-muted: var(--pcc-muted);
+  --color-accent: var(--pcc-accent);
+  --color-accent-ink: var(--pcc-accent-ink);
+  --color-accent-soft: var(--pcc-accent-soft);
+  --color-ok: var(--pcc-ok);
+  --color-ok-soft: var(--pcc-ok-soft);
+  --color-warn: var(--pcc-warn);
+  --color-warn-soft: var(--pcc-warn-soft);
+  --color-warn-ink: var(--pcc-warn-ink);
+  --color-bad: var(--pcc-bad);
+  --color-bad-soft: var(--pcc-bad-soft);
+  --color-bad-ink: var(--pcc-bad-ink);
+  --color-info: var(--pcc-info);
+  --color-info-soft: var(--pcc-info-soft);
+  --color-side: var(--pcc-side);
+  --color-side-ink: var(--pcc-side-ink);
+  --color-side-muted: var(--pcc-side-muted);
+  --color-side-hover: var(--pcc-side-hover);
+  --color-side-accent: var(--pcc-side-accent);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--pcc-bg);
+  color: var(--pcc-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Kaydırma çubukları (WebView2/Chromium) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--pcc-muted) 35%, transparent);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+dialog::backdrop {
+  background: rgb(2 6 23 / 0.55);
+}
+
+/* Onay kutusu ve radyo düğmesi tarayıcının mavisi yerine tema rengiyle */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--pcc-accent);
+}
+
+/* Eş aralıklı yazıda bitişik harf yok: Cascadia Code "://" dizisini birleştirip adresi boşluklu gösteriyordu */
+code,
+pre,
+kbd,
+samp,
+.font-mono {
+  font-variant-ligatures: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pcc-accent);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,127 @@
+# Release pipeline (Faz 94): a `v*` tag builds the signed Windows installer, publishes a GitHub Release with the
+# Tauri update manifest (latest.json) and pushes the server images to GHCR.
+#
+# Required repository secrets:
+#   TAURI_SIGNING_PRIVATE_KEY           updater signing key (the public key is embedded in tauri.conf.json)
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+# Forks: use your own key pair (see FORKING.md); installers signed with another key cannot update existing installs.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.9.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  check:
+    name: Version check
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - id: v
+        name: Tag matches the version in every file
+        run: |
+          python scripts/bump_version.py --check
+          VERSION="${TAG#v}"
+          python - "$VERSION" <<'PY'
+          import re, sys
+          text = open("core/src/pcc/__init__.py", encoding="utf-8").read()
+          found = re.search(r'__version__ = "([^"]+)"', text).group(1)
+          sys.exit(0 if found == sys.argv[1] else f"tag v{sys.argv[1]} != version {found}")
+          PY
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows installer
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Build (core + UI + shell, signed)
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          pnpm install --frozen-lockfile --filter desktop
+          ./scripts/build-app.ps1 -Notes "DevKubbe ${{ needs.check.outputs.version }}"
+      - name: Update manifest
+        run: python scripts/release_manifest.py --repo "${{ github.repository }}" --version "${{ needs.check.outputs.version }}" --dist dist
+      - name: GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ needs.check.outputs.version }}"
+          $files = @("dist/DevKubbe-Setup-$v.exe", "dist/DevKubbe-Setup-$v.exe.sha256", "dist/DevKubbe-Setup-$v.exe.sig", "dist/latest.json")
+          $extra = @()
+          if ($v -match "-") { $extra += "--prerelease" }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG @files --clobber
+          } else {
+            gh release create $env:TAG @files --title "DevKubbe $v" --notes-file dist/release-notes.md @extra
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  images:
+    name: Server images (GHCR)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          V="${{ needs.check.outputs.version }}"
+          docker build --target runtime -t "ghcr.io/$OWNER/devkubbe:$V" -t "ghcr.io/$OWNER/devkubbe:latest" .
+          docker build --target runtime -t "ghcr.io/$OWNER/devkubbe-update-server:$V" -t "ghcr.io/$OWNER/devkubbe-update-server:latest" update-server
+          docker push --all-tags "ghcr.io/$OWNER/devkubbe"
+          docker push --all-tags "ghcr.io/$OWNER/devkubbe-update-server"

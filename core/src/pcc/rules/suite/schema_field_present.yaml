@@ -1,0 +1,59 @@
+# Motor paketi: schema_field_present — şema düğümünde gerekli alanlar ve tarih biçimleri
+detector: schema_field_present
+cases:
+  - name: Eksiksiz BlogPosting (saat dilimli tarihler, Person yazar)
+    tags: [tr]
+    html: |
+      <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"BlogPosting","headline":"Umre Vizesi 2026",
+       "datePublished":"2026-03-12T09:00:00+03:00","dateModified":"2026-05-20T10:30:00+03:00",
+       "author":{"@type":"Person","name":"Ahmet Yılmaz"},"image":"https://ornek.com/kapak.webp"}
+      </script>
+    params:
+      types: [Article, BlogPosting, NewsArticle]
+      fields: [headline, datePublished, dateModified, author.name, image]
+      checks: [{iso8601_tz: [datePublished, dateModified]}, {order: [datePublished, dateModified]}]
+    expect: PASS
+  - name: Yazar ve görsel eksik
+    html: '<script type="application/ld+json">{"@type":"Article","headline":"Umre","datePublished":"2026-03-12T09:00:00Z"}</script>'
+    params: {types: [Article], fields: [headline, author.name, image]}
+    expect: FAIL
+    reason: fields
+    measured: {missing: [author.name, image]}
+  - name: Saat dilimsiz tarih → UYARI (Google saat dilimi önerir)
+    html: '<script type="application/ld+json">{"@type":"Article","headline":"U","datePublished":"2026-03-12","dateModified":"2026-03-20"}</script>'
+    params: {types: [Article], fields: [headline], checks: [{iso8601_tz: [datePublished, dateModified]}]}
+    expect: WARN
+    reason: checks
+  - name: Yayın tarihi güncellemeden sonra
+    html: '<script type="application/ld+json">{"@type":"Article","headline":"U","datePublished":"2026-05-01T00:00:00Z","dateModified":"2026-04-01T00:00:00Z"}</script>'
+    params: {types: [Article], fields: [headline], checks: [{order: [datePublished, dateModified]}]}
+    expect: FAIL
+    reason: fields
+  - name: Yazar düz metin (ad olarak kabul edilir)
+    tags: [tr]
+    html: '<script type="application/ld+json">{"@type":"Article","headline":"U","author":"Ayşe Demir"}</script>'
+    params: {types: [Article], fields: [author.name]}
+    expect: PASS
+  - name: Yazar listesi
+    html: '<script type="application/ld+json">{"@type":"Article","author":[{"@type":"Person","name":"Ali Veli"}]}</script>'
+    params: {types: [Article], fields: [author.name]}
+    expect: PASS
+  - name: Türkçe yazılmış tarih ISO 8601 değildir
+    tags: [tr]
+    html: '<script type="application/ld+json">{"@type":"Article","headline":"U","datePublished":"12 Mart 2026"}</script>'
+    params: {types: [Article], fields: [datePublished], checks: [{iso8601: [datePublished]}]}
+    expect: FAIL
+  - name: Article düğümü yok
+    html: '<script type="application/ld+json">{"@type":"Organization","name":"Örnek Seyahat"}</script>'
+    params: {types: [Article], fields: [headline]}
+    expect: FAIL
+    reason: no_node
+  - name: '@graph içinde iç içe Person yazarlı NewsArticle'
+    tags: [ar]
+    html: |
+      <script type="application/ld+json">
+      {"@graph":[{"@type":"WebSite","name":"x"},{"@type":"NewsArticle","headline":"دليل العمرة","author":{"@type":"Person","name":"أحمد"}}]}
+      </script>
+    params: {types: [NewsArticle], fields: [headline, author.name]}
+    expect: PASS

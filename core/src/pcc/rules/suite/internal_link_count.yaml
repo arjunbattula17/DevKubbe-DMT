@@ -1,0 +1,51 @@
+# Motor paketi: internal_link_count — ana içerikteki farklı iç bağlantılar
+detector: internal_link_count
+cases:
+  - name: Üç farklı iç bağlantı
+    tags: [tr]
+    page_url: https://ornek.com/blog/umre-rehberi
+    html: '<article><a href="/blog/umre-vizesi">Umre vizesi</a> <a href="/blog/ihram">İhram</a> <a href="https://ornek.com/turlar">Turlar</a></article>'
+    params: {slot: main_content, min: 3}
+    expect: PASS
+    measured: {count: 3}
+  - name: Tek iç bağlantı yetersiz
+    page_url: https://ornek.com/blog/umre-rehberi
+    html: '<article><a href="/blog/umre-vizesi">Umre vizesi</a></article>'
+    params: {slot: main_content, min: 3}
+    expect: FAIL
+    reason: too_few
+  - name: Tekrar, kendine bağlantı, çapa ve mailto/tel/javascript sayılmaz
+    page_url: https://ornek.com/sayfa
+    html: |
+      <article>
+        <a href="/a">A</a><a href="/a#yorumlar">A tekrar</a><a href="#top">Başa dön</a>
+        <a href="mailto:bilgi@ornek.com">E-posta</a><a href="tel:+905551112233">Ara</a>
+        <a href="javascript:void(0)">Aç</a><a href="https://ornek.com/sayfa">Bu sayfa</a><a href="/b">B</a>
+      </article>
+    params: {slot: main_content, min: 2}
+    expect: PASS
+    measured: {count: 2}
+  - name: www ile www'siz alan adı aynı site sayılır
+    page_url: https://www.ornek.com/x
+    html: '<article><a href="https://ornek.com/y">Y</a></article>'
+    params: {slot: main_content, min: 1}
+    expect: PASS
+  - name: Menüdeki bağlantılar ana içerik sayılmaz
+    page_url: https://ornek.com/x
+    html: '<nav><a href="/1">1</a><a href="/2">2</a></nav><article><a href="/3">3</a></article>'
+    params: {slot: main_content, min: 2}
+    expect: FAIL
+    measured: {count: 1}
+  - name: Türkçe karakterli yollar
+    tags: [tr]
+    page_url: https://ornek.com/blog/umre
+    html: '<article><a href="/blog/umre-vizesi-nasıl-alınır">Vize</a><a href="/blog/ihramın-yasakları">İhram</a></article>'
+    params: {slot: main_content, min: 2}
+    expect: PASS
+  - name: Arapça yol ve çapa metni
+    tags: [ar]
+    page_url: https://ornek.com/ar/umre
+    html: '<article dir="rtl"><a href="/ar/تأشيرة-العمرة">تأشيرة العمرة</a><a href="/ar/الإحرام">الإحرام</a></article>'
+    params: {slot: main_content, min: 2}
+    expect: PASS
+    measured: {count: 2}
