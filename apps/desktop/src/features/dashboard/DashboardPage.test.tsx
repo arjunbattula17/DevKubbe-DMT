@@ -193,6 +193,28 @@ describe("Komuta Merkezi", () => {
   });
 });
 
+describe("panel aç/kapat ve boyut", () => {
+  it("panel kapanınca gövdesi çizilmez, seçim saklanır ve yeniden açılır", async () => {
+    mockApi({
+      "/api/projects": [PROJECT],
+      "/api/dashboard/overview": OVERVIEW,
+      "/api/jobs/counts": {},
+      "/api/alerts": [],
+      "/api/health": HEALTH_OK,
+    });
+    renderPage();
+    expect(await screen.findByText(tr.dashboard.todoEmpty)).toBeTruthy();
+    const label = tr.hud.dock.bottomLabel;
+    act(() => screen.getByRole("button", { name: tr.hud.dock.collapse(label) }).click());
+    expect(screen.queryByText(tr.dashboard.todoEmpty)).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem("pcc.anasayfa.paneller") ?? "{}").bottom.open).toBe(false);
+    act(() => screen.getByRole("button", { name: tr.hud.dock.expand(label) }).click());
+    expect(screen.getByText(tr.dashboard.todoEmpty)).toBeTruthy();
+    // Açık her panelin klavyeyle kullanılabilen boyutlandırma tutamağı var.
+    expect(screen.getAllByRole("separator")).toHaveLength(3);
+  });
+});
+
 describe("ana sayfa görünümü", () => {
   it("adres önce gelir, yoksa son seçim; Proje Haritası da harita görünümüdür (kabuk kaydırılabilir alan verir)", () => {
     expect(homeViewFrom("?gorunum=projeler")).toBe("projeler");

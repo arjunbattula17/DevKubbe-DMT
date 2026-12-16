@@ -27,6 +27,8 @@ import { cn } from "@/lib/cn";
 import { once, sayi } from "@/lib/format";
 import { sceneTierFor, useMotion } from "@/lib/motion";
 import { BrainView, type BrainControls, type BrainNode, type BrainState, type FocusRect } from "./hud/BrainView";
+import { Dock } from "./hud/Dock";
+import { layoutVars, usePanelLayout } from "./hud/panelLayout";
 import { OpsPills, OpsRows, RecentCommits, useLiveOps } from "./LiveOps";
 import type { NodeTone } from "./hud/brainScene";
 import { MapView } from "./map/MapView";
@@ -61,25 +63,6 @@ function useIntro(): boolean {
     }
   }, []);
   return intro;
-}
-
-function Panel({ className, title, aside, children, delay = 0, label }: {
-  className: string;
-  title: ReactNode;
-  aside?: ReactNode;
-  children: ReactNode;
-  delay?: number;
-  label?: string;
-}) {
-  return (
-    <section className={cn("hud-panel", className)} style={{ "--hud-delay": `${delay}ms` } as CSSProperties} aria-label={label}>
-      <h2 className="hud-h2">
-        <span>{title}</span>
-        {aside && <small>{aside}</small>}
-      </h2>
-      {children}
-    </section>
-  );
 }
 
 function LocalClock() {
@@ -342,6 +325,7 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
   const [sceneState, setSceneState] = useState<BrainState>("loading");
   const sceneReady = sceneState === "ready";
   const intro = useIntro();
+  const panels = usePanelLayout();
 
   // Boşluk tuşu sahneyi duraklatır (yazı alanında ya da düğmedeyken değil; sahne yokken dinlenmez).
   useEffect(() => {
@@ -476,9 +460,11 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
     ro.observe(bar);
     return () => ro.disconnect();
   }, []);
-  const stageStyle: CSSProperties | undefined = rect && rect.w > 0
-    ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, right: "auto", bottom: "auto" }
-    : undefined;
+  // Panel boyutları/kapalı şeritler sahnenin CSS değişkenleridir (açıklama, yakınlaştırma ve alt bant bunlara göre kayar).
+  const stageStyle = {
+    ...(rect && rect.w > 0 ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, right: "auto", bottom: "auto" } : {}),
+    ...layoutVars(panels.layout),
+  } as CSSProperties;
   // Görsel uyarı yükü yalnız ölçülmüş sorunlardan: kritik bulgu / alarm / başarısız iş.
   const alertLevel = (o && o.critical_findings > 0 ? 0.5 : 0) + Math.min(0.3, openAlerts.length * 0.1) + ((c.failed ?? 0) > 0 ? 0.2 : 0);
 
@@ -567,7 +553,18 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
           </div>
         </header>
 
-        <Panel className="hud-left" title={h.ops.title} aside={<span className="hud-live"><i aria-hidden className="hud-dot" />{h.ops.sub}</span>} delay={80} label={h.ops.title}>
+        <Dock
+          dock="left"
+          className="hud-left"
+          title={h.ops.title}
+          aside={<span className="hud-live"><i aria-hidden className="hud-dot" />{h.ops.sub}</span>}
+          delay={80}
+          label={h.ops.title}
+          state={panels.layout.left}
+          onToggle={() => panels.toggle("left")}
+          onResize={(size) => panels.update("left", { size })}
+          stageRef={stageRef}
+        >
           <OpsRows rows={ops.rows} />
           <h2 className="hud-h2 hud-h2-sub">
             <span>{h.ops.commits}</span>
@@ -619,9 +616,20 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
               sub={security.data ? (secScanned.length > 0 ? d.scannedHint(secScanned.length, secRows.length) : d.securityNotScanned) : undefined}
             />
           </ul>
-        </Panel>
+        </Dock>
 
-        <Panel className="hud-right" title={h.health} aside={<Link to="/sistem" className="hud-link">{h.seeAll}</Link>} delay={160} label={h.health}>
+        <Dock
+          dock="right"
+          className="hud-right"
+          title={h.health}
+          aside={<Link to="/sistem" className="hud-link">{h.seeAll}</Link>}
+          delay={160}
+          label={h.health}
+          state={panels.layout.right}
+          onToggle={() => panels.toggle("right")}
+          onResize={(size) => panels.update("right", { size })}
+          stageRef={stageRef}
+        >
           <HealthGauge checks={health.data?.checks} />
           <h2 className="hud-h2 hud-h2-sub">
             <span>{h.network}</span>
@@ -663,9 +671,20 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
             </>
           )}
           <p className="hud-foot">{d.scoresDisclaimer}</p>
-        </Panel>
+        </Dock>
 
-        <section className="hud-panel hud-bottom" style={{ "--hud-delay": "240ms" } as CSSProperties} aria-label={h.events}>
+        <Dock
+          dock="bottom"
+          className="hud-bottom"
+          title={h.dock.bottomTitle}
+          delay={240}
+          label={h.dock.bottomLabel}
+          state={panels.layout.bottom}
+          onToggle={() => panels.toggle("bottom")}
+          onResize={(size) => panels.update("bottom", { size })}
+          stageRef={stageRef}
+        >
+          <div className="hud-bottom-grid">
           {/* Kurulum / gecikme uyarıları beyni kapatmasın diye alt bantta, iki sütunun üstünde. */}
           {((o?.strategy_setup.quick_setup_available || quickSetup.data) || crawl.data?.freshness.overdue) && (
             <div className="hud-banners">
@@ -689,7 +708,8 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
             </h2>
             <EventStream items={(notes.data?.items ?? []).slice(0, 6)} loading={notes.isPending} failed={notes.isError} />
           </div>
-        </section>
+          </div>
+        </Dock>
       </div>
     </div>
     </>

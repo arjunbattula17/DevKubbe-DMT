@@ -777,6 +777,13 @@ export const g1: Pick<
     pause: "PAUSE",
     resume: "RESUME",
     pauseHint: "Freezes the 3D scene (Space key)",
+    dock: {
+      collapse: (name: string) => `Collapse ${name} panel`,
+      expand: (name: string) => `Expand ${name} panel`,
+      resize: (name: string) => `Resize ${name} panel: drag or use arrow keys; double-click or Home: default size`,
+      bottomTitle: "TO DO · EVENTS",
+      bottomLabel: "To do and event stream",
+    },
     local: "LOCAL CORE",
     server: (host: string) => `SERVER · ${host}`,
     coreDown: "NO CORE",

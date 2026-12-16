@@ -773,6 +773,13 @@ export const trDict = {
     pause: "DURAKLAT",
     resume: "SÜRDÜR",
     pauseHint: "3B sahneyi dondurur (Boşluk tuşu)",
+    dock: {
+      collapse: (name: string) => `${name} panelini kapat`,
+      expand: (name: string) => `${name} panelini aç`,
+      resize: (name: string) => `${name} panelini boyutlandır: sürükle ya da ok tuşları; çift tıkla ya da Home: varsayılan boyut`,
+      bottomTitle: "YAPILACAKLAR · OLAYLAR",
+      bottomLabel: "Yapılacaklar ve olay akışı",
+    },
     local: "YEREL ÇEKİRDEK",
     server: (host: string) => `SUNUCU · ${host}`,
     coreDown: "ÇEKİRDEK YOK",

@@ -759,7 +759,6 @@ a.hud-pill:hover, a.hud-pill:focus-visible { outline: none; background: rgb(25 2
 .hud-left, .hud-right {
   top: var(--hud-top);
   max-height: calc(100% - var(--hud-top) - var(--hud-gap));
-  overflow-y: auto;
 }
 .hud-left { left: var(--hud-gap); width: var(--hud-left-w); }
 .hud-right { right: var(--hud-gap); width: var(--hud-right-w); }
@@ -767,12 +766,91 @@ a.hud-pill:hover, a.hud-pill:focus-visible { outline: none; background: rgb(25 2
   left: calc(var(--hud-left-w) + var(--hud-gap) * 2);
   right: calc(var(--hud-right-w) + var(--hud-gap) * 2);
   bottom: var(--hud-gap);
-  max-height: 36%;
+  /* Boyutlandırılmadıysa içerik kadar (en çok %36); sürüklenince tam o yükseklik (yukarı doğru büyür). */
+  height: var(--hud-bottom-h, auto);
+  max-height: var(--hud-bottom-h, 36%);
+}
+.hud-bottom-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 6px 18px;
-  overflow-y: auto;
 }
+
+/* Açılır/kapanır, boyutlandırılır paneller (features/dashboard/hud/Dock.tsx). Başlık sabit kalır, yalnız gövde kayar;
+   kapalı panelin gövdesi hiç çizilmez. */
+.hud-dock { display: flex; flex-direction: column; overflow: hidden; }
+.hud-dock-head { flex-shrink: 0; align-items: center; }
+.hud-dock-head > small { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hud-dock-title { flex-shrink: 0; max-width: 70%; }
+.hud-bottom .hud-dock-head { margin-bottom: 6px; }
+.hud-dock-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-dock-toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  color: var(--hud-cyan);
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid var(--hud-edge);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.hud-dock-head > small + .hud-dock-toggle { margin-left: 0; }
+.hud-dock-toggle:hover, .hud-dock-toggle:focus-visible { outline: none; color: #fff; background: rgb(25 240 255 / 0.18); }
+.hud-dock-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(25 240 255 / 0.25) transparent;
+}
+/* Kapalı yan panel: dar dikey şerit (başlık yukarıdan aşağı), tıklanınca açılır. */
+.hud-left[data-open="false"], .hud-right[data-open="false"] { padding: 8px 0; max-height: min(18rem, calc(100% - var(--hud-top) - var(--hud-gap))); --hud-cut: 8px; }
+.hud-dock[data-open="false"] .hud-dock-head { margin: 0; }
+.hud-left[data-open="false"] .hud-dock-head, .hud-right[data-open="false"] .hud-dock-head {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+.hud-left[data-open="false"] .hud-dock-title, .hud-right[data-open="false"] .hud-dock-title {
+  writing-mode: vertical-rl;
+  padding: 7px 1px;
+  min-height: 0;
+  max-height: 100%;
+}
+.hud-left[data-open="false"] .hud-dock-toggle, .hud-right[data-open="false"] .hud-dock-toggle { margin: 0; }
+.hud-left[data-open="false"]::before, .hud-left[data-open="false"]::after,
+.hud-right[data-open="false"]::before, .hud-right[data-open="false"]::after { width: 10px; height: 10px; }
+.hud-bottom[data-open="false"] { padding-block: 6px; }
+/* Tutamak: panelin iç kenarı. Görünmez, üzerine gelince ince ışıyan çizgi. */
+.hud-resize {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+  background: transparent;
+  transition: background 0.15s;
+}
+.hud-resize::after { content: ""; position: absolute; background: transparent; transition: background 0.15s, box-shadow 0.15s; }
+.hud-resize:hover::after, .hud-resize:focus-visible::after, .hud-stage[data-resizing] .hud-resize::after {
+  background: var(--hud-cyan);
+  box-shadow: 0 0 8px var(--hud-cyan);
+}
+.hud-resize:focus-visible { outline: none; }
+.hud-left .hud-resize { top: 0; right: 0; bottom: 14px; width: 8px; cursor: ew-resize; }
+.hud-right .hud-resize { top: 14px; left: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.hud-left .hud-resize::after { top: 0; bottom: 0; right: 0; width: 2px; }
+.hud-right .hud-resize::after { top: 0; bottom: 0; left: 0; width: 2px; }
+.hud-bottom .hud-resize { top: 0; left: 14px; right: 0; height: 8px; cursor: ns-resize; }
+.hud-bottom .hud-resize::after { left: 0; right: 0; top: 0; height: 2px; }
+/* Sürüklerken: imleç sabit, metin seçilmez, sahne sürüklemesi araya girmez, geçişler kapalı (akıcı). */
+.hud-stage[data-resizing] { cursor: ew-resize; user-select: none; }
+.hud-stage[data-resizing="bottom"] { cursor: ns-resize; }
+.hud-stage[data-resizing] .hud-panel { transition: none; }
 .hud-banners {
   grid-column: 1 / -1;
   display: grid;
@@ -925,7 +1003,13 @@ a.hud-pill:hover, a.hud-pill:focus-visible { outline: none; background: rgb(25 2
 /* dar pencere: sahne üstte, paneller altında akar */
 @container hud (max-width: 900px) {
   .hud-stage { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px; pointer-events: auto; }
-  .hud-panel { position: relative; inset: auto; width: auto; max-height: none; overflow: visible; }
+  .hud-panel { position: relative; inset: auto; width: auto; height: auto; max-height: none; overflow: visible; }
+  .hud-dock-body { overflow: visible; }
+  .hud-resize { display: none; }
+  .hud-left[data-open="false"], .hud-right[data-open="false"] { padding: 6px 14px; max-height: none; }
+  .hud-left[data-open="false"] .hud-dock-head, .hud-right[data-open="false"] .hud-dock-head { flex-direction: row; height: auto; }
+  .hud-left[data-open="false"] .hud-dock-title, .hud-right[data-open="false"] .hud-dock-title { writing-mode: horizontal-tb; padding: 1px 7px; }
+  .hud-left[data-open="false"] .hud-dock-toggle, .hud-right[data-open="false"] .hud-dock-toggle { margin-left: auto; }
   .hud-topbar { order: 0; flex-wrap: wrap; }
   .hud-left { order: 3; }
   .hud-right { order: 4; }
