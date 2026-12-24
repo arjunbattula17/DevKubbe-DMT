@@ -36,6 +36,7 @@ import { sayi, tarihSaat } from "@/lib/format";
 import { useActivity } from "./activity";
 import { SitemapRecords } from "./IndexingProjectPanel";
 import { ClickRow, Fold, ListSkeleton, Note, SiteBar, StatGrid, StatSkeleton } from "./parts";
+import { sitemapsRead } from "./tabs";
 
 const t = tr.indexing;
 const s = t.sitemaps;
@@ -166,6 +167,10 @@ function AllSitemaps({ onOpen, bar }: { onOpen: (id: number) => void; bar: React
   const col = s.overview.columns;
   const projects = o?.projects ?? [];
   const withTodo = projects.filter((p) => p.action_count > 0).length;
+  // Önem toplamları yalnız site haritası okunmuş projelerden: okunmamış sitede henüz ölçülmüş bir sorun yoktur.
+  const measured = projects.filter(sitemapsRead);
+  const total = (k: "critical" | "high" | "medium" | "low" | "info") => measured.reduce((n, p) => n + p.actions[k], 0);
+  const count = (n: number) => (measured.length || !projects.length ? sayi(n) : tr.common.dash);
   // Hiçbir sitede bağlantısı olmayan motorun sütunu gizlenir (Bağlantılar sekmesi bunu söyler); Google hep görünür.
   const engines = ENGINES.filter((e) => e === "google" || projects.some((p) => p.engines[e].state !== "blocked"));
   return (
@@ -174,9 +179,9 @@ function AllSitemaps({ onOpen, bar }: { onOpen: (id: number) => void; bar: React
       {ov.isLoading ? <StatSkeleton /> : o && (
         <StatGrid>
           <StatCard label={s.stat.sites} value={sayi(projects.length)} hint={withTodo ? s.stat.withTodo(withTodo) : s.stat.allOk} />
-          <StatCard label={d.severities.critical} value={sayi(o.totals.critical)} tone={o.totals.critical ? "bad" : undefined} />
-          <StatCard label={d.severities.high} value={sayi(o.totals.high)} tone={o.totals.high ? "warn" : undefined} />
-          <StatCard label={d.severities.medium} value={sayi(o.totals.medium)} hint={s.stat.lowInfo(o.totals.low, o.totals.info)} />
+          <StatCard label={d.severities.critical} value={count(total("critical"))} tone={total("critical") ? "bad" : undefined} />
+          <StatCard label={d.severities.high} value={count(total("high"))} tone={total("high") ? "warn" : undefined} />
+          <StatCard label={d.severities.medium} value={count(total("medium"))} hint={s.stat.lowInfo(total("low"), total("info"))} />
         </StatGrid>
       )}
       {bar}
@@ -187,9 +192,10 @@ function AllSitemaps({ onOpen, bar }: { onOpen: (id: number) => void; bar: React
               <ClickRow key={p.project_id} testId={`sitemap-row-${p.project_id}`} onOpen={() => onOpen(p.project_id)}>
                 <Td className="whitespace-nowrap font-medium">{p.project_name}</Td>
                 <Td className="whitespace-nowrap text-xs">
-                  <span className={p.own_broken ? "text-bad" : undefined}>{s.overview.own(p.own_count, p.own_broken)}</span>
+                  {sitemapsRead(p) ? <span className={p.own_broken ? "text-bad" : undefined}>{s.overview.own(p.own_count, p.own_broken)}</span>
+                    : <Badge>{tr.common.notMeasured}</Badge>}
                 </Td>
-                <Td>{p.robots_has_sitemap ? <Badge tone="ok">{t.yes}</Badge> : <Badge tone="warn">{t.no}</Badge>}</Td>
+                <Td>{p.robots_has_sitemap ? <Badge tone="ok">{t.yes}</Badge> : sitemapsRead(p) ? <Badge tone="warn">{t.no}</Badge> : <Badge>{tr.common.notMeasured}</Badge>}</Td>
                 {engines.map((e) => {
                   const en = p.engines[e];
                   return (

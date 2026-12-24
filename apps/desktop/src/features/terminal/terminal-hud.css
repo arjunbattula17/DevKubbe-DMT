@@ -538,3 +538,98 @@
 
 /* azaltılmış hareket: dönen/akan ışık yok, gösterge kalır (sayfa kuralı animasyonları zaten durdurur) */
 :root[data-hareket="azaltilmis"] .trm-fx > i { display: none; }
+
+/* Sesle yazma (yerel Whisper): pencerenin sağ altında, yazma satırının yanında yüzen mikrofon. Kayıtta kırmızı halka
+   ses düzeyiyle (--trm-mic-level, JS'ten) büyür; çeviri sürerken amber. */
+.trm-mic {
+  --trm-mic-level: 0;
+  position: absolute;
+  right: 26px;
+  bottom: 18px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.trm-mic > * { pointer-events: auto; }
+.trm-mic-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--trm-accent, var(--hud-cyan));
+  background: rgb(3 10 20 / 0.88);
+  border: 1px solid color-mix(in srgb, var(--trm-accent, var(--hud-cyan)) 55%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 12px -4px var(--trm-accent, var(--hud-cyan));
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.15s, transform 0.15s, background 0.15s, color 0.15s;
+}
+.trm-mic-btn:hover, .trm-mic-btn:focus-visible { outline: none; opacity: 1; transform: scale(1.06); background: rgb(8 24 40 / 0.95); }
+.trm-mic-btn:disabled { cursor: progress; }
+.trm-mic-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
+}
+.trm-mic[data-phase="recording"] .trm-mic-btn {
+  opacity: 1;
+  color: #fff;
+  background: var(--hud-red);
+  border-color: var(--hud-red);
+  box-shadow: 0 0 calc(10px + var(--trm-mic-level) * 26px) rgb(255 43 85 / 0.75);
+}
+.trm-mic[data-phase="recording"] .trm-mic-btn::after {
+  border-color: rgb(255 43 85 / 0.55);
+  transform: scale(calc(1 + var(--trm-mic-level) * 0.45));
+}
+.trm-mic[data-phase="working"] .trm-mic-btn { opacity: 1; color: var(--hud-amber); border-color: var(--hud-amber); animation: trm-pulse 1.1s ease-in-out infinite; }
+.trm-mic-time {
+  padding: 3px 8px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #fff;
+  background: rgb(3 10 20 / 0.9);
+  border: 1px solid rgb(255 43 85 / 0.45);
+  border-radius: 999px;
+}
+.trm-mic[data-phase="working"] .trm-mic-time { border-color: rgb(255 194 61 / 0.5); color: var(--hud-amber); }
+.trm-mic-cancel, .trm-mic-lang {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--hud-dim);
+  background: rgb(3 10 20 / 0.85);
+  border: 1px solid var(--hud-edge-soft);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.trm-mic-cancel:hover, .trm-mic-lang:hover, .trm-mic-cancel:focus-visible, .trm-mic-lang:focus-visible { outline: none; opacity: 1; color: #fff; }
+.trm-mic-error { position: absolute; right: 26px; bottom: 60px; z-index: 6; max-width: min(28rem, 80%); }
+:root[data-hareket="azaltilmis"] :is(.trm-mic-btn, .trm-mic-btn::after) { transition: none; animation: none; }
+
+/* Sesle yazma kurulumu: model satırları */
+.trm-mic-model {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.02);
+}
+.trm-mic-model[data-active] {
+  border-color: rgb(52 211 153 / 0.45);
+  background: rgb(52 211 153 / 0.06);
+}

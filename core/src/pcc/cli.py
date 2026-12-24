@@ -94,6 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--crawl-selftest", action="store_true",
                         help="tarayıcı parçalarını (robots, sitemap, ayrıştırıcı, zstd, HTTP istemcisi) ağa çıkmadan "
                              "dene ve çık (paket doğrulaması)")
+    parser.add_argument("--speech-selftest", action="store_true",
+                        help="sesle yazma kütüphanelerini (faster-whisper, CTranslate2, VAD) modelsiz dene ve çık "
+                             "(paket doğrulaması)")
     sub = parser.add_subparsers(dest="command", title="komutlar", metavar="<komut>")
 
     sub.add_parser("secret-key", help="sunucu için yeni ana anahtar üret (PCC_SECRET_KEY)")
@@ -236,7 +239,7 @@ def _new_password() -> str:
     if not sys.stdin.isatty():
         raise CliError("Parola girilemedi: etkileşimli terminal yok. Komutu 'docker exec -it ...' ile çalıştırın "
                        "ya da parolayı PCC_NEW_PASSWORD ortam değişkeniyle verin.")
-    first = getpass.getpass("Parola (en az 12 karakter): ")
+    first = getpass.getpass("Parola (en az 8 karakter): ")
     if getpass.getpass("Parola (tekrar): ") != first:
         raise CliError("Parolalar aynı değil")
     return first

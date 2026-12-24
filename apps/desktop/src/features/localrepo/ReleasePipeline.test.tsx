@@ -52,6 +52,13 @@ describe("Yayın hattı", () => {
     expect(container.querySelector('.rel-belt[data-state="on"]')).toBeNull();
   });
 
+  it("hiç commit'i olmayan yeni depo sorun sayılmaz: gönderim ışıkları yanmaz", () => {
+    const fresh = repo({ no_commits: true, upstream: null, upstream_sha: null, remote_repo: null, dirty_count: 2 });
+    const { rows } = buildRows({ repos: [fresh], unconfigured: [] }, []);
+    expect(rows[0]).toMatchObject({ level: "ok", push: false });
+    expect(rowLights(rows[0] as (typeof rows)[number], ctx())).toMatchObject({ local: "ok", commit: "off", push: "off" });
+  });
+
   it("durağa basınca ilgili süzgeç seçilir, yeniden basınca kaldırılır", () => {
     const { rows } = buildRows({ repos: [repo({ ahead: 1, pending: true })], unconfigured: [] }, [app({ active: true })]);
     const pick = vi.fn();

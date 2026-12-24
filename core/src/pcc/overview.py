@@ -41,7 +41,7 @@ def images(svc: Services) -> dict[str, Any]:
     rows = []
     for p in _projects(svc):
         s = svc.images.summary(p["id"])
-        rows.append({**_base(p), "total": s["total"], "fetched": s["fetched"],
+        rows.append({**_base(p), "crawled": s["crawled"], "total": s["total"], "fetched": s["fetched"],
                      "last_fetched_at": s["last_fetched_at"],
                      "counts": {f["kind"]: f["count"] for f in s["filters"]}})
     return {"engine_enabled": True, "rows": rows}

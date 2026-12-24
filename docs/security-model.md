@@ -32,7 +32,7 @@ compromised server host or Docker daemon.
 
 ## Server access control
 
-- **Authentication:** password (≥12 chars) + mandatory TOTP. Lockout after 5 failures per account in 15 minutes or 20
+- **Authentication:** password (≥8 chars) + mandatory TOTP. Lockout after 5 failures per account in 15 minutes or 20
   per IP; TOTP failures are counted separately and are not reset by a correct password. Admins can reset 2FA and
   passwords from the CLI; the last active admin cannot be disabled.
 - **Sessions:** browser sessions only in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie; the desktop app uses a

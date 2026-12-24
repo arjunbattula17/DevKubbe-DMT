@@ -77,7 +77,7 @@ function NewUserDialog({ open, onClose, onCreated }: { open: boolean; onClose: (
           <Button
             variant="primary"
             busy={create.isPending}
-            disabled={f.username.trim().length < 3 || f.password.length < 12}
+            disabled={f.username.trim().length < 3 || f.password.length < 8}
             onClick={() =>
               create.mutate(undefined, {
                 onSuccess: (user) => {

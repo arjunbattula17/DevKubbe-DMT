@@ -154,7 +154,8 @@ def inspect_repo(path: Path) -> dict[str, Any]:
         if len(parts) >= 3 and parts[2] == "(fetch)":
             remotes[parts[0]] = parts[1]
     remote_name = "origin" if "origin" in remotes else (next(iter(remotes)) if remotes else None)
-    branch = run_git(path, "rev-parse", "--abbrev-ref", "HEAD")
+    # Henüz commit'i olmayan depoda HEAD çözülemez; dal adı sembolik başvurudan okunur.
+    branch = run_git(path, "rev-parse", "--abbrev-ref", "HEAD") or run_git(path, "symbolic-ref", "--short", "HEAD")
     default_branch = None
     if remote_name:
         ref = run_git(path, "symbolic-ref", "--short", f"refs/remotes/{remote_name}/HEAD")

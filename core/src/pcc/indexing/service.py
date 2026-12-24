@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 
 from pcc.agents.hub import AgentCallError, AgentUnavailable
 from pcc.context import resolve_actor
+from pcc.crawl.alerts import is_noindex
 from pcc.gsc import quota as gsc_quota
 from pcc.gsc.client import DisabledGscClient, GscAuthError, GscClient, GscError, GscQuotaError, RealGscClient
 from pcc.i18n import tr_int
@@ -365,7 +366,8 @@ class Indexing:
 
     def gsc_panel_sources(self) -> dict[str, Any]:
         root = self.gsc_panel_dir()
-        return {"dir": str(root), "client_secret": (root / "client_secret.json").is_file(),
+        return {"configured": bool(str(self._setting("indexing.gsc_panel_dir") or "").strip()),
+                "dir": str(root), "client_secret": (root / "client_secret.json").is_file(),
                 "bing": (root / "bing.json").is_file(), "yandex": (root / "yandex.json").is_file()}
 
     def import_gsc_panel(self, *, actor: str = "kullanici") -> dict[str, Any]:
@@ -1421,6 +1423,10 @@ class Indexing:
         new_since = _days_ago(14)
         cov = " OR ".join("l.coverage_state LIKE ?" for _ in model.COVERAGE_PATTERNS)
         low = " OR ".join("l.url LIKE ?" for _ in model.LOW_PRIORITY_PATHS)
+        # Google'ın eski 404/noindex/5xx kaydı duran ama artık açık olan sayfa: Google kendiliğinden geç döner.
+        rec = " OR ".join("l.coverage_state LIKE ?" for _ in model.RECOVERED_PATTERNS)
+        recovered = (f"coalesce(({rec}) AND p.in_sitemap=1 AND p.state='ok' AND p.last_status IN (200, 304)"
+                     " AND substr(p.last_checked_at, 1, 19) > substr(l.last_crawl_time, 1, 19), 0)")
         if self._has_pcc_sitemap(project_id):
             sm = f"p.in_sitemap=1 AND p.state NOT IN ({','.join('?' * len(_BAD_STATES))})"
             sm_params: tuple[Any, ...] = _BAD_STATES
@@ -1429,18 +1435,21 @@ class Indexing:
             sm_params = _BAD_STATES
         rows = self.db.query(
             "SELECT l.project_id, l.property, l.url, l.verdict, l.coverage_state, l.inspected_at, l.source,"  # noqa: S608
+            f" {recovered} AS recovered, s.fields_json,"
             " l.legacy_requested_at, (l.legacy_new=1 OR coalesce(p.first_seen_at, '') >= ?) AS is_new,"
             " (SELECT max(i.at) FROM index_batch_items i JOIN index_batches b ON b.id=i.batch_id WHERE"
             "  b.engine='google' AND i.url=l.url AND i.result IN ('gonderildi', 'reddedildi')) AS pcc_requested_at"
             " FROM url_inspection_latest l LEFT JOIN pages p ON p.project_id=l.project_id AND p.url=l.url"
-            f" WHERE l.project_id=? AND l.inspected_at IS NOT NULL AND coalesce(l.verdict, '')<>'PASS' AND ({cov})"
-            " AND coalesce(l.indexing_state, '') NOT LIKE 'BLOCKED%' AND coalesce(l.robots_state, '')<>'DISALLOWED'"
+            " LEFT JOIN page_snapshots s ON s.id=p.current_snapshot_id"
+            " WHERE l.project_id=? AND l.inspected_at IS NOT NULL AND coalesce(l.verdict, '')<>'PASS'"
+            f" AND ((({cov}) AND coalesce(l.indexing_state, '') NOT LIKE 'BLOCKED%') OR {recovered})"
+            " AND coalesce(l.robots_state, '')<>'DISALLOWED'"
             f" AND {sm}"
             " AND (l.legacy_requested_at IS NULL OR l.legacy_requested_at < ?)"
-            f" ORDER BY is_new DESC, (l.legacy_requested_at IS NOT NULL) , ({low}),"
+            f" ORDER BY recovered DESC, is_new DESC, (l.legacy_requested_at IS NOT NULL) , ({low}),"
             " coalesce(p.first_seen_at, '') DESC, l.url LIMIT ?",
-            (new_since, project_id, *model.COVERAGE_PATTERNS, *sm_params, since, *model.LOW_PRIORITY_PATHS,
-             limit * 3 + 50))
+            (*model.RECOVERED_PATTERNS, new_since, project_id, *model.COVERAGE_PATTERNS, *model.RECOVERED_PATTERNS,
+             *sm_params, since, *model.LOW_PRIORITY_PATHS, limit * 3 + 50))
         # Faz 63: son günlerde "hata" veren adres (Search Console sonucu gelmedi vb.) bir süre sıraya girmez —
         # yoksa aynı birkaç adres her partinin başında üç ardışık hatayla gönderimi durduruyordu (4–5 Kasım 2026).
         failed = {r["url"] for r in self.db.query(
@@ -1449,6 +1458,10 @@ class Indexing:
         recent = self._recent_requests("google", since) | self._open_batch_urls("google") | failed
         out = []
         for r in rows:
+            fields = json.loads(r.pop("fields_json") or "{}")
+            if r.pop("recovered") and (not fields or is_noindex(fields.get("robots"))
+                                       or is_noindex(fields.get("x_robots"))):
+                continue
             if r["url"] in recent or (r["pcc_requested_at"] and r["pcc_requested_at"] >= since):
                 continue
             out.append(r)
@@ -1511,7 +1524,7 @@ class Indexing:
             want = int(limit) if limit else target + model.SPARE_CANDIDATES
             want = max(1, min(want, 200))
             if target <= 0:
-                warnings.append("Bugünkü Google hakkı dolu (DevKubbe + gsc-panel); parti hazırlanır ama onaylanınca"
+                warnings.append("Bugünkü Google hakkı dolu; parti hazırlanır ama onaylanınca"
                                 " gönderim yapılmaz")
             projects = [p for p in self._projects(project_ids) if self._property(p["id"])]
             if not projects:

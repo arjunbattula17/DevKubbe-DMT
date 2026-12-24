@@ -52,20 +52,23 @@ import {
 import { useCan } from "@/features/auth/context";
 import { InboxFlow } from "./InboxFlow";
 import { HudBackdrop } from "@/components/HudBackdrop";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { cn } from "@/lib/cn";
 import { once, sayi, tarihSaat } from "@/lib/format";
+import { useTabParam } from "@/lib/useTabParam";
 
 const t = tr.inbox;
 const PAGE = 50;
 const STATUS_ORDER: InboxStatus[] = ["okundu", "yanitlandi", "kapandi", "spam", "yeni"];
 type StatusFilter = keyof typeof t.statusOptions;
 type View = keyof typeof t.views;
+const VIEWS: readonly View[] = ["messages", "sources"];
 
 export function InboxPage() {
   const can = useCan();
   const overview = useInboxOverview();
-  const [view, setView] = useState<View>("messages");
+  const [view, setView] = useTabParam<View>(VIEWS, "messages");
   const [jobId, setJobId] = useState<number | null>(null);
   const poll = useInboxPoll();
   const markRead = useInboxMarkRead();
@@ -88,6 +91,7 @@ export function InboxPage() {
           <span>{t.hud.brand}</span>
           <em>{t.hud.brandSub}</em>
         </div>
+        <PageHelp extra={t.subtitle} />
         {counts && (
           <div className="hud-status">
             <span className="hud-pill hud-mono" data-tone={counts.new > 0 ? "warn" : "ok"}><i aria-hidden className="hud-dot" />{t.hud.pillNew(counts.new)}</span>

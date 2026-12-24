@@ -116,7 +116,7 @@ docker compose exec pcc pcc-core user disable <name>          # closes all sessi
 docker compose exec pcc pcc-core user enable <name>
 ```
 
-The password is prompted (minimum 12 characters) or taken from `PCC_NEW_PASSWORD`. Roles:
+The password is prompted (minimum 8 characters) or taken from `PCC_NEW_PASSWORD`. Roles:
 
 - **admin:** everything (users, agents, credentials, backups, transfer, hosting panels).
 - **editor:** projects, crawls, findings and tasks, Claude fixes on their own agent; only an explicit allowlist of

@@ -2,7 +2,9 @@
 # PyInstaller tarifi — pcc-core (ONEDIR; signals §13 dersi: onefile her açılışta açılır, yavaş ve AV dostu değil).
 # Konsol uygulaması olarak derlenir (windowed kipte sys.stdout=None olur ve el sıkışma bozulur);
 # pencere, kabuk tarafından CREATE_NO_WINDOW ile gizlenir.
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+import importlib.util
+
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 hiddenimports = (
     collect_submodules("pcc")
@@ -15,12 +17,21 @@ hiddenimports = (
 )
 datas = collect_data_files("pcc", includes=["db/migrations/*.sql", "db/baseline.sql", "locales/*.json", "strategy/builtin/*.yaml",
                                            "rules/suite/*.yaml", "rules/fixtures/*.html"])
+binaries = []
+# Terminal sesle yazma (yerel Whisper, `pcc-core[speech]`): işlev içinde içe aktarılır; CTranslate2 DLL'leri ve
+# faster-whisper'ın VAD modeli (assets/*.onnx) elle toplanır. Kütüphane yoksa paket yine derlenir, özellik
+# "kullanılamıyor" der (build-core.ps1 `--extra speech` ile eşitler).
+if importlib.util.find_spec("faster_whisper"):
+    hiddenimports += collect_submodules("faster_whisper") + ["ctranslate2", "huggingface_hub", "tokenizers", "onnxruntime"]
+    datas += collect_data_files("faster_whisper")
+    binaries += collect_dynamic_libs("ctranslate2") + collect_dynamic_libs("onnxruntime")
 
 a = Analysis(
     ["src/pcc/__main__.py"],
     pathex=["src"],
     hiddenimports=hiddenimports,
     datas=datas,
+    binaries=binaries,
     excludes=["tkinter", "unittest", "pydoc_data", "test"],
     noarchive=False,
 )

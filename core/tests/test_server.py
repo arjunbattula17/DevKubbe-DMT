@@ -404,7 +404,7 @@ def test_admin_created_user_must_change_password(web: TestClient, ssvc: Services
         assert r.status_code == 403 and "parolanızı değiştirin" in r.json()["detail"]
         assert c.get("/api/auth/me").json()["must_change_password"]
         weak = c.post("/api/auth/password", json={"current": "Gecici-Parola-2026!", "new": "kisa"}, headers=CSRF)
-        assert weak.status_code == 400 and "12 karakter" in weak.json()["detail"]
+        assert weak.status_code == 400 and "8 karakter" in weak.json()["detail"]
         ok = c.post("/api/auth/password", json={"current": "Gecici-Parola-2026!", "new": "Yepyeni-Sifre-Degeri-77"},
                     headers=CSRF)
         assert ok.status_code == 200
@@ -454,7 +454,7 @@ def test_server_mode_blocks_local_only_operations(web: TestClient, ssvc: Service
     checks = {c["key"]: c for c in web.get("/api/health").json()["checks"]}
     assert checks["agents"]["status"] == "warning"
     assert checks["claude_cli"]["status"] == "not_configured"
-    assert "yerel ajan" in checks["legacy_gsc"]["detail_tr"]
+    assert "legacy_gsc" not in checks  # eski araç bu sunucuda hiç kullanılmamış
 
 
 def test_desktop_mode_has_no_accounts(client: TestClient) -> None:
@@ -474,6 +474,9 @@ def test_agent_protocol_legacy_snapshot(web: TestClient, ssvc: Services, sapp, t
     token = reg.json()["token"]
     assert token.startswith("agt_")
     agent = {"Authorization": f"Bearer {token}"}
+    # Eski veriyi sağlayabilen ajan var ama kopya henüz gelmedi: Sistem Sağlığı ajanı beklediğini söyler.
+    checks = {c["key"]: c for c in web.get("/api/health").json()["checks"]}
+    assert checks["legacy_gsc"]["status"] == "warning" and "yerel ajan" in checks["legacy_gsc"]["detail_tr"]
     job_id = web.post("/api/legacy/gsc/snapshot", headers=CSRF).json()["job_id"]
     job = ssvc.queue.get(job_id)
     assert job["agent_capability"] == "legacy-gsc"
@@ -813,7 +816,7 @@ def test_cli_user_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     assert _cli(monkeypatch, data, "user", "add", "murat", "--role", "admin", password=PASSWORD) == 0
     assert "Kullanıcı oluşturuldu: murat (Yönetici)" in capsys.readouterr().out
     assert _cli(monkeypatch, data, "user", "add", "zayif", password="123") == 1
-    assert "12 karakter" in capsys.readouterr().err
+    assert "8 karakter" in capsys.readouterr().err
     assert _cli(monkeypatch, data, "user", "list") == 0
     out = capsys.readouterr().out
     assert "murat" in out and "Yönetici" in out and "kapalı" in out

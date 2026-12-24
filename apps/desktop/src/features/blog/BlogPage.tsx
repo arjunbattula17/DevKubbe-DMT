@@ -12,6 +12,7 @@ import { QueryFreshness } from "@/components/Freshness";
 import { EmptyState, ErrorNote } from "@/components/ui";
 import { HudBackdrop } from "@/components/HudBackdrop";
 import { useCan } from "@/features/auth/context";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { totals } from "./blog";
 import { BlogPipeline } from "./BlogPipeline";
@@ -94,6 +95,7 @@ export function BlogPage() {
           <span>{h.brand}</span>
           <em>{h.brandSub}</em>
         </div>
+        <PageHelp extra={b.subtitle} />
         <div className="hud-status">
           <Link to="/gundem" className="hud-pill hud-mono" title={tr.radar.subtitle}><Radar aria-hidden className="size-3.5" />{tr.radar.openRadar}</Link>
           {refreshAll.isPending ? (

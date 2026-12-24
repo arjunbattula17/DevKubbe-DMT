@@ -96,7 +96,8 @@ def test_unknown_area_and_scan_requires_confirm(client: TestClient, svc: Service
 def test_crawl_freshness(svc: Services) -> None:
     assert crawl_freshness(svc.db)["overdue"] is False  # proje yoksa gecikme yok
     make_project(svc, "Taze")
-    assert crawl_freshness(svc.db)["overdue"] is True  # hiç taranmadı
+    never = crawl_freshness(svc.db)  # hiç taranmadı: gecikme değil, ölçülmemiş (kural 6)
+    assert never["overdue"] is False and never["last_full_at"] is None and never["age_hours"] is None
     add_crawl_run(svc, hours_ago=OVERDUE_HOURS + 5)
     add_crawl_run(svc, hours_ago=1, kind="pages")  # sayfa kontrolü tam tarama sayılmaz
     assert crawl_freshness(svc.db)["overdue"] is True
@@ -124,9 +125,34 @@ def test_overdue_check_notifies_once(svc: Services) -> None:
             self.svc = s
 
     make_project(svc, "Bildirim")
+    add_crawl_run(svc, hours_ago=OVERDUE_HOURS + 5)
     assert check_job(Ctx(svc))["overdue"] is True  # type: ignore[arg-type]
     check_job(Ctx(svc))  # type: ignore[arg-type]
     assert svc.db.scalar("SELECT count(*) FROM notifications WHERE kind='crawl.overdue'") == 1
+
+
+def test_never_crawled_is_not_overdue_but_first_crawl_stays_planned(client: TestClient, svc: Services) -> None:
+    """Hiç taranmamış projede "gecikti" denmez, bildirim açılmaz; ilk tarama gece planına ve elle başlatmaya bağlıdır,
+    gecikme alanına değil."""
+    from pcc.crawl.overdue import check_job
+    from pcc.jobs.scheduler import Scheduler
+
+    class Ctx:
+        def __init__(self, s: Services) -> None:
+            self.svc = s
+
+    pid = make_project(svc, "Yeni")
+    fresh = client.get("/api/crawl/overview").json()["freshness"]
+    assert fresh["overdue"] is False and fresh["last_full_at"] is None
+    assert check_job(Ctx(svc)) == {"overdue": False}  # type: ignore[arg-type]
+    assert svc.db.scalar("SELECT count(*) FROM notifications WHERE kind='crawl.overdue'") == 0
+    row = next(r for r in client.get("/api/overview/images").json()["rows"] if r["project_id"] == pid)
+    assert row["crawled"] is False and set(row["counts"].values()) == {None}
+    Scheduler(svc).ensure_defaults()
+    assert svc.db.scalar("SELECT enabled FROM schedules WHERE key='crawl.nightly'") == 1
+    r = client.post("/api/crawl/nightly/run", json={"confirm": True}, headers={"X-PCC-Request": "1"})
+    assert r.status_code in (200, 202)
+    assert svc.db.scalar("SELECT count(*) FROM jobs WHERE kind='crawl.nightly'") == 1
 
 
 def test_recover_closes_orphan_running_crawl(svc: Services) -> None:
@@ -147,6 +173,7 @@ def test_overdue_reason_follows_nightly_setting(client: TestClient, svc: Service
             self.svc = s
 
     make_project(svc, "Gece")
+    add_crawl_run(svc, hours_ago=OVERDUE_HOURS + 5)
     svc.settings.update({"crawl.enabled": False})
     assert client.get("/api/crawl/overview").json()["freshness"]["nightly_enabled"] is False
     assert check_job(Ctx(svc))["overdue"] is True  # type: ignore[arg-type]

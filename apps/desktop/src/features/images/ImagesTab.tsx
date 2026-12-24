@@ -204,7 +204,7 @@ export function ImagesTab({ projectId }: { projectId: number }) {
                 key={f.kind}
                 type="button"
                 onClick={() => setActive(active === f.kind ? null : f.kind)}
-                title={f.count !== null ? f.detail_tr : f.kind !== "no_cover" ? s.notMeasured
+                title={f.count !== null ? f.detail_tr : f.kind !== "no_cover" ? (f.needs_fetch ? s.notMeasured : s.notCrawled)
                   : f.cover && f.cover.types.length > 0 ? s.cover.notMeasured : s.cover.noTypes}
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm",

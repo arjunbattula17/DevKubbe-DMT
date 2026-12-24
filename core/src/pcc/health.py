@@ -32,7 +32,7 @@ def _indexing_checks(svc: Services) -> list[dict[str, Any]]:
         out.append(_check("gsc", "Search Console bağlantısı (DevKubbe)", "ok", f"Google hesabı bağlı ({email})"))
     else:
         detail = ("Google hesabı bağlı değil (İndeksleme → Bağlantılar)" if ix.google.client_configured()
-                  else "Google OAuth istemcisi girilmedi (İndeksleme → gsc-panel'den aktar)")
+                  else "Google OAuth istemcisi girilmedi (İndeksleme → Bağlantılar)")
         out.append(_check("gsc", "Search Console bağlantısı (DevKubbe)", "not_configured", detail))
     parts = []
     bing = len(ix.bing_labels())
@@ -170,7 +170,9 @@ def _crawler_check(svc: Services) -> dict[str, Any]:
         status = max(status, _RUN_STATUS.get(run["status"], "ok"), key=lambda s: _ORDER.get(s, 0))
     pages = int(svc.db.scalar("SELECT count(*) FROM pages") or 0)
     parts += [f"{tr_int(pages)} kayıtlı sayfa", when]
-    if status == "ok" and crawl_freshness(svc.db)["overdue"]:
+    fresh = crawl_freshness(svc.db)
+    # Yalnız sayfa kontrolü yapılmış, hiç tam taranmamış kurulum "sağlıklı" sayılmaz (gecikme de değildir).
+    if status == "ok" and (fresh["overdue"] or fresh["last_full_at"] is None):
         status = "warning"
     detail = " · ".join(parts)
     return _check("crawler", "Tarayıcı", status, detail[:1].upper() + detail[1:])
@@ -394,7 +396,7 @@ class Health:
             online = [a for a in agents if a["online"]]
             checks.append(_check("agents", "Yerel ajanlar", "ok" if online else "warning",
                                  f"{len(online)}/{len(agents)} ajan bağlı" if online else
-                                 "Bağlı yerel ajan yok — eski GSC verisi gibi yerel işler bekler"
+                                 "Bağlı yerel ajan yok — yerel işler bekler"
                                  " (masaüstü uygulaması > Ayarlar > Yerel ajan)",
                                  online=len(online), total=len(agents)))
         else:
@@ -405,7 +407,10 @@ class Health:
 
         legacy = svc.legacy.status()
         latest = legacy["latest"]
-        if not svc.cfg.server and not legacy["source_exists"]:
+        gsc_copy = None  # eski araç hiç kullanılmamışsa: olmayan bir şey için uyarı verilmez
+        if not legacy["configured"]:
+            pass
+        elif not svc.cfg.server and not legacy["source_exists"]:
             gsc_copy = _check("legacy_gsc", "Eski GSC verisi", "warning", f"Kaynak bulunamadı: {legacy['source_path']}")
         elif latest is None:
             gsc_copy = _check("legacy_gsc", "Eski GSC verisi", "warning",
@@ -417,7 +422,8 @@ class Health:
             gsc_copy = _check("legacy_gsc", "Eski GSC verisi", "ok" if fresh else "warning",
                               f"Son kopya {_ago(parse_iso(latest['created_at']))}"
                               f" · {tr_int(legacy['history_rows'])} geçmiş satırı")
-        checks.append(_plan_off(gsc_copy, plans, "legacy.gsc_snapshot"))
+        if gsc_copy is not None:
+            checks.append(_plan_off(gsc_copy, plans, "legacy.gsc_snapshot"))
 
         last_backup = svc.db.one("SELECT ts FROM backups WHERE removed_at IS NULL ORDER BY id DESC LIMIT 1")
         if last_backup is None:

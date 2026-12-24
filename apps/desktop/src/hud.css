@@ -203,7 +203,7 @@
   background: linear-gradient(90deg, rgb(25 240 255 / 0.35), transparent);
 }
 
-.hud-side-list { margin-top: 0.15rem; display: grid; gap: 1px; }
+.hud-side-list { margin-top: 0.15rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 
 .hud-side-item {
   position: relative;
@@ -234,6 +234,29 @@
   transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 .hud-side-item:hover .hud-side-icon { color: var(--hud-cyan); border-color: rgb(25 240 255 / 0.4); }
+
+/* Yayın Merkezi: commit/push bekliyor rozeti. Gözden kaçmasın diye kehribar ve nabız gibi parlar; azaltılmış
+   harekette (aşağıdaki .hud-side kuralı) parlama durur, renk kalır. */
+.hud-nav-push {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  padding: 0 0.35rem 0 0.2rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1rem;
+  color: #1a1000;
+  background: var(--hud-amber);
+  box-shadow: 0 0 0 0 rgb(255 194 61 / 0.7);
+  animation: hud-nav-push 1.6s ease-out infinite;
+}
+@keyframes hud-nav-push {
+  0% { box-shadow: 0 0 0 0 rgb(255 194 61 / 0.7); }
+  70% { box-shadow: 0 0 0 6px rgb(255 194 61 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(255 194 61 / 0); }
+}
 
 .hud-side-item-active {
   color: #fff;
@@ -380,6 +403,14 @@
   right: 0.15rem;
   transform: scale(0.85);
   transform-origin: top right;
+}
+/* Push rozeti Coolify sorun rozetiyle aynı öğede olabilir: dar menüde sol üst köşeye gider. */
+.hud-side-rail .hud-side-item > .hud-nav-push {
+  position: absolute;
+  top: 0;
+  left: 0.15rem;
+  transform: scale(0.85);
+  transform-origin: top left;
 }
 .hud-side-rail .hud-side-foot { flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.3rem 0.65rem; }
 .hud-side-rail .hud-side-motion { padding: 0.4rem 0.45rem; }
@@ -963,6 +994,78 @@ a.hud-pill:hover, a.hud-pill:focus-visible { outline: none; background: rgb(25 2
 .hud-empty-ok { color: var(--hud-teal); }
 /* Veri okunamadı (hata): boş durumla karışmasın diye kırmızı (kural 6). */
 .hud-empty[data-tone="bad"] { color: var(--hud-red); }
+
+/* Tek kompakt "Çekirdek sağlığı" kartı (2026-12-17, tasarım Codex/ChatGPT önerisinden uyarlandı): sol "canlı operasyon"
+   ve alt "yapılacaklar + olaylar" panelleri kaldırıldı; sağ panel tam boy kenar çubuğu değil, içerik kadar yüzen kart. */
+.hud-stage-solo {
+  --hud-left-w: 0px;
+  --hud-right-w: clamp(17rem, 26cqw, 20.5rem);
+}
+.hud-hc {
+  --hud-cut: 10px;
+  max-height: min(72vh, 560px, calc(100% - var(--hud-top) - var(--hud-gap)));
+  padding: 10px 12px 8px;
+}
+.hud-hc .hud-dock-head { margin-bottom: 8px; font-size: 10px; }
+.hud-hc .hud-dock-body { display: flex; flex-direction: column; gap: 8px; }
+
+/* sağlık: 64 px halka, yüzde halkanın içinde; düzey ve sayımlar yanında */
+.hud-hc .hud-gauge {
+  grid-template-columns: 64px 1fr;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hud-edge-soft);
+}
+.hud-gauge-ring { position: relative; display: grid; place-items: center; width: 64px; height: 64px; }
+.hud-hc .hud-gauge svg { position: absolute; inset: 0; width: 64px; height: 64px; filter: drop-shadow(0 0 4px var(--g)); }
+.hud-hc .hud-gauge circle { stroke-width: 8; }
+.hud-hc .hud-gauge-v { position: relative; font-size: 15px; font-weight: 700; text-shadow: 0 0 8px var(--g); }
+.hud-hc .hud-gauge-read { gap: 2px; align-content: center; }
+.hud-hc .hud-gauge-lvl { font-size: 10.5px; letter-spacing: 0.24em; }
+.hud-hc .hud-gauge-sub { font-size: 10px; line-height: 1.3; }
+.hud-hc .hud-gauge-problems { gap: 2px; margin-top: 6px; }
+.hud-hc .hud-gauge-problems li {
+  padding: 3px 8px;
+  font-size: 10.5px;
+  background: rgb(255 194 61 / 0.07);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hud-hc .hud-gauge-problems li[data-tone="bad"] { background: rgb(255 43 85 / 0.08); }
+
+/* proje ağı: sıkı satırlar, sol kenar proje durum rengi, liste kendi içinde kayar */
+.hud-hc .hud-h2-sub { margin: 0; font-size: 9.5px; }
+.hud-hc .hud-net-head, .hud-hc .hud-net-row { grid-template-columns: minmax(0, 1fr) 3.6em 3.6em 2.6em 2.6em; gap: 4px; }
+.hud-hc .hud-net-head { padding: 0 6px 4px 8px; font-size: 8.5px; letter-spacing: 0.1em; }
+.hud-hc .hud-net { display: grid; gap: 2px; }
+.hud-hc .hud-net-row {
+  padding: 3px 6px 3px 8px;
+  font-size: 10.5px;
+  border-bottom: 0;
+  border-left: 2px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: rgb(255 255 255 / 0.018);
+  transition: background 0.15s, border-color 0.15s;
+}
+.hud-hc .hud-net-row:hover, .hud-hc .hud-net-row:focus-visible {
+  outline: none;
+  background: rgb(25 240 255 / 0.09);
+  border-left-color: var(--c);
+}
+.hud-hc .hud-net-name { gap: 6px; font-size: 11px; font-weight: 600; }
+.hud-hc .hud-node-chip { width: 5px; height: 5px; }
+.hud-hc .hud-foot { margin-top: 0; font-size: 9px; line-height: 1.3; }
+
+/* Kurulum / tarama gecikmesi uyarıları: alt ortada yüzen şerit (yalnız gerektiğinde çizilir). */
+.hud-banners-float {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--hud-gap);
+  width: min(36rem, calc(100% - var(--hud-right-w) - var(--hud-gap) * 4));
+  margin: 0;
+  transform: translateX(calc(-50% - (var(--hud-right-w) + var(--hud-gap)) / 2));
+}
 
 /* alt bant: yapılacaklar + olay akışı */
 .hud-bottom-col { min-width: 0; }

@@ -303,6 +303,8 @@ def load_text(text: str, fmt: str) -> Any:
             _check_yaml_depth(text)
             # CSafeLoader / SafeLoader: yalnızca temel YAML tipleri; nesne oluşturma YOK (güvenli).
             data = yaml.load(text, Loader=_SAFE_LOADER)  # noqa: S506
+    except StrategyValidationError:
+        raise
     except RecursionError as exc:
         raise _too_large(f"belge çok derin: en fazla {MAX_DEPTH} iç içe seviye olabilir") from exc
     except yaml.YAMLError as exc:
@@ -313,6 +315,9 @@ def load_text(text: str, fmt: str) -> Any:
     except json.JSONDecodeError as exc:
         raise StrategyValidationError([{"path": f"satır {exc.lineno}, sütun {exc.colno}",
                                         "message": f"JSON okunamadı: {exc.msg}"}]) from exc
+    except ValueError as exc:  # binlerce basamaklı sayı, YAML'da olmayan tarih (2026-13-45)
+        raise StrategyValidationError([{"path": "(belge)",
+                                        "message": "belgede okunamayan bir sayı ya da tarih var"}]) from exc
     _check_shape(data)
     return data
 

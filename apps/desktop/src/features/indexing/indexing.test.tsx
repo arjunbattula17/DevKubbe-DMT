@@ -11,7 +11,7 @@ import type { IndexingStatus, Me } from "@/api/types";
 import { AuthGate } from "@/features/auth/AuthGate";
 import { AuthContext, type AuthInfo } from "@/features/auth/context";
 import { tr } from "@/i18n/tr";
-import { ConnectionsTab } from "./ConnectionsTab";
+import { connectionProblems, ConnectionsTab } from "./ConnectionsTab";
 import { IndexingPage } from "./IndexingPage";
 import { resolveIndexingTab } from "./tabs";
 
@@ -70,6 +70,7 @@ afterEach(() => {
   setEndpoint(null);
 });
 
+const SITE = (engine: "google" | "bing") => ({ engine, site: "ornek.com", project_id: 1, last_sync_at: null, last_error: null });
 const QUOTA = {
   google: {
     pacific_date: "2026-10-15", limit: 10, pcc_used: 1, gsc_panel_used: 6, remaining: 3, gsc_panel_copy_at: "2026-10-15T08:00:00Z",
@@ -180,7 +181,8 @@ describe("indeksleme sayfası", () => {
   });
 
   it("bağlantı sorunu her sekmede tek satırda; düğme Bağlantılar'a götürür", async () => {
-    const broken = { ...STATUS, google: { ...STATUS.google, connected: false, email: null }, bing: { keys: [] } };
+    // Daha önce çalışmış bağlantı: bu motorlardan okunmuş site kayıtları duruyor.
+    const broken = { ...STATUS, google: { ...STATUS.google, connected: false, email: null }, bing: { keys: [] }, sites: [SITE("google"), SITE("bing")] };
     mockApi((url) => (url.pathname === "/api/indexing/status" ? { status: 200, body: broken } : base(url)));
     renderUi(<IndexingPage />, "/indeksleme?tab=sitemaps");
     const banner = await screen.findByTestId("connection-banner");
@@ -189,6 +191,28 @@ describe("indeksleme sayfası", () => {
     fireEvent.click(within(banner).getByRole("button", { name: "Bağlantılara git" }));
     await waitFor(() => expect(selectedTab()).toContain("Bağlantılar"));
     expect(screen.queryByTestId("connection-banner")).toBeNull();
+  });
+
+  it("hiç kurulmamış bağlantı sorun sayılmaz: uyarı ve rozet yok, özette 'Bağlı değil' yazar", async () => {
+    const empty = { ...STATUS, google: { ...STATUS.google, client_configured: false, connected: false, email: null }, bing: { keys: [] }, sites: [] };
+    mockApi((url) => (url.pathname === "/api/indexing/status" ? { status: 200, body: empty } : base(url)));
+    renderUi(<IndexingPage />, "/indeksleme?tab=connections");
+    expect(await screen.findByText("Bağlı değil: Google (Search Console), Bing Webmaster")).toBeTruthy();
+    expect(screen.queryByTestId("connection-banner")).toBeNull();
+    expect(within(screen.getByRole("tab", { name: /Bağlantılar/ })).queryByText("2")).toBeNull();
+    expect(connectionProblems(empty as never)).toEqual([]);
+  });
+
+  it("kurulup bozulan bağlantı sorundur: istemcisi giden Google, anahtarı giden Bing, yetkisi eksik Google, kapanan Chrome girişi", () => {
+    const p = tr.indexing.connections.problems;
+    const st = (over: object) => ({ ...STATUS, ...over }) as never;
+    const off = { ...STATUS.google, connected: false, email: null };
+    expect(connectionProblems(st({ google: { ...off, client_configured: false }, sites: [SITE("google")] }))).toEqual([p.googleNoClient]);
+    expect(connectionProblems(st({ google: off, sites: [SITE("google")] }))).toEqual([p.google]);
+    expect(connectionProblems(st({ google: off, sites: [SITE("bing")] }))).toEqual([]);
+    expect(connectionProblems(st({ bing: { keys: [] }, sites: [SITE("bing")] }))).toEqual([p.bing]);
+    expect(connectionProblems(st({ google: { ...STATUS.google, connected: true, client_configured: true, can_submit_sitemaps: false } }))).toEqual([p.googleReadOnly]);
+    expect(connectionProblems(st({ chrome: { ...STATUS.chrome, login: false } }))).toEqual([p.chrome]);
   });
 
   it("parti penceresi: hazırlanınca parti açılır, onay çekirdeğe gider ve iş Etkinlik'te vurgulanır", async () => {
@@ -350,6 +374,22 @@ describe("indeksleme sayfası", () => {
     expect(screen.getAllByText("19 sitemap okundu (12 site)").length).toBeGreaterThan(0);
   }, 10000);
 
+  it("site haritası hiç okunmamış projede acil iş sayılmaz: '—' ve ölçülmedi yazar", async () => {
+    const engine = { state: "blocked", registered: 0, missing: 0, errors: 0, reason_tr: null };
+    const totals = { critical: 0, high: 4, medium: 0, low: 0, info: 0 };
+    mockApi((url) => url.pathname === "/api/indexing/sitemaps/overview"
+      ? { status: 200, body: { totals, projects: [{
+        project_id: 1, project_name: "Örnek", own_count: 0, own_broken: 0, candidates: 0, robots_has_sitemap: false,
+        own_last_read_at: null, engines: { google: engine, bing: engine, yandex: engine }, actions: totals, action_count: 4,
+      }] } }
+      : base(url));
+    renderUi(<IndexingPage />, "/indeksleme?tab=sitemaps");
+    const row = await screen.findByTestId("sitemap-row-1");
+    expect(within(row).getAllByText("Henüz ölçülmedi").length).toBeGreaterThan(0);
+    expect(within(row).queryByText("Yok")).toBeNull();
+    expect(screen.getByRole("img", { name: /Acil site haritası işi —/ })).toBeTruthy();
+  });
+
   it("Sitemap'ler: özet, site listesi, yeniden okuma Etkinlik'te; satır → ayrıntı, yapılacaklar ve önizlemeli gönderim", async () => {
     const engine = (state: string) => ({ state, registered: 1, missing: 0, errors: 0, reason_tr: null });
     const OVERVIEW = {
@@ -459,6 +499,25 @@ describe("indeksleme sayfası", () => {
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/indexing/batches?engine=google"))).toBe(true);
     });
+  });
+});
+
+describe("eski gsc-panel aracı olmayan kurulum", () => {
+  const c = tr.indexing.connections;
+  const none = { configured: false, dir: "C:/veri/gsc-panel-yok", client_secret: false, bing: false, yandex: false };
+
+  it("Bağlantılar'da aktarma kutusu yok, Chrome açıklaması genel; Dizine Ekleme'de eski araçtan söz edilmez", async () => {
+    const google = { ...QUOTA.google, gsc_panel_used: 0, gsc_panel_copy_at: null, remaining: 9 };
+    mockApi((url) =>
+      url.pathname === "/api/indexing/status" ? { status: 200, body: { ...STATUS, bing: { keys: [] }, gsc_panel: none, quota: { ...QUOTA, google } } }
+        : url.pathname === "/api/indexing/quota" ? { status: 200, body: { ...QUOTA, google } } : base(url));
+    const { container } = renderUi(<IndexingPage />, "/indeksleme?tab=connections");
+    expect(await screen.findByText("Bağlı: kisi@ornek.com")).toBeTruthy();
+    expect(screen.queryByText(c.importTitle)).toBeNull();
+    expect(container.textContent).not.toContain("gsc-panel");
+    fireEvent.click(screen.getByRole("tab", { name: "Dizine Ekleme" }));
+    expect(await screen.findByText("9 / 10")).toBeTruthy();
+    expect(container.textContent).not.toContain("gsc-panel");
   });
 });
 

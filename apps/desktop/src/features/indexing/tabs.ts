@@ -15,3 +15,6 @@ export function resolveIndexingTab(raw: string | null): { tab: IndexingTab; lega
   const old = raw ? LEGACY[raw] : undefined;
   return old ? { tab: old, legacy: true } : { tab: INDEXING_TABS[0], legacy: false };
 }
+
+/** Sitenin kendi site haritası en az bir kez okundu mu; okunmadıysa sayıları ölçülmemiştir. */
+export const sitemapsRead = (row: { own_last_read_at: string | null }): boolean => row.own_last_read_at !== null;

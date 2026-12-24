@@ -93,7 +93,6 @@ export const g2: Pick<
         hours >= 48
           ? `Last full crawl was ${n_(Math.floor(hours / 24), "day", "days")} ago`
           : `Last full crawl was ${n_(hours, "hour", "hours")} ago`,
-      never: "No full crawl has run yet",
       body: "A full crawl cannot run while the computer is off during the night window. Changes and broken links have gone unseen in the meantime; all sites can be crawled now without changing the approved speed budget.",
       bodyOff: "The nightly crawl is turned off in settings; full crawls only run when started manually. Changes and broken links have gone unseen in the meantime; all sites can be crawled now without changing the approved speed budget.",
       openSettings: "Crawl settings",
@@ -131,7 +130,7 @@ export const g2: Pick<
       server: "Server",
       serverHint: "E.g. 203.0.113.10 (Coolify)",
       tags: "Tags",
-      tagsHint: "Separate with commas: umrah, seo, campaign",
+      tagsHint: "Separate with commas: blog, seo, campaign",
       description: "Description",
       notes: "Notes",
       status: "Status",
@@ -235,7 +234,8 @@ export const g2: Pick<
       columns: { url: "URL", submitted: "URL count", errors: "Errors", warnings: "Warnings", downloaded: "Read by Google" },
       ctrPoints: (n: string) => `${n} pts`,
       dataEnd: (d: string) => `Last data day: ${d}`,
-      unavailable: "No GSC data",
+      unavailable: "No imported older records",
+      openTraffic: "Open the Search Console page",
     },
     logsTitle: "Audit log entries for this project",
   },
@@ -659,7 +659,7 @@ export const g2: Pick<
       deploy: { label: "Deploy", hint: "Rising launch sound when a Coolify deploy succeeds; alert tone when a deploy fails." },
       claude: { label: "Claude jobs", hint: "Two-note chime when a Claude fix or review is ready; alert tone if it fails." },
       calendar: { label: "Check Calendar", hint: "A single “ding” when an item is due, a short signal one day before." },
-      radar: { label: "News Radar", hint: "Short signal when an urgent development appears in the umrah/hajj news; no sound for the morning report." },
+      radar: { label: "News Radar", hint: "Short signal when an urgent development appears in the news sources you follow; no sound for the morning report." },
     },
     hud: {
       console: "SOUND CONSOLE",
@@ -688,6 +688,7 @@ export const g2: Pick<
       },
       items: {
         genel: "General",
+        menu: "Menu layout",
         projeler: "Projects",
         bildirimler: "Notifications and sounds",
         hesap: "My account",
@@ -707,6 +708,7 @@ export const g2: Pick<
     },
     pageIntro: {
       genel: "Theme, animation quality, workspace, keyboard shortcuts and the desktop app's startup behaviour.",
+      menu: "Which pages stay in the side menu, and in what order. A hidden page is not deleted; it stays under \"All pages\".",
       bildirimler: "Which events arrive as notifications, Windows notifications, quiet hours and sounds.",
       tarama: "Nightly site crawl, speed budget and daytime monitoring intervals.",
       indeksleme: "Indexing submissions, daily URL inspection and legacy GSC panel data.",
@@ -834,7 +836,7 @@ export const g2: Pick<
     indexingAutoApprove: "Approve indexing automatically",
     indexingAutoApproveHint: "Daily Google/Bing/Yandex submission batches are sent without waiting for approval; if off, batches wait for your approval on the Indexing page.",
     inspectDailyLimit: "Daily URL Inspection (per site)",
-    inspectDailyLimitHint: "Maximum number of URLs inspected automatically each day; 0 disables daily inspection. Search Console's limit is 2,000 per site per day. If the legacy GSC tool (gsc-panel) is still running, daily inspection waits for it so the quota is not split; manually started inspections always run.",
+    inspectDailyLimitHint: "Maximum number of URLs inspected automatically each day; 0 disables daily inspection. Search Console's limit is 2,000 per site per day. If an older tool sharing the same quota is running, daily inspection waits for it; manually started inspections always run.",
     gscAccountIndex: "Search Console account index",
     gscAccountIndexHint: "Search Console links on the Traffic page open with the Google account at this position (0 = the first account in the browser). Useful when several Google accounts are signed in.",
     notifyRulesTitle: "Notification types",
@@ -870,7 +872,7 @@ export const g2: Pick<
     connUseLocal: "Switch back to local core",
     connRestartHint: "The interface reloads when the connection changes.",
     agentIntro:
-      "This computer can act as an agent that does local jobs the server cannot (e.g. gsc-panel's gsc.db data). The agent only makes outgoing connections to the server; no port is opened on this computer.",
+      "This computer can act as an agent that does local jobs the server cannot (e.g. reading project folders, running Claude). The agent only makes outgoing connections to the server; no port is opened on this computer.",
     agentWebHint:
       "The local agent runs in the DevKubbe desktop app. To create an agent token, use the 'Local agents' section on the Users page.",
     agentState: "Status",
@@ -879,7 +881,7 @@ export const g2: Pick<
     agentOff: "Off",
     agentServer: "Server",
     agentCaps: "Capabilities",
-    agentCapsNone: "None (gsc.db not found)",
+    agentCapsNone: "None",
     agentLastHeartbeat: "Last heartbeat",
     agentLastError: "Last error",
     agentJobsDone: "Jobs completed",

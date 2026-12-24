@@ -84,7 +84,7 @@ class Scheduler:
             # Faz 59 — Gelen Mesajlar: bağlı sitelerin iletişim/talep formu kayıtları (bağlı proje yoksa iş boş geçer).
             ("inbox.poll", "inbox.poll", "Gelen Mesajlar (sitelerin iletişim/talep formları)", 600, 75),
             # Faz 69 — Gündem Radarı: haber kaynakları (radar kapalıysa ya da açık proje yoksa iş boş geçer).
-            ("radar.fetch", "radar.fetch", "Gündem Radarı (umre/hac haber kaynakları)",
+            ("radar.fetch", "radar.fetch", "Gündem Radarı (haber kaynakları)",
              int(settings.get("radar.fetch_minutes")) * 60, 180),
             # Faz 29 — gsc-panel zamanlayıcısının "yeni gün geldi mi?" adımı (motor başına, gelince 12 saat bekler).
             ("gsc.refresh", "gsc.refresh", "Arama motorlarına yeni günün verisi geldi mi", 3600, 300),

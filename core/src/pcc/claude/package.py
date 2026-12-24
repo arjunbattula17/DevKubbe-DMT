@@ -90,6 +90,11 @@ def build_deploy_fix_prompt(project_name: str, app_name: str, deployment: dict[s
     return "\n".join(lines)
 
 
+def _is_design_check(item: dict[str, Any]) -> bool:
+    """Tasarım kontrolü maddesi (kimliği `<tarih>-tasarim-kontrolu`): canlı kontrolde sınırlı tıklama yalnız bunda."""
+    return item.get("mode") == "kontrol" and str(item.get("ext_id") or "").endswith("-tasarim-kontrolu")
+
+
 def _calendar_item_lines(n: int | None, item: dict[str, Any]) -> list[str]:
     when = item.get("due") or "(tarih yok)"
     if item.get("deadline"):
@@ -97,6 +102,8 @@ def _calendar_item_lines(n: int | None, item: dict[str, Any]) -> list[str]:
     how = {"kontrol": "CANLI KONTROL (dosya düzenleme yok; siteyi kendin kontrol et)",
            "panel": "YÖNETİM CHROME İŞİ (web panelindeki işi Yönetim Chrome'da kendin yap)"}.get(
         str(item.get("mode")), "KOD İŞİ (depodaki dosyaları düzenle)")
+    if _is_design_check(item):
+        how = "CANLI KONTROL + TASARIM KONTROLÜ (dosya düzenleme yok; yalnız aşağıda izin verilen düğmelere basılır)"
     head = f"{n}. MADDE: {item['title']}" if n is not None else f"MADDE: {item['title']}"
     lines = [
         head,
@@ -130,6 +137,7 @@ def build_calendar_prompt(project_name: str, items: list[dict[str, Any]], *, sit
     kontrol eder ve sonucunu yazar. Koşul sağlanmamışsa hiçbir şey değiştirmeden durur."""
     many = len(items) > 1
     checks = any(i.get("mode") == "kontrol" for i in items)
+    designs = any(_is_design_check(i) for i in items)
     panels = any(i.get("mode") == "panel" for i in items)
     codes = any(i.get("mode") not in ("kontrol", "panel") for i in items)
     lines = [f"DevKubbe'nin Kontrol Takvimi'nde {project_name} için zamanı gelen "
@@ -157,11 +165,23 @@ def build_calendar_prompt(project_name: str, items: list[dict[str, Any]], *, sit
             "- CANLI KONTROL: kod ya da içerik dosyası DEĞİŞTİRME. Siteyi kendin kontrol et: tarayıcı MCP araçları"
             " (brave-canli ya da chrome-devtools: navigate_page, take_snapshot, list_console_messages,"
             " list_network_requests) varsa onlarla, yoksa WebFetch/WebSearch ile. Sayfadaki hiçbir düğmeye"
-            " tıklama, form gönderme, hesap/ödeme işlemi yapma; yalnız oku.",
+            " tıklama, form gönderme, hesap/ödeme işlemi yapma; yalnız oku."
+            + (" (Tek istisna: aşağıdaki TASARIM KONTROLÜ kuralı.)" if designs else ""),
             "- Search Console, Coolify, Cloudflare gibi giriş gerektiren paneller gerekiyorsa ve erişemiyorsan bunu"
             " açıkça yaz; görmediğin bir değeri \"sorun yok\" diye raporlama.",
             "- Kontrolde sorun bulursan maddeyi açık bırak, bulguyu (adres, ne görüldü, ne beklenirdi) sonuc alanına"
             " yaz; düzeltmeyi bu oturumda yapma, ayrı bir kod işi gerektiğini belirt.",
+        ]
+    if designs:
+        lines += [
+            "- TASARIM KONTROLÜ (yalnız NASIL satırında böyle yazan maddeler; diğer maddelerde tıklama yine yasak):"
+            " görünümü açmak için şunlara basabilirsin: menü, sekme, açılır liste, tema düğmesi, soru/akordeon,"
+            " görsel kaydırma okları ve BOŞ formda \"Devam Et\" (yalnız sonraki adıma geçen düğmeyse; hata yazılarını"
+            " görmek için).",
+            "- TASARIM KONTROLÜ'nde şunlara ASLA basma: Gönder, Öde, Satın Al, Sil, Kaydol, Giriş, WhatsApp, telefon,"
+            " e-posta, reklam, dosya yükleme. Forma bilgi yazma, uydurma bilgiyle doldurma (canlıda gerçek kayıt"
+            " oluşur). Düğmenin ne yaptığından emin değilsen basma. Tıklama engellenirse başka yolla deneme."
+            " Basmadığın ya da açamadığın hâli sonuca \"bakılamadı\" diye yaz.",
         ]
     if panels:
         lines += [

@@ -63,6 +63,19 @@ export function appDrift(app: CoolifyApp, row: LocalRepoRow | null): string[] {
   return out;
 }
 
+/** Menü rozeti için commit/push bekleyen depolar (Yayın Merkezi "Push" süzgeciyle aynı koşul: hatasız ve bekleyen). */
+export function pushWaiting(local: LocalRepoPending | undefined): { projects: number; commits: number; dirty: number } {
+  const rows = (local?.repos ?? []).filter((r) => r.pending && !r.error);
+  return {
+    projects: rows.length,
+    commits: rows.reduce((sum, r) => sum + r.ahead, 0),
+    dirty: rows.filter((r) => r.dirty_count > 0).length,
+  };
+}
+
+/** Henüz hiç commit'i ve uzak dalı olmayan yeni depo: gönderilecek bir şey yok, sorun da değil. */
+export const isNewRepo = (repo: LocalRepoRow): boolean => !!repo.no_commits && !repo.upstream;
+
 export function buildRows(local: LocalRepoPending | undefined, apps: CoolifyApp[]): { rows: ReleaseRow[]; noPath: { project_id: number; name: string }[] } {
   const byProject = new Map<number, CoolifyApp[]>();
   for (const a of apps) if (a.project_id !== null && a.link_mode !== "ignored") byProject.set(a.project_id, [...(byProject.get(a.project_id) ?? []), a]);

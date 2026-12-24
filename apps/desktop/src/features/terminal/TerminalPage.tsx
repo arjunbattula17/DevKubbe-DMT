@@ -12,6 +12,7 @@ import { ApiError } from "@/api/client";
 import { useProjects } from "@/api/hooks";
 import { HudBackdrop } from "@/components/HudBackdrop";
 import { Button, EmptyState, ErrorNote, Spinner } from "@/components/ui";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { cn } from "@/lib/cn";
 import { ConnectDialog, InstallDialog } from "./AgentDialogs";
@@ -22,6 +23,7 @@ import { AgentRail, Eq, type FolderChoice, sessionState, Spark, ToolChip } from 
 import { type StreamState, TerminalView, type TerminalHandle } from "./TerminalView";
 import { Palette, type PaletteItem } from "./Palette";
 import { TerminalNotice } from "./TerminalNotice";
+import { VoiceButton } from "./VoiceButton";
 import { toolStyle } from "./toolStyle";
 import "./terminal-hud.css";
 import { LOCALE, TIME_ZONE } from "@/i18n/lang";
@@ -426,6 +428,7 @@ export function TerminalPage() {
         <h1 className="sr-only">{t.title}</h1>
         <section className="hud-panel trm-notice">
           <EmptyState title={t.unsupported.title} hint={t.unsupported.hint} />
+          <PageHelp />
         </section>
       </div>
     );
@@ -448,6 +451,7 @@ export function TerminalPage() {
           <span>{t.hud.brand}</span>
           <em>{t.hud.brandSub}</em>
         </div>
+        <PageHelp extra={t.subtitle} />
         <div className="trm-telemetry">
           <div className="trm-wave" aria-hidden title={t.hud.waveHint}>
             <Spark values={activity.total} busy={working > 0} width={150} height={26} />
@@ -634,6 +638,9 @@ export function TerminalPage() {
                 onSearchResults={(current, total) => setFound({ current, total })}
                 onError={(e) => { if (!(e instanceof ApiError && e.status === 400)) setActionError(e); }}
               />
+              {s.kind !== "shell" && s.state === "running" && (
+                <VoiceButton ep={ep} onNote={flash} onText={(text) => handles.current.get(s.id)?.insert(text)} />
+              )}
                 </div>
               </div>
             </div>

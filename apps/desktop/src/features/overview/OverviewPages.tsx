@@ -131,7 +131,7 @@ export function ImagesOverviewPage() {
       row={(r) => (
         <>
           <Td><ProjectCell id={r.project_id} name={r.name} domain={r.domain} tab="images" /></Td>
-          <Td className="tabular">{sayi(r.total)}</Td>
+          <Td className="tabular">{r.crawled === false ? <Badge tone="neutral">{o.notMeasured}</Badge> : sayi(r.total)}</Td>
           <Td className="tabular">
             {r.fetched === 0 ? <Badge tone="neutral">{o.notMeasured}</Badge> : sayi(r.fetched)}
             {r.fetched > 0 && r.total > 0 && (

@@ -53,7 +53,7 @@ KNOWN_KINDS: dict[str, str] = {
     # Faz 59 — Gelen Mesajlar
     "inbox.new": "Sitelerden yeni iletişim/talep mesajı",
     "inbox.error": "Gelen Mesajlar: bir sitenin mesajları çekilemiyor",
-    "radar.hot": "Gündem Radarı: acil umre/hac gelişmesi",
+    "radar.hot": "Gündem Radarı: acil gelişme",
     "radar.daily": "Gündem Radarı: günlük konu raporu",
     "appstore.status": "Uygulama: inceleme / yayın durumu değişti (gönderildi, onaylandı, reddedildi…)",
     "appstore.review": "Uygulama: yeni mağaza yorumu",

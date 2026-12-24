@@ -73,7 +73,7 @@ const ITEMS: CalendarItem[] = [
   { ...base, id: 2, ext_id: "olcum", title: "28 günlük GSC ölçümü", kind: "olcum", mode: "yok", claude_ready: false },
   { ...base, id: 3, ext_id: "ileri", title: "Başlıkları 2027'ye çevir", due: "2026-11-20", due_date: "2026-11-20", late: false, group: "later", claude_ready: false },
   { ...base, id: 4, ext_id: "canli", title: "Deploy sonrası canlı kontrol", mode: "kontrol", mode_source: "file" },
-  // Faz 77: Claude "senin işin" dedi — toplu başlatmaya girmez, rozet ve Claude'un notu görünür.
+  // Faz 77: Claude "sizin işiniz" dedi — toplu başlatmaya girmez, rozet ve Claude'un notu görünür.
   { ...base, id: 5, ext_id: "bekleyen", title: "Yayın adresi gereken iş", claude_run: { id: 9, status: "tamam", review_state: "bekliyor" },
     claude_verdict: "kullanici", claude_note: "kullanıcı — yayın adresini vermeli.", claude_waiting: true },
   // Faz 77: biten çalışmanın incelemesi beklenmez — yeniden gönderilir.
@@ -90,7 +90,7 @@ function calendarApi(extra?: Handler) {
   });
 }
 
-/** Faz 86: sayfa "Senin işlerin" ile açılır; eski testler tüm maddeleri "Tümü"nde görür. */
+/** Faz 86: sayfa "Sizin işleriniz" ile açılır; eski testler tüm maddeleri "Tümü"nde görür. */
 async function showAll() {
   fireEvent.click(await screen.findByRole("radio", { name: "Tümü" }));
 }
@@ -154,11 +154,11 @@ describe("Kontrol Takvimi: Görevi yap", () => {
       },
     } : undefined);
     renderUi(<CalendarPage />);
-    // "Senin işin" ve çalışması süren madde sayılmaz; incelemesi beklenen sayılır: kod + canlı + incelenmemiş = 3.
-    // Faz 86: ölçüm "senin işin" sayılmaz; yalnız Claude'un "senin işin" dediği madde, notu "Yapman gereken" olarak.
-    expect((await screen.findAllByText("Senin işin")).length).toBe(1);
+    // "Sizin işiniz" ve çalışması süren madde sayılmaz; incelemesi beklenen sayılır: kod + canlı + incelenmemiş = 3.
+    // Faz 86: ölçüm "sizin işiniz" sayılmaz; yalnız Claude'un "sizin işiniz" dediği madde, notu "Yapmanız gereken" olarak.
+    expect((await screen.findAllByText("Sizin işiniz")).length).toBe(1);
     expect(screen.getByText("kullanıcı — yayın adresini vermeli.")).toBeTruthy();
-    expect(screen.queryByText(/^Claude senin işin/), "aynı not ikinci kez yazılmaz").toBeNull();
+    expect(screen.queryByText(/^Claude sizin işiniz/), "aynı not ikinci kez yazılmaz").toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Zamanı gelen tüm görevleri yap (3)" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Örnek Umre: 3 madde")).toBeTruthy();
@@ -169,12 +169,12 @@ describe("Kontrol Takvimi: Görevi yap", () => {
     expect(JSON.parse(String((posted(fetch, "/api/claude/calendar/run-all")?.[1] as RequestInit).body))).toEqual({ project_id: null, waiting: false });
   });
 
-  it("Faz 78: \"senin işin\" olanların hepsi tek düğmeyle yeniden denenir", async () => {
+  it("Faz 78: \"sizin işiniz\" olanların hepsi tek düğmeyle yeniden denenir", async () => {
     const fetch = calendarApi((url) => url.pathname === "/api/claude/calendar/run-all" ? {
       status: 200, body: { started: [{ project_id: 3, project_name: "Örnek Umre", items: 1, run_id: 12, sessions: 1 }], skipped: [] },
     } : undefined);
     renderUi(<CalendarPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "\"Senin işin\" olanları yeniden dene (1)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "\"Sizin işiniz\" olanları yeniden dene (1)" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Örnek Umre: 1 madde")).toBeTruthy();
     expect(within(dialog).getByText(/Yayın adresi gereken iş/)).toBeTruthy();
@@ -223,7 +223,7 @@ describe("Kontrol Takvimi: İptal", () => {
 });
 
 describe("Kontrol Takvimi: kimin işi (Faz 86)", () => {
-  it("sayfa \"Senin işlerin\" ile açılır; ölçüm ve Claude işi orada görünmez, adım cümlesi öne çıkar", async () => {
+  it("sayfa \"Sizin işleriniz\" ile açılır; ölçüm ve Claude işi orada görünmez, adım cümlesi öne çıkar", async () => {
     const long = "Teknik ayrıntı ".repeat(20);
     const items: CalendarItem[] = [
       ...ITEMS,
@@ -239,11 +239,11 @@ describe("Kontrol Takvimi: kimin işi (Faz 86)", () => {
     });
     renderUi(<CalendarPage />);
 
-    const tab = await screen.findByRole("radio", { name: "Senin işlerin (3)" });
+    const tab = await screen.findByRole("radio", { name: "Sizin işleriniz (3)" });
     expect(tab.getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Ölçümler (1)" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Claude'un işleri (5)" })).toBeTruthy();
-    expect(screen.queryByText("28 günlük GSC ölçümü"), "ölçüm senin işin değil").toBeNull();
+    expect(screen.queryByText("28 günlük GSC ölçümü"), "ölçüm sizin işiniz değil").toBeNull();
     expect(screen.queryByText("Makkah Towers yazısını güncelle"), "Claude işi ayrı sekmede").toBeNull();
 
     const row = screen.getByText("Apple anahtarını gir").closest("li") as HTMLElement;
@@ -258,7 +258,7 @@ describe("Kontrol Takvimi: kimin işi (Faz 86)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Ölçümler (1)" }));
     expect(await screen.findByText("28 günlük GSC ölçümü")).toBeTruthy();
     expect(screen.queryByText("Apple anahtarını gir")).toBeNull();
-    expect(screen.queryByText("Senin işin")).toBeNull();
+    expect(screen.queryByText("Sizin işiniz")).toBeNull();
   });
 });
 

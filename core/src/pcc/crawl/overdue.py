@@ -4,7 +4,8 @@
 
 Tam tarama yalnız gece penceresinde çalışır; bilgisayar o saatte kapalıysa ya da gece taraması ayarlardan
 kapatıldıysa gece atlanır. Son tam tarama `OVERDUE_HOURS` saatten eskiyse kullanıcı bilgilendirilir; neden ayara
-göre yazılır (bilgisayar kapalı / ayar kapalı). PCC kendiliğinden gündüz taraması BAŞLATMAZ:
+göre yazılır (bilgisayar kapalı / ayar kapalı). Hiç taranmamış
+kurulum gecikmiş değil, ölçülmemiştir. PCC kendiliğinden gündüz taraması BAŞLATMAZ:
 "Tüm siteleri şimdi tara" yine kullanıcı onayı ister (`/api/crawl/nightly/run`, `{confirm: true}`).
 """
 
@@ -23,7 +24,8 @@ OVERDUE_HOURS = 36   # gece taraması bir gece kaçtıysa ertesi gün öğleden 
 
 
 def crawl_freshness(db: Database, *, nightly_enabled: bool = True) -> dict[str, Any]:
-    """Son tamamlanan tam taramanın zamanı ve gecikme durumu. Aktif proje yoksa gecikme sayılmaz.
+    """Son tamamlanan tam taramanın zamanı ve gecikme durumu. Aktif proje yoksa ya da hiç tam
+    tarama yapılmadıysa gecikme sayılmaz: `last_full_at` ve `age_hours` None döner (ölçülmedi, kural 6).
 
     `nightly_enabled` (ayar `crawl.enabled`) olduğu gibi döner: arayüz gecikmenin nedenini buna göre yazar.
 
@@ -37,7 +39,7 @@ def crawl_freshness(db: Database, *, nightly_enabled: bool = True) -> dict[str, 
         " OR (status='stopped' AND coalesce(json_extract(stats_json, '$.pages_done'), 0) > 0))")
     active = int(db.scalar("SELECT count(*) FROM projects WHERE status='active'") or 0)
     age_h = (utcnow() - parse_iso(last)).total_seconds() / 3600 if last else None
-    overdue = active > 0 and (age_h is None or age_h > OVERDUE_HOURS)
+    overdue = active > 0 and age_h is not None and age_h > OVERDUE_HOURS
     return {"last_full_at": last, "age_hours": None if age_h is None else round(age_h, 1),
             "overdue": overdue, "overdue_hours": OVERDUE_HOURS, "nightly_enabled": nightly_enabled}
 
@@ -49,13 +51,9 @@ def check_job(ctx: JobContext) -> dict[str, Any]:
     info = crawl_freshness(svc.db, nightly_enabled=nightly)
     if not info["overdue"]:
         return {"overdue": False}
-    if info["age_hours"] is None:
-        title = "Siteler henüz hiç tam taranmadı"
-    else:
-        days = int(info["age_hours"] // 24)
-        title = f"Son tam tarama {days} gün önce yapıldı"
+    days = int(info["age_hours"] // 24)
     svc.notifications.create(
-        "crawl.overdue", title, severity="warning",
+        "crawl.overdue", f"Son tam tarama {days} gün önce yapıldı", severity="warning",
         body_tr=("Gece penceresinde bilgisayar kapalıysa gece taraması atlanır." if nightly else
                  "Gece taraması ayarlardan kapalı; tam tarama yalnız elle başlatılınca yapılır"
                  " (Ayarlar > Tarama ve izleme).")

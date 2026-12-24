@@ -276,6 +276,8 @@ export interface LegacyImport {
 }
 
 export interface LegacyStatus {
+  /** Eski GSC aracı bu kurulumda kullanılıyor mu (yolu yazılı, dosyası ya da kopyası var). Eski çekirdekte yok. */
+  configured?: boolean;
   source_path: string;
   source_exists: boolean;
   latest: LegacyImport | null;
@@ -2068,6 +2070,8 @@ interface OverviewBase {
 }
 
 export interface ImagesOverviewRow extends OverviewBase {
+  /** false: site henüz hiç taranmadı; hiçbir sayı ölçülmedi (`counts` değerleri null). */
+  crawled?: boolean;
   total: number;
   fetched: number;
   last_fetched_at: string | null;
@@ -2765,6 +2769,8 @@ export interface LocalRepoRow {
   remote_repo?: string | null;
   fetched?: boolean;
   fetch_error?: string | null;
+  /** Depoda henüz hiç commit yok (yeni `git init`); sorun sayılmaz. */
+  no_commits?: boolean;
   /** Faz 44 (sunucu): deponun bulunduğu bilgisayar (isteği yapan kişinin ajanı). */
   agent_id?: number | null;
   agent_name?: string | null;
@@ -3203,7 +3209,8 @@ export interface IndexingStatus {
   chrome: IndexingChromeStatus;
   bing: { keys: { label: string; source: string | null; sites: number }[] };
   yandex: { connected: boolean; user_id: number | null; source: string | null; tested_with_real_api: boolean };
-  gsc_panel: { dir: string; client_secret: boolean; bing: boolean; yandex: boolean };
+  /** `configured`: klasörü ayarlı mı (eski çekirdekte yok). */
+  gsc_panel: { configured?: boolean; dir: string; client_secret: boolean; bing: boolean; yandex: boolean };
   sites: IndexingEngineSite[];
   quota: IndexingQuota;
 }
@@ -4838,6 +4845,8 @@ export interface SetupStatus {
   rules: StrategySetupStatus;
   /** Sunucu kipinde boş ({}): araçlar kullanıcının bilgisayarındadır, sunucudaki durum gösterilmez. */
   tools: Partial<Record<"claude" | "git" | "ollama" | "chrome", { found: boolean }>>;
+  /** Hangi sayfanın gösterecek kaydı var (eski çekirdekte yok). */
+  has?: Record<"blog" | "findings" | "review" | "tasks" | "seo" | "indexing", boolean>;
 }
 
 export interface SetupFolderInfo {
@@ -4861,4 +4870,76 @@ export interface SetupAddResult {
   crawl_started: boolean;
   git: boolean;
   notes_tr: string[];
+}
+
+/** Yapay zekâ ile kurulum (pcc/setup_assistant.py). */
+export type SetupPurpose = "site" | "blog" | "mobil" | "gelistirme" | "hepsi";
+
+export interface SetupAssistantSession {
+  id: string;
+  tool: string;
+  label: string;
+  state: "running" | "exited";
+}
+
+export interface SetupAssistantStatus {
+  desktop: boolean;
+  folders_allowed: boolean;
+  can_start: boolean;
+  /** Sohbet neden açılamıyor. */
+  reason_tr: string | null;
+  /** `auto_start`: araç ilk iletiyi açılışta alır; değilse kullanıcı `first_message`ı kendisi yapıştırır. */
+  tools: { id: string; label: string; available: boolean; hint: string | null; auto_start: boolean }[];
+  session: SetupAssistantSession | null;
+  first_message: string;
+  purposes: SetupPurpose[];
+  max_projects: number;
+}
+
+export interface SetupPlanProject {
+  name: string;
+  domain: string | null;
+  folder: string | null;
+  first_crawl: boolean;
+  state: "new" | "exists" | "problem";
+  will_crawl: boolean;
+  project_id: number | null;
+  project_name: string | null;
+  problem_tr: string | null;
+  notes_tr: string[];
+}
+
+export interface SetupPlanView {
+  state: "none" | "invalid" | "ready";
+  source: "file" | "text";
+  written_at: string | null;
+  errors: { path: string; message: string }[];
+  /** Onaylanan plan ile uygulanan planın aynı olduğunu gösterir. */
+  digest: string | null;
+  plan: {
+    purposes: SetupPurpose[];
+    notes: string;
+    counts: { new: number; exists: number; problem: number };
+    projects: SetupPlanProject[];
+  } | null;
+}
+
+export interface SetupApplyRow {
+  name: string;
+  domain: string | null;
+  folder: string | null;
+  state: "created" | "exists" | "failed";
+  project_id: number | null;
+  slug: string | null;
+  crawl_started: boolean;
+  job_id: number | null;
+  notes_tr: string[];
+  error_tr: string | null;
+}
+
+export interface SetupApplyResult {
+  digest: string;
+  purposes: SetupPurpose[];
+  results: SetupApplyRow[];
+  counts: { created: number; exists: number; failed: number; crawls: number };
 }

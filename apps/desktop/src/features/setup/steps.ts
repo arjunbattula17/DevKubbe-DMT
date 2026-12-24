@@ -5,6 +5,7 @@
 import type { Connection } from "@/bridge/shell";
 import type { CoolifyServer, IndexingStatus, SetupStatus } from "@/api/types";
 import { hostOf } from "@/features/auth/AuthGate";
+import { analyzedCount, enabledServers, hasAny, healthyServers, matchedSites, rulesActive } from "@/features/onboarding/requirements";
 import { tr } from "@/i18n/tr";
 
 const d = tr.setup.detail;
@@ -40,8 +41,8 @@ export interface SetupInputs {
 function projects(i: SetupInputs): Pick<StepInfo, "state" | "detail"> {
   const list = i.status?.projects;
   if (!list) return { state: "unknown", detail: tr.common.dash };
-  if (list.length === 0) return { state: "todo", detail: d.projectsNone };
-  const done = list.filter((p) => p.analysis === "done").length;
+  if (!hasAny(list)) return { state: "todo", detail: d.projectsNone };
+  const done = analyzedCount(list);
   // Sunucu kipinde klasör yoktur; projenin varlığı yeter. Masaüstünde tüm projelerin analizi bitmiş olmalı.
   const complete = !i.status?.desktop || done === list.length;
   return { state: complete ? "done" : "partial", detail: d.projectsAnalyzed(done, list.length) };
@@ -50,14 +51,16 @@ function projects(i: SetupInputs): Pick<StepInfo, "state" | "detail"> {
 function rules(i: SetupInputs): Pick<StepInfo, "state" | "detail"> {
   if (!i.status) return { state: "unknown", detail: tr.common.dash };
   const n = i.status.rules.active_assignments;
-  if (n > 0) return { state: "done", detail: d.rulesDone(n) };
+  if (rulesActive(i.status)) return { state: "done", detail: d.rulesDone(n) };
   return { state: "todo", detail: i.status.projects.length === 0 ? d.rulesNoProject : d.rulesNone };
 }
 
-function gsc(i: SetupInputs): Pick<StepInfo, "state" | "detail"> {
+/** "İlk adımlarınız" da bu ölçütü kullanır (features/onboarding/firstSteps.ts). */
+export function gsc(i: Pick<SetupInputs, "indexing">): Pick<StepInfo, "state" | "detail"> {
   const ix = i.indexing;
   if (!ix) return { state: "unknown", detail: tr.common.dash };
-  const mapped = ix.sites.filter((s) => s.engine === "google" && s.project_id !== null).length;
+  // Yalnız Google: sayfa şartı (`search`) bütün arama motorlarını sayar, bu adım Google'ı bağlatır.
+  const mapped = matchedSites(ix.sites, "google").length;
   if (ix.google.connected) {
     return mapped > 0
       ? { state: "done", detail: `${d.gscConnected(ix.google.email)} · ${d.gscSites(mapped)}` }
@@ -72,8 +75,8 @@ function hosting(i: SetupInputs): Pick<StepInfo, "state" | "detail"> {
   const c = i.coolify;
   const panels = i.hostingPanels ?? 0;
   if (!c && i.hostingPanels === undefined) return { state: "unknown", detail: tr.common.dash };
-  const enabled = (c?.servers ?? []).filter((s) => s.enabled);
-  const healthy = enabled.filter((s) => s.last_ok_at && !s.last_error);
+  const enabled = enabledServers(c?.servers ?? []);
+  const healthy = healthyServers(enabled);
   if (enabled.length === 0 && panels === 0) return { state: c ? "todo" : "unknown", detail: c ? d.hostingNone : tr.common.dash };
   if (enabled.length > 0 && healthy.length === 0 && panels === 0) return { state: "partial", detail: d.coolifyError };
   if (enabled.length === 0) return { state: "done", detail: d.hostingPanels(panels) };

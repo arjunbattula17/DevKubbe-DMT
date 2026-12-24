@@ -1,0 +1,95 @@
+/* Sayfa tanıtımı (PageIntro). Önek: pgi-. Durağandır; animasyon eklenirse azaltılmış hareket kuralına girmeli. */
+.pgi { padding: 20px 22px; }
+.pgi-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.pgi-kicker { font-size: 12px; color: var(--hud-cyan); }
+.pgi-title { font-size: 22px; font-weight: 700; line-height: 1.25; color: #fff; }
+.pgi-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 28px; margin-top: 14px; align-items: start; }
+.pgi-what { font-size: 15px; line-height: 1.55; color: var(--hud-ink); }
+.pgi-gains { display: grid; gap: 8px; margin-top: 14px; font-size: 14px; line-height: 1.45; }
+.pgi-gains li { display: flex; gap: 8px; }
+.pgi-gains svg { flex-shrink: 0; margin-top: 2px; color: var(--hud-teal); }
+.pgi-next { display: grid; justify-items: start; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1px solid var(--hud-edge); background: rgb(25 240 255 / 0.05); font-size: 14px; line-height: 1.5; }
+.pgi-next[data-tone="bad"] { border-color: rgb(255 43 85 / 0.5); background: rgb(255 43 85 / 0.08); }
+
+.pgi-sample { min-width: 0; padding: 12px 14px 14px; border: 1px dashed var(--hud-edge); }
+.pgi-sample figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 12px; font-size: 12px; color: var(--hud-dim); }
+.pgi-sample figcaption b { padding: 1px 7px; background: var(--hud-amber); color: #1a1200; font-weight: 700; }
+.pgi-sample > div { opacity: 0.85; }
+.pgi-rows { display: grid; font-size: 13px; }
+.pgi-rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--hud-edge-soft); }
+.pgi-rows span { min-width: 0; overflow-wrap: anywhere; }
+.pgi-rows b { flex-shrink: 0; font-weight: 600; color: var(--hud-cyan); }
+.pgi-chart { display: block; width: 100%; margin-bottom: 10px; }
+.pgi-chart line { stroke: var(--hud-edge-soft); }
+.pgi-line { fill: none; stroke: var(--hud-cyan); stroke-width: 1.8; }
+.pgi-area { fill: rgb(25 240 255 / 0.1); }
+.pgi-dot { fill: rgb(111 143 168 / 0.45); }
+.pgi-pin { fill: var(--hud-teal); }
+.pgi-hub { fill: var(--hud-magenta); }
+.pgi-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; }
+.pgi-cards > div, .pgi-flow > div { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--hud-edge-soft); background: rgb(25 240 255 / 0.04); font-size: 12px; }
+.pgi-cards b, .pgi-flow b { font-size: 18px; font-weight: 700; color: #fff; }
+.pgi-thumbs svg { width: 100%; height: 52px; padding: 12px; background: rgb(25 240 255 / 0.07); color: var(--hud-dim); }
+.pgi-thumbs b { font-size: 13px; }
+.pgi-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pgi-flow > div { flex: 1 1 5rem; }
+
+.pgi-needs { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--hud-edge-soft); }
+.pgi-needs h2 { font-size: 13px; font-weight: 600; color: var(--hud-dim); }
+.pgi-needs ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pgi-needs li { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--hud-edge-soft); font-size: 13px; }
+.pgi-needs em { font-style: normal; color: var(--hud-dim); }
+.pgi-needs svg { color: var(--hud-amber); }
+.pgi-needs li[data-state="ok"] svg { color: var(--hud-teal); }
+.pgi-needs li:is([data-state="failed"], [data-state="error"]) svg { color: var(--hud-red); }
+.pgi-needs li[data-state="unknown"] svg { color: var(--hud-dim); }
+
+@media (max-width: 1100px) { .pgi-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* "İlk adımlarınız" (FirstStepsPanel, ana sayfa). Önek: fst-. */
+.fst { margin-top: 12px; padding: 18px 20px; }
+.fst-sub { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--hud-dim); }
+.fst-tools { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--hud-dim); }
+.fst-list { display: grid; gap: 8px; margin-top: 14px; }
+.fst-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 12px 14px; border: 1px solid var(--hud-edge-soft); }
+.fst-list li[data-main] { border-color: var(--hud-edge); background: rgb(25 240 255 / 0.05); }
+.fst-list li > svg { color: var(--hud-amber); }
+.fst-list li[data-state="ok"] > svg { color: var(--hud-teal); }
+.fst-list li:is([data-state="failed"], [data-state="error"]) > svg { color: var(--hud-red); }
+.fst-list li:is([data-state="unknown"], [data-state="loading"]) > svg { color: var(--hud-dim); }
+.fst-list h3 { font-size: 15px; font-weight: 600; color: var(--hud-ink); }
+.fst-list h3 em { margin-left: 8px; font-size: 12px; font-style: normal; font-weight: 400; color: var(--hud-dim); }
+.fst-list p { margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--hud-dim); }
+.fst-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 760px) { .fst-list li { grid-template-columns: auto minmax(0, 1fr); } .fst-act { grid-column: 2; justify-content: flex-start; } }
+
+/* "Bu sayfa ne işe yarar?" (PageHelp). Önek: pgh-. */
+.pgh-btn {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 3px 9px; font-size: 12px; line-height: 1.4;
+  white-space: nowrap; color: var(--hud-dim); border: 1px solid var(--hud-edge-soft); cursor: pointer;
+}
+.pgh-btn:hover, .pgh-btn:focus-visible { color: #fff; border-color: var(--hud-cyan); }
+/* Dar pencerede yalnız simge; metin erişilebilir ad olarak kalır. */
+@media (max-width: 900px) {
+  .pgh-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.pgh { display: grid; gap: 16px; font-size: 14px; line-height: 1.55; }
+.pgh-what { font-size: 15px; }
+.pgh-gains { padding-left: 18px; list-style: disc; }
+.pgh h2 { margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--hud-dim, inherit); }
+.pgh .pgi-needs { margin: 0; padding: 0; border: 0; }
+.pgh dl { display: grid; gap: 6px; }
+.pgh dt { display: inline; font-weight: 600; }
+.pgh dt::after { content: ": "; }
+.pgh dd { display: inline; }
+
+/* Terim açıklaması (Term). */
+.term-word {
+  padding: 0; font: inherit; letter-spacing: inherit; color: inherit; cursor: help;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.term-word:hover, .term-word:focus-visible { color: var(--hud-cyan); }
+.term-tip {
+  position: fixed; inset: auto; margin: 0; max-width: min(300px, calc(100vw - 12px)); padding: 8px 11px;
+  font-size: 13px; line-height: 1.45; color: #fff; background: #07121c; border: 1px solid var(--hud-cyan);
+}

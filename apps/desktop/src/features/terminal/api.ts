@@ -141,7 +141,59 @@ export const terminalApi = {
   removeAgent: (ep: CoreEndpoint, label: string) =>
     apiAt<TerminalToolsResult>(ep, `/api/terminal/agents/${encodeURIComponent(label)}`, { method: "DELETE" }),
   pickFolder: (ep: CoreEndpoint) => apiAt<{ path: string | null }>(ep, "/api/setup/pick-folder", { method: "POST", body: {} }),
+  speechStatus: (ep: CoreEndpoint) => apiAt<SpeechStatus>(ep, "/api/terminal/speech"),
+  speechInstall: (ep: CoreEndpoint, model = "turbo") =>
+    apiAt<SpeechStatus>(ep, "/api/terminal/speech/install", { method: "POST", body: { confirm: true, model } }),
+  /** Kayıt başlarken modeli belleğe aldırır (ilk çeviri beklemesin). */
+  speechWarm: (ep: CoreEndpoint) => apiAt<{ warming: boolean }>(ep, "/api/terminal/speech/warm", { method: "POST", body: {} }),
+  /** Ses (16 kHz tek kanal WAV) gövdede ham gönderilir; yalnız yerel çekirdeğe gider. */
+  transcribe: async (ep: CoreEndpoint, wav: Blob, lang: string): Promise<TranscribeResult> => {
+    const init = requestInit(ep, { method: "POST" });
+    let res: Response;
+    try {
+      res = await fetch(`${ep.baseUrl}/api/terminal/speech/transcribe?lang=${encodeURIComponent(lang)}`, {
+        ...init, headers: { ...(init.headers as Record<string, string>), "Content-Type": "audio/wav" }, body: wav,
+      });
+    } catch {
+      throw new ApiError(0, tr.errors.network);
+    }
+    const data = (await res.json().catch(() => null)) as (TranscribeResult & { detail?: unknown }) | null;
+    if (!res.ok) throw new ApiError(res.status, typeof data?.detail === "string" ? data.detail : tr.errors.generic);
+    return data as TranscribeResult;
+  },
 };
+
+export interface SpeechStatus {
+  available: boolean;
+  state: "missing" | "downloading" | "ready" | "error";
+  model: string | null;
+  target?: string;
+  downloading?: boolean;
+  models?: { id: string; installed: boolean; size_bytes: number }[];
+  gpu?: { present: boolean; installed: boolean; active: boolean; failed: string | null; size_bytes: number };
+  size_bytes: number;
+  downloaded_bytes: number | null;
+  error: string | null;
+  loaded: boolean;
+  languages: string[];
+}
+
+export interface TranscribeResult {
+  text: string;
+  language: string;
+  seconds: number;
+  elapsed_ms: number;
+}
+
+/** Sesle yazma durumu; model inerken ilerleme için saniyede bir sorulur. */
+export function useSpeechStatus(ep: CoreEndpoint | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["terminal", "speech"],
+    queryFn: () => terminalApi.speechStatus(ep as CoreEndpoint),
+    enabled: ep !== null && enabled,
+    refetchInterval: (q) => (q.state.data?.state === "downloading" ? 1000 : false),
+  });
+}
 
 /** Tek tuş vuruşları küçük istek yağmuruna dönmesin ve sırası bozulmasın: kısa süre biriktirilir, tek tek (sıralı) gönderilir. */
 export function createInputQueue(send: (data: string) => Promise<unknown>, onError: (e: unknown) => void, delayMs = 6) {

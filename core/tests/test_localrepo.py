@@ -211,3 +211,36 @@ def test_klasor_incele_varsayilan_dal_ve_git_izleme_baglantisi(repo: Path) -> No
     https = {**info, "remote_url": "https://github.com/ornek/pcc.git"}
     assert _repo_conn(https, path="C:/x")["config"] == {
         "path": "C:/x", "remote_url": "https://github.com/ornek/pcc.git", "default_branch": "main"}
+
+
+def test_commitsiz_yeni_depo_sorun_sayilmaz(svc: Services, tmp_path: Path) -> None:
+    """`git init` sonrası hiç commit yokken dal adı doğru okunur, depo hatalı ya da bekleyen iş gibi görünmez."""
+    from pcc.discovery import inspect_repo
+
+    work = tmp_path / "yeni"
+    subprocess.run(["git", "init", "-b", "main", str(work)], check=True, capture_output=True, stdin=subprocess.DEVNULL)
+    (work / "a.txt").write_text("1", encoding="utf-8")
+    pid = _project(svc, work)
+    (row,) = svc.localrepo.pending(fetch=True)
+    assert row["branch"] == "main" and row["no_commits"] is True
+    assert row["error"] is None and row["fetch_error"] is None and row["pending"] is False
+    assert inspect_repo(work)["branch"] == "main"
+    out = svc.localrepo.commit_push_at({"id": pid, "slug": "x", "name": "x", "local_repo_path": str(work)}, message="m")
+    assert out["ok"] is False and "henüz commit yok" in out["error"]
+
+
+def test_bos_uzak_depodan_klonlanan_depoya_ilk_commit_gonderilir(svc: Services, tmp_path: Path) -> None:
+    remote, work = tmp_path / "uzak.git", tmp_path / "klon"
+    for args in (["init", "--bare", "-b", "main", str(remote)], ["clone", str(remote), str(work)]):
+        subprocess.run(["git", *args], check=True, capture_output=True, stdin=subprocess.DEVNULL)
+    _git(work, "config", "user.email", "test@example.com")
+    _git(work, "config", "user.name", "Test")
+    (work / "a.txt").write_text("1", encoding="utf-8")
+    pid = _project(svc, work)
+    (row,) = svc.localrepo.pending()
+    assert row["branch"] == "main" and row["no_commits"] is True and row["upstream"] == "origin/main"
+    assert row["pending"] is True and row["error"] is None
+    out = svc.localrepo.commit_push_at({"id": pid, "slug": "x", "name": "x", "local_repo_path": str(work)}, message="m")
+    assert out["ok"] is True and out["pushed"] is True
+    (row,) = svc.localrepo.pending()
+    assert row["no_commits"] is False and row["pending"] is False

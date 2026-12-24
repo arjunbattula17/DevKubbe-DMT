@@ -101,6 +101,7 @@ from pcc.secaudit.service import Security
 from pcc.seowork.service import SeoWorks
 from pcc.settings import Settings
 from pcc.setup import Setup
+from pcc.setup_assistant import SetupAssistant
 from pcc.sitemaps.service import Sitemaps
 from pcc.strategy.pagetypes import PageTypes
 from pcc.strategy.service import Strategies
@@ -279,6 +280,7 @@ class Services:
         self.updates = Updates(self)            # sunucu: masaüstü güncelleme paketi (Faz 46)
         self.hosting = Hosting(self)            # Faz 83: cPanel/WHM/Plesk/DirectAdmin (salt-okunur)
         self.setup = Setup(self)                # Faz 83: Kurulum sayfası (klasörden proje + durum)
+        self.setup_assistant = SetupAssistant(self)  # yapay zekâ ile kurulum (plan dosyası; API'ye erişmez)
         self.terminal = TerminalService(self)   # masaüstü: Terminal oturumları (ConPTY; çekirdekle birlikte ölür)
         self.updates_public = PublicUpdates(self)  # masaüstü: herkese açık güncelleme sunucusuna yayın (Faz 83)
         self.agent_executor = AgentExecutor(self)  # masaüstü: sunucudan gelen ajan çağrılarını yürütür

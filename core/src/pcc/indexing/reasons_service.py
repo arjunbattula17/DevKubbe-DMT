@@ -13,6 +13,7 @@ Faz 63'ten beri crawled-not-indexed kuyruğa girmez; içerik görevi açılır (
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING, Any
 
 from pcc.agents.hub import AgentUnavailable
@@ -26,6 +27,18 @@ if TYPE_CHECKING:
     from pcc.services import Services
 
 log = logging.getLogger("pcc.indexing.reasons")
+
+# Search Console örnek tablosundaki simge düğmelerinin yazı tipi glifleri (Unicode özel kullanım alanı) adres
+# hücresinin metnine karışıyordu (2026-12-17: 7.307 adresin 6.839'u U+E14D U+E89E U+E8B6 ile bitiyordu).
+_PRIVATE_USE = re.compile(r"[\uE000-\uF8FF]")
+
+
+def clean_example_url(url: str | None) -> str | None:
+    """Okunan örnek adresten görünmez simge karakterlerini ve baş/son boşluğu atar."""
+    if not url:
+        return None
+    return _PRIVATE_USE.sub("", url).strip() or None
+
 
 MAX_LIVE_CHECK_URLS = 50
 STALE_DIAGNOSIS_DAYS = 3
@@ -150,7 +163,7 @@ class GscReasons:
         seen_urls: set[str] = set()
         with self.db.tx() as c:
             for ex in examples:
-                url = ex.get("url")
+                url = clean_example_url(ex.get("url"))
                 if not url:
                     continue
                 seen_urls.add(url)

@@ -30,7 +30,7 @@ import { cn } from "@/lib/cn";
 import { once } from "@/lib/format";
 import { AddToListDialog } from "./AddToListDialog";
 import { CoolifyServersCard, DeployHistoryCard, LiveStage, LiveSummary, RedeployDialog, UnlinkedAppsCard } from "./CoolifyParts";
-import { buildRows, type Filter, type Level, matches, type ReleaseRow, redeployable } from "./release";
+import { buildRows, type Filter, isNewRepo, type Level, matches, type ReleaseRow, redeployable } from "./release";
 import { type PipeContext, ReleasePipeline, RowTrack } from "./ReleasePipeline";
 import "./release-hud.css";
 
@@ -166,11 +166,13 @@ function LocalStage({ row }: { row: ReleaseRow }) {
     );
   }
   if (repo.error) return <Badge tone="bad" title={repo.error}>{repo.error}</Badge>;
+  const fresh = isNewRepo(repo);
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-1">
         {repo.ahead > 0 && <Badge tone="warn">{r.local.ahead(repo.ahead)}</Badge>}
-        {!repo.dirty_count && !repo.ahead && <Badge tone="ok">{r.local.clean}</Badge>}
+        {fresh ? <Badge title={r.local.noCommitsHint}>{r.local.noCommits}</Badge>
+          : !repo.dirty_count && !repo.ahead && <Badge tone="ok">{r.local.clean}</Badge>}
       </div>
       {repo.dirty_count > 0 && (
         <details className="text-xs">
@@ -192,6 +194,7 @@ function RemoteStage({ repo }: { repo: LocalRepoRow | null }) {
   return (
     <div className="space-y-1">
       {repo.behind > 0 ? <Badge tone="info">{r.remote.behind(repo.behind)}</Badge>
+        : isNewRepo(repo) ? <span className="text-xs text-muted">{r.remote.noRemote}</span>
         : !repo.error && <Badge tone="ok">{r.remote.upToDate}</Badge>}
       <div className="truncate font-mono text-xs text-muted">
         {repo.branch ?? tr.common.dash}{repo.upstream && s.upstreamArrow(repo.upstream)}
@@ -204,6 +207,7 @@ function RemoteStage({ repo }: { repo: LocalRepoRow | null }) {
 function LocalSummary({ repo }: { repo: LocalRepoRow | null }) {
   if (!repo) return <Badge>{r.local.noPath}</Badge>;
   if (repo.error) return <Badge tone="bad" title={repo.error}>{r.local.error}</Badge>;
+  if (isNewRepo(repo)) return <Badge title={r.local.noCommitsHint}>{r.local.noCommits}</Badge>;
   if (!repo.dirty_count && !repo.ahead) return <Badge tone="ok">{r.local.clean}</Badge>;
   return (
     <div className="flex flex-wrap gap-1">
@@ -214,7 +218,7 @@ function LocalSummary({ repo }: { repo: LocalRepoRow | null }) {
 }
 
 function RemoteSummary({ repo, scanning }: { repo: LocalRepoRow | null; scanning?: boolean }) {
-  if (!repo || repo.error) return <span className="text-xs text-muted">{r.remote.noRemote}</span>;
+  if (!repo || repo.error || isNewRepo(repo)) return <span className="text-xs text-muted">{r.remote.noRemote}</span>;
   // Hızlı okumada uzak takip dalları eski olabilir: tarama bitene kadar sonuç yazılmaz.
   if (scanning) return <span title={r.remoteScanning}><SkeletonBadge className="w-20" /></span>;
   if (repo.fetch_error) return <Badge tone="bad" title={repo.fetch_error}>{r.fetchFail}</Badge>;

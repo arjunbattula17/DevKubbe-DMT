@@ -567,7 +567,7 @@ export const g5: Pick<Messages, "growth" | "traffic"> = {
       known: {
         label: "All known URLs (sitemap + traffic) · URL Inspection",
         short: "known URLs · URL Inspection",
-        hint: "In addition to sitemap pages, active URLs that receive traffic or are on the gsc-panel list; URLs dropped from the sitemap that still get traffic are counted too. The inspection queue and indexing candidates are picked from this set.",
+        hint: "In addition to sitemap pages, active URLs that receive traffic or were already known; URLs dropped from the sitemap that still get traffic are counted too. The inspection queue and indexing candidates are picked from this set.",
       },
       report: {
         label: "Search Console report · all URLs known to Google",

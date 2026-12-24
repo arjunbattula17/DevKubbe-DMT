@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 import { useState } from "react";
+import { Link } from "react-router";
 import { useProjectGsc } from "@/api/hooks";
 import { LineChart } from "@/components/LineChart";
 import { Badge, Card, EmptyState, Select, Spinner, Table, Td } from "@/components/ui";
@@ -41,7 +42,8 @@ export function GscLegacyPanel({ projectId }: { projectId: number }) {
   const g = tr.projectDetail.gsc;
   if (q.isLoading) return <Spinner />;
   const data = q.data;
-  if (!data?.available) return <Card><EmptyState title={g.unavailable} hint={data?.reason_tr} /></Card>;
+  if (!data?.available) return <Card><EmptyState title={g.unavailable} hint={data?.reason_tr}
+      action={<Link to="/trafik" className="text-accent hover:underline">{g.openTraffic}</Link>} /></Card>;
 
   const series = data.series ?? [];
   const sitemapHasError = (data.sitemaps ?? []).some((s) => (s.errors ?? 0) > 0);

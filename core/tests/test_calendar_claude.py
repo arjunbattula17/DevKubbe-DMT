@@ -10,13 +10,15 @@ import json
 import shutil
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from conftest import legacy_migrations
 from pcc.agenda import service as agenda_mod
-from pcc.agenda.service import AgendaError, guess_mode, parse_file
+from pcc.agenda.service import AgendaError, guess_mode, panel_hint, parse_file
+from pcc.claude.package import build_calendar_prompt
 from pcc.claude.runner import (
     DISALLOWED_TOOLS,
     DONE_MARKER,
@@ -127,6 +129,21 @@ def test_kip_tahmini(kind: str, title: str, expected: str) -> None:
 def test_panel_kipi_tahmini(kind: str, title: str, step: str | None, expected: str) -> None:
     """Faz 97: Yönetim Chrome'da Claude'un yapabileceği panel işi; karar/parola/giriş gerektiren iş panel değildir."""
     assert guess_mode(kind, title, user_step=step) == expected
+
+
+@pytest.mark.parametrize(("title", "step"), [
+    # 2026-12-17 ilk sonuçlar: push kullanıcıda, Coolify yalnız "yapma" diye geçiyor
+    ("Push sonrası Postiz'in kendiliğinden canlıya çıktığını kontrol et",
+     "postiz-app'teki son değişiklikleri GitHub'a gönder (push); bu sefer Coolify'da elle yeniden dağıtma yapma."),
+    # ödeme ayarının değeri kullanıcının bilgisidir
+    ("Mobil backend deploy öncesi Coolify ortam değişkeni kontrolü",
+     "Coolify'da web ve mobil API uygulamalarındaki KUVEYTTURK_API_URL değişkenini boşalt ya da canlı sanal pos"
+     " adresiyle değiştir."),
+])
+def test_panel_degil_kullanici_adimi(title: str, step: str) -> None:
+    """Faz 97 ilk sonuçları: push ya da ödeme değeri gerektiren kullanıcı adımı panel işi sayılmaz."""
+    assert not panel_hint(title, step)
+    assert guess_mode("kontrol", title, user_step=step) != "panel"
 
 
 def test_panel_isi_claude_yapar(svc: Services, tmp_path: Path) -> None:
@@ -245,6 +262,25 @@ def test_canli_kontrol_istemi_ve_arac_profili(svc: Services, setup: tuple[int, P
     svc.claude_fix.run_job(run["id"])
     assert svc.claude_fix.runner.calls[0]["profile"] == "check"
     assert svc.claude_fix.runner.calls[0]["auto"] is True  # takvim: temiz oturum, auto kip, kendiliğinden kapanır
+
+
+def test_tasarim_kontrolunde_sinirli_tiklama() -> None:
+    """Sınırlı tıklama yalnız `-tasarim-kontrolu` kimlikli canlı kontrolde; diğer maddelerin yasağı değişmez."""
+    def item(ext_id: str, mode: str = "kontrol") -> dict[str, Any]:
+        return {"ext_id": ext_id, "title": "Başlık", "kind": "kontrol", "mode": mode, "due": "2026-12-23"}
+
+    ban = "Sayfadaki hiçbir düğmeye tıklama"
+    plain = build_calendar_prompt("Örnek", [item("2026-12-23-canli")])
+    assert ban in plain and "TASARIM KONTROLÜ" not in plain
+    # Kimlik tutsa da kod işi tasarım kontrolü sayılmaz.
+    assert "TASARIM KONTROLÜ" not in build_calendar_prompt("Örnek", [item("2026-12-23-tasarim-kontrolu", "kod")])
+
+    mixed = build_calendar_prompt("Örnek", [item("2026-12-23-canli"), item("2026-12-23-tasarim-kontrolu")])
+    assert ban in mixed and "diğer maddelerde tıklama yine yasak" in mixed
+    assert mixed.count("NASIL: CANLI KONTROL + TASARIM KONTROLÜ") == 1
+    never = mixed.split("ASLA basma:")[1].split(".")[0]
+    assert all(w in never for w in ("Gönder", "Öde", "Satın Al", "Sil", "Kaydol", "Giriş", "WhatsApp", "dosya yükleme"))
+    assert "Forma bilgi yazma" in mixed and "bakılamadı" in mixed
 
 
 def test_arac_profilleri() -> None:

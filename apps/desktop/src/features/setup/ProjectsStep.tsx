@@ -1,20 +1,43 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-/** Kurulum > Projeler: klasör seç → incele → ekle → hemen analiz. Sunucu gerekmez; klasöre yazılmaz. */
+/** Kurulum > Projeler: iki eşit yol — yalnız site adresi ya da bu bilgisayardaki klasör (seç → incele → ekle). İkisinde de
+ * ilk tarama kuyruğa girer. Klasöre yazılmaz; sunucuya bağlıyken yalnız adresle eklenir (yönetici). */
 import { FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useSetupAddProject, useSetupInspectFolder, useSetupPickFolder } from "@/api/hooks";
-import type { SetupAddResult, SetupFolderInfo, SetupStatus } from "@/api/types";
+import type { SetupFolderInfo, SetupStatus } from "@/api/types";
 import { Badge, Button, ErrorNote, Field, Input, type Tone } from "@/components/ui";
+import { useCan } from "@/features/auth/context";
 import { tr } from "@/i18n/tr";
 import { tarihSaat } from "@/lib/format";
+import { type AddedProject, AddressForm } from "./AddressForm";
 
 const s = tr.setup.projects;
 
 const ANALYSIS_TONE: Record<string, Tone> = { done: "ok", running: "info", not_crawled: "warn", failed: "bad", no_domain: "neutral" };
 
+/** Ekleme sonucu: ne oldu, ne kadar beklenir, eksik varsa nereden tamamlanır. */
+function Added({ result }: { result: AddedProject }) {
+  const failed = !!result.crawl_error;
+  return (
+    <div role="status" className="space-y-1 rounded-lg border border-line bg-ok-soft p-3 text-sm">
+      <p className="font-medium text-ok">{s.added(result.name)}</p>
+      <p className={failed ? "text-warn" : undefined}>{result.crawl_started ? s.crawlStarted : failed ? s.crawlFailedToStart : s.crawlNotStarted}</p>
+      {result.crawl_error && <p className="text-muted">{s.crawlReason(result.crawl_error)}</p>}
+      {result.crawl_started && <p className="text-muted">{s.crawlWait}</p>}
+      {result.notes_tr.map((n) => <p key={n} className="text-muted">{n}</p>)}
+      {!result.crawl_started && (
+        <Link className="inline-block text-accent underline" to={`/projeler/${result.project_id}?sekme=${failed ? "pages" : "settings"}`}>
+          {failed ? s.startCrawl : s.fixDomain}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function ProjectsStep({ status }: { status: SetupStatus | undefined }) {
+  const can = useCan();
   const pick = useSetupPickFolder();
   const inspect = useSetupInspectFolder();
   const add = useSetupAddProject();
@@ -22,7 +45,7 @@ export function ProjectsStep({ status }: { status: SetupStatus | undefined }) {
   const [name, setName] = useState("");
   const [domain, setDomain] = useState("");
   const [manual, setManual] = useState("");
-  const [result, setResult] = useState<SetupAddResult | null>(null);
+  const [result, setResult] = useState<AddedProject | null>(null);
   const projects = status?.projects ?? [];
   const nameOf = (id: number | null) => projects.find((p) => p.id === id)?.name ?? "";
 
@@ -50,23 +73,39 @@ export function ProjectsStep({ status }: { status: SetupStatus | undefined }) {
     <>
       <p className="text-sm">{s.intro}</p>
       {status && !status.desktop ? (
-        <p className="text-sm text-muted">{s.serverHint}</p>
+        <div className="space-y-3">
+          <p className="text-sm text-muted">{s.serverHint}</p>
+          {can.admin && (
+            <section className="max-w-xl rounded-lg border border-line p-4">
+              <AddressForm projects={projects} onAdded={setResult} />
+            </section>
+          )}
+        </div>
       ) : (
         <div className="space-y-3">
           {!info && (
-            <div className="space-y-3">
-              <Button variant="primary" icon={<FolderOpen className="size-4" />} busy={busy} onClick={() => void onPick().catch(() => undefined)}>
-                {pick.isPending ? s.picking : s.pick}
-              </Button>
-              <div className="grid items-end gap-2 md:grid-cols-[1fr_auto]">
-                <Field label={s.pickManual}>
-                  <Input className="font-mono text-xs" placeholder={s.pathPlaceholder} value={manual} onChange={(e) => setManual(e.target.value)} />
-                </Field>
-                <Button disabled={manual.trim().length < 3} busy={inspect.isPending} onClick={() => void load(manual.trim()).catch(() => undefined)}>
-                  {s.inspect}
+            <div className="grid gap-3 md:grid-cols-2">
+              <section className="space-y-3 rounded-lg border border-line p-4" aria-labelledby="proje-adres">
+                <h3 id="proje-adres" className="text-sm font-semibold">{s.address.title}</h3>
+                <p className="text-sm text-muted">{s.address.why}</p>
+                <AddressForm projects={projects} onAdded={setResult} />
+              </section>
+              <section className="space-y-3 rounded-lg border border-line p-4" aria-labelledby="proje-klasor">
+                <h3 id="proje-klasor" className="text-sm font-semibold">{s.folderTitle}</h3>
+                <p className="text-sm text-muted">{s.folderWhy}</p>
+                <Button variant="primary" icon={<FolderOpen className="size-4" />} busy={busy} onClick={() => void onPick().catch(() => undefined)}>
+                  {pick.isPending ? s.picking : s.pick}
                 </Button>
-              </div>
-              {inspect.isPending && <p className="text-sm text-muted">{s.inspecting}</p>}
+                <div className="grid items-end gap-2 md:grid-cols-[1fr_auto]">
+                  <Field label={s.pickManual}>
+                    <Input className="font-mono text-xs" placeholder={s.pathPlaceholder} value={manual} onChange={(e) => setManual(e.target.value)} />
+                  </Field>
+                  <Button disabled={manual.trim().length < 3} busy={inspect.isPending} onClick={() => void load(manual.trim()).catch(() => undefined)}>
+                    {s.inspect}
+                  </Button>
+                </div>
+                {inspect.isPending && <p className="text-sm text-muted">{s.inspecting}</p>}
+              </section>
             </div>
           )}
           {info && (
@@ -102,15 +141,9 @@ export function ProjectsStep({ status }: { status: SetupStatus | undefined }) {
             </div>
           )}
           <ErrorNote error={pick.error ?? inspect.error ?? add.error} />
-          {result && (
-            <div className="space-y-1 rounded-lg border border-line bg-ok-soft p-3 text-sm">
-              <p className="font-medium text-ok">{s.added(result.name)}</p>
-              <p>{result.crawl_started ? s.crawlStarted : s.crawlNotStarted}</p>
-              {result.notes_tr.map((n) => <p key={n} className="text-muted">{n}</p>)}
-            </div>
-          )}
         </div>
       )}
+      {result && <Added result={result} />}
       <div>
         <h3 className="mb-2 text-sm font-semibold">{s.listTitle}</h3>
         {projects.length === 0 ? (
@@ -131,6 +164,9 @@ export function ProjectsStep({ status }: { status: SetupStatus | undefined }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={ANALYSIS_TONE[p.analysis] ?? "neutral"}>{s.analysis[p.analysis]}</Badge>
+                  {p.analysis === "no_domain" && can.admin && (
+                    <Link className="text-xs text-accent underline" to={`/projeler/${p.id}?sekme=settings`}>{s.fixDomain}</Link>
+                  )}
                   <Link className="text-xs text-accent underline" to={`/projeler/${p.id}`}>{s.openProject}</Link>
                   {p.analysis === "done" && <Link className="text-xs text-accent underline" to="/bulgular">{s.openFindings}</Link>}
                 </div>

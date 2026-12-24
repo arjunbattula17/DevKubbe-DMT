@@ -113,3 +113,7 @@ export function searchMatch(p: BlogPost, q: string): boolean {
   if (!s) return true;
   return p.title.toLocaleLowerCase("tr").includes(s) || p.slug.includes(s);
 }
+
+/** Yazıların nerede tutulduğu bilinmiyor: klasör yok ve kaynak elle seçilmemiş. "Veritabanında" hükmü verilmez. */
+export const sourceUnknown = (src: { adapter: string; mode: string; repo_path: string | null }): boolean =>
+  src.adapter === "crawl_only" && src.mode !== "manual" && !src.repo_path;

@@ -93,6 +93,20 @@ describe("olay → sorgu tazeleme", () => {
     expect(keys()).toEqual(expect.arrayContaining(['["crawl"]', '["images"]', '["overview"]', '["blog"]', '["indexing","sitemaps"]', '["setup"]']));
   });
 
+  it("proje, kural, strateji olayı ve tarama işinin başlaması kurulum durumunu yeniler", () => {
+    for (const type of ["project.created", "strategy.updated", "rules.updated"]) {
+      const { handle, keys } = setup();
+      handle(ev(type));
+      expect(keys(), type).toContain('["setup"]');
+    }
+    const { handle, keys } = setup();
+    handle(ev("job.updated", { id: 7, kind: "crawl.project", status: "running" }));
+    expect(keys()).toContain('["setup"]');
+    const other = setup();
+    other.handle(ev("job.updated", { id: 8, kind: "images.fetch", status: "running" }));
+    expect(other.keys()).not.toContain('["setup"]');
+  });
+
   it("yedek doğrulanınca yedek listesi ve sağlık kontrolü yenilenir", () => {
     const { handle, keys } = setup();
     handle(ev("backup.verified", { id: 3, status: "ok" }));

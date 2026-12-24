@@ -73,7 +73,7 @@ export function HudFlow({ label, nodes, links, title, on }: { label: string; nod
 }
 
 export type MeterTone = "cyan" | "teal" | "amber" | "red" | "magenta" | "dim";
-export interface MeterPart { key: string; label: string; value: number; tone: MeterTone }
+export interface MeterPart { key: string; label: string; /** null: ölçülmedi, "—" yazılır. */ value: number | null; tone: MeterTone }
 
 /** Dağılım ölçeği: parçalar gerçek sayılarla orantılı, girişte soldan dolar; toplam 0 ise boş ve sakin (uydurma yok).
  * Lejant parçaları `onPick` verilirse süzgeç düğmesidir. */
@@ -82,13 +82,14 @@ export function HudMeter({ label, parts, onPick, active, legend = true }: {
   /** false: lejant çizilmez (aynı sayılar sayfada zaten kartlarda yazıyorsa); çubuğun erişilebilir adı yine tam. */
   legend?: boolean;
 }) {
-  const total = parts.reduce((a, p) => a + p.value, 0);
+  const total = parts.reduce((a, p) => a + (p.value ?? 0), 0);
+  const yaz = (p: MeterPart) => (p.value === null ? tr.common.dash : sayi(p.value));
   return (
     <div className="hud-meter" data-empty={total === 0}>
       <span className="hud-queue-label">{label}</span>
-      <div className="hud-meter-bar" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${sayi(p.value)}`).join(", ")}`}>
-        {total > 0 && parts.filter((p) => p.value > 0).map((p, i) => (
-          <i key={p.key} data-tone={p.tone} style={{ flexGrow: p.value, animationDelay: `${(i * 0.08).toFixed(2)}s` }} />
+      <div className="hud-meter-bar" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${yaz(p)}`).join(", ")}`}>
+        {total > 0 && parts.filter((p) => (p.value ?? 0) > 0).map((p, i) => (
+          <i key={p.key} data-tone={p.tone} style={{ flexGrow: p.value ?? 0, animationDelay: `${(i * 0.08).toFixed(2)}s` }} />
         ))}
       </div>
       {legend && <ul className="hud-meter-legend">
@@ -96,10 +97,10 @@ export function HudMeter({ label, parts, onPick, active, legend = true }: {
           <li key={p.key} data-tone={p.tone}>
             {onPick ? (
               <button type="button" aria-pressed={active === p.key} onClick={() => onPick(p.key)}>
-                <i aria-hidden />{p.label}<b className="hud-mono">{sayi(p.value)}</b>
+                <i aria-hidden />{p.label}<b className="hud-mono">{yaz(p)}</b>
               </button>
             ) : (
-              <span><i aria-hidden />{p.label}<b className="hud-mono">{sayi(p.value)}</b></span>
+              <span><i aria-hidden />{p.label}<b className="hud-mono">{yaz(p)}</b></span>
             )}
           </li>
         ))}

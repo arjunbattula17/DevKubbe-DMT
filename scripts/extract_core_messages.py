@@ -66,7 +66,9 @@ class _Collector(ast.NodeVisitor):
 
     def visit_Assign(self, node: ast.Assign) -> None:
         names = [t.id for t in node.targets if isinstance(t, ast.Name)]
-        if any("PROMPT" in n.upper() or n.upper().strip("_") == "SYSTEM" for n in names):
+        # İstemler ve model çıktısı kalıpları (ör. Whisper'ın uydurma cümleleri) kullanıcı metni değildir.
+        skip = ("PROMPT", "HALLUCINATION")
+        if any(any(k in n.upper() for k in skip) or n.upper().strip("_") == "SYSTEM" for n in names):
             self._skip_tree(node)
             return
         self.generic_visit(node)

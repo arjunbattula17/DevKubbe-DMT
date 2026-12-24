@@ -788,7 +788,7 @@ class TsArray(Adapter):
 # --- crawl_only: kaynak veritabanında ---------------------------------------------------------------------------
 class CrawlOnly(Adapter):
     name = "crawl_only"
-    label_tr = "Yalnız canlı site (yazılar sitenin veritabanında)"
+    label_tr = "Yalnız canlı site (taslaklar görünmez)"
     can_publish = False
 
 

@@ -11,5 +11,6 @@ import { g5 } from "./en/g5";
 import { g6 } from "./en/g6";
 import { g7 } from "./en/g7";
 import { g8 } from "./en/g8";
+import { g9 } from "./en/g9";
 
-export const en: Messages = { ...g1, ...g2, ...g3, ...g4, ...g5, ...g6, ...g7, ...g8 };
+export const en: Messages = { ...g1, ...g2, ...g3, ...g4, ...g5, ...g6, ...g7, ...g8, ...g9 };

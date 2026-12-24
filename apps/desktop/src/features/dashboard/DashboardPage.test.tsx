@@ -88,10 +88,12 @@ describe("Komuta Merkezi", () => {
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText(tr.hud.levels.warn)).toBeTruthy();
     expect(screen.getByText(tr.hud.healthUnmeasured(1))).toBeTruthy();
-    // Tarama ölçülmediyse yayındaki sayfa "—" (sıfır değil).
-    const telemetry = screen.getByRole("region", { name: tr.hud.ops.title });
-    const pagesRow = within(telemetry).getByText(tr.hud.rows.pages).closest("li") as HTMLElement;
-    expect(within(pagesRow).getByText(tr.common.dash)).toBeTruthy();
+    // Tarama ölçülmediyse projenin sayfa sayısı "—" (sıfır değil).
+    expect(within(link).getAllByText(tr.common.dash).length).toBeGreaterThan(0);
+    // Sol "canlı operasyon" ve alt "yapılacaklar + olaylar" panelleri kaldırıldı (2026-12-17); yalnız çekirdek sağlığı kalır.
+    expect(screen.queryByRole("region", { name: tr.hud.ops.title })).toBeNull();
+    expect(screen.queryByRole("region", { name: tr.hud.dock.bottomLabel })).toBeNull();
+    expect(screen.getByRole("region", { name: tr.hud.health })).toBeTruthy();
     // Erişilebilirlik ölçülmediyse site rozeti yeşil değil "ölçülmedi".
     const pill = await screen.findByText(tr.hud.ops.pillSitesNone);
     expect(pill.closest("a")?.hasAttribute("data-tone")).toBe(false);
@@ -99,42 +101,6 @@ describe("Komuta Merkezi", () => {
     expect(screen.queryByRole("button", { name: tr.hud.zoomIn })).toBeNull();
     expect(screen.queryByText(tr.hud.pause)).toBeNull();
     expect(screen.queryByText(tr.hud.dragHint)).toBeNull();
-  });
-
-  it("tüm durumlar gelince yeşil 'bekleyen iş yok'; gsc-panel kaynağı yoksa eski kopya uyarısı çıkmaz", async () => {
-    mockApi({
-      "/api/projects": [PROJECT],
-      "/api/dashboard/overview": OVERVIEW,
-      "/api/jobs/counts": {},
-      "/api/alerts": [],
-      "/api/health": HEALTH_OK,
-      // Yedek listesi okunamasa da (sunucuda düzenleyiciye 403) yeşil durum engellenmez.
-      "/api/legacy/gsc": { source_path: "C:/yok/gsc.db", source_exists: false, latest: null, snapshot_count: 0, history_rows: 0 },
-    });
-    renderPage();
-    expect(await screen.findByText(tr.dashboard.todoEmpty)).toBeTruthy();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
-    expect(screen.queryByText(tr.dashboard.todo.noLegacy)).toBeNull();
-    expect(screen.queryByText(tr.dashboard.todoUnknown)).toBeNull();
-  });
-
-  it("durumlardan biri okunamazsa yeşil durum yerine 'okunamadı'; gsc-panel varsa kopya uyarısı çıkar", async () => {
-    mockApi({
-      "/api/projects": [PROJECT],
-      "/api/dashboard/overview": OVERVIEW,
-      "/api/jobs/counts": {},
-      "/api/alerts": [],
-      // /api/health ve /api/notifications yok: 404 → hata.
-      "/api/legacy/gsc": { source_path: "C:/gsc.db", source_exists: true, latest: null, snapshot_count: 0, history_rows: 0 },
-    });
-    renderPage();
-    expect(await screen.findByText(tr.dashboard.todo.noLegacy)).toBeTruthy();
-    expect(await screen.findByText(tr.dashboard.todoUnknown)).toBeTruthy();
-    expect(screen.queryByText(tr.dashboard.todoEmpty)).toBeNull();
-    expect(await screen.findByText(tr.hud.eventsFailed)).toBeTruthy();
-    expect(screen.queryByText(tr.hud.eventsEmpty)).toBeNull();
   });
 
   it("proje listesi okunamazsa proje ağı sonsuza dek 'yükleniyor' demez", async () => {
@@ -159,7 +125,7 @@ describe("Komuta Merkezi", () => {
     expect(calls.filter((u) => u.includes("/api/gsc/panel")).length).toBe(1);
   });
 
-  it("canlı operasyon: site, Coolify, deploy ve commitler gerçek veriden", async () => {
+  it("üst bant canlı operasyon rozetleri: site ve Coolify gerçek veriden", async () => {
     mockApi({
       "/api/projects": [PROJECT],
       "/api/uptime": {
@@ -186,10 +152,8 @@ describe("Komuta Merkezi", () => {
     renderPage();
     const sites = await screen.findByText(tr.hud.ops.pillSites(1, 2));
     expect(sites.closest("a")?.getAttribute("data-tone")).toBe("bad");
-    expect(await screen.findByText(tr.hud.ops.sitesDown("Kapalı Site"))).toBeTruthy();
     const coolify = await screen.findByText(tr.hud.ops.pillCoolify(0, 1));
     expect(coolify.closest("a")?.getAttribute("data-tone")).toBe("bad");
-    expect(await screen.findByText("Umre sayfası düzeltildi")).toBeTruthy();
   });
 });
 
@@ -203,15 +167,15 @@ describe("panel aç/kapat ve boyut", () => {
       "/api/health": HEALTH_OK,
     });
     renderPage();
-    expect(await screen.findByText(tr.dashboard.todoEmpty)).toBeTruthy();
-    const label = tr.hud.dock.bottomLabel;
+    expect(await screen.findByText(tr.hud.levels.ok)).toBeTruthy();
+    const label = tr.hud.health;
     act(() => screen.getByRole("button", { name: tr.hud.dock.collapse(label) }).click());
-    expect(screen.queryByText(tr.dashboard.todoEmpty)).toBeNull();
-    expect(JSON.parse(window.localStorage.getItem("pcc.anasayfa.paneller") ?? "{}").bottom.open).toBe(false);
+    expect(screen.queryByText(tr.hud.levels.ok)).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem("pcc.anasayfa.paneller2") ?? "{}").right.open).toBe(false);
     act(() => screen.getByRole("button", { name: tr.hud.dock.expand(label) }).click());
-    expect(screen.getByText(tr.dashboard.todoEmpty)).toBeTruthy();
-    // Açık her panelin klavyeyle kullanılabilen boyutlandırma tutamağı var.
-    expect(screen.getAllByRole("separator")).toHaveLength(3);
+    expect(screen.getByText(tr.hud.levels.ok)).toBeTruthy();
+    // Tek panel kaldı; klavyeyle kullanılabilen boyutlandırma tutamağı var.
+    expect(screen.getAllByRole("separator")).toHaveLength(1);
   });
 });
 

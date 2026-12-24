@@ -14,6 +14,8 @@ import {
 import type { ReadinessCounts, TrafficEngine } from "@/api/types";
 import { HudBackdrop } from "@/components/HudBackdrop";
 import { Segmented } from "@/components/ui";
+import { PageHelp } from "@/features/onboarding/PageHelp";
+import { HOME_VIEW_GUIDES } from "@/features/onboarding/requirements";
 import { tr } from "@/i18n/tr";
 import { cn } from "@/lib/cn";
 import { countryCodeTr } from "@/lib/countries";
@@ -160,6 +162,7 @@ export function MapView({ view, onViewChange }: { view: HomeView; onViewChange: 
           <span>{tr.hud.brand}</span>
           <em>{h.title}</em>
         </div>
+        <PageHelp guide={HOME_VIEW_GUIDES[projectView ? "projeler" : "harita"]} />
         <div className="hud-status">
           <span className="hud-pill hud-mono">{h.sub(list.length)}</span>
           <Segmented size="sm" label={h.engine} value={engine} onChange={setEngine} options={{

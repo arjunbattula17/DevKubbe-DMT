@@ -18,7 +18,7 @@ import { IndexTab } from "./IndexTab";
 import { ListSkeleton, StatSkeleton } from "./parts";
 import { RequestsTab } from "./RequestsTab";
 import { SitemapsTab } from "./SitemapsTab";
-import { INDEXING_TABS as TABS, type IndexingTab as Tab, resolveIndexingTab } from "./tabs";
+import { INDEXING_TABS as TABS, type IndexingTab as Tab, resolveIndexingTab, sitemapsRead } from "./tabs";
 import "./indexing-hud.css";
 
 const t = tr.indexing;
@@ -70,8 +70,10 @@ function Body() {
   const problems = connectionProblems(st);
   const waiting = (batches.data ?? []).filter((b) => b.status === "pending_approval" && (!projectId || b.project_id === projectId)).length;
   const smRows = (sitemaps.data?.projects ?? []).filter((x) => !projectId || x.project_id === projectId);
-  const urgent = smRows.reduce((n, x) => n + x.actions.critical + x.actions.high, 0);
-  const critical = smRows.some((x) => x.actions.critical > 0);
+  // Site haritası hiç okunmamış projede "acil iş" ölçülmüş bir sorun değildir: sayılmaz, hiç ölçüm yoksa "—" yazılır.
+  const measured = smRows.filter(sitemapsRead);
+  const urgent = measured.reduce((n, x) => n + x.actions.critical + x.actions.high, 0);
+  const critical = measured.some((x) => x.actions.critical > 0);
 
   return (
     <Page width="wide" className="idx-page">
@@ -91,7 +93,7 @@ function Body() {
       {st && batches.data && sitemaps.data && (
         <HudMeter label={tr.hud.signals.indexingLabel} parts={[
           { key: "waiting", label: tr.hud.signals.indexingParts.waiting, value: waiting, tone: "amber" },
-          { key: "urgent", label: tr.hud.signals.indexingParts.urgent, value: urgent, tone: critical ? "red" : "amber" },
+          { key: "urgent", label: tr.hud.signals.indexingParts.urgent, value: measured.length > 0 || smRows.length === 0 ? urgent : null, tone: critical ? "red" : "amber" },
           { key: "problems", label: tr.hud.signals.indexingParts.problems, value: problems.length, tone: "red" },
         ]} />
       )}

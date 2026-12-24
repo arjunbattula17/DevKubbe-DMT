@@ -1,27 +1,31 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-import { Bell, ChevronDown, CircleDot, Command, FolderKanban, LogOut, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Server, Sparkles, UserRound, WifiOff } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, ChevronDown, CircleDot, Command, Eye, EyeOff, FolderKanban, LayoutGrid, LogOut, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Server, SlidersHorizontal, Sparkles, UserRound, WifiOff } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useCore } from "@/api/core";
-import { actions, useAction, useCalendarSummary, useCoolifyOverview, useNotifications, useProjects } from "@/api/hooks";
+import { actions, useAction, useCalendarSummary, useCoolifyOverview, useLocalRepoNav, useNotifications, useProjects } from "@/api/hooks";
 import { isTauri } from "@/bridge/shell";
 import { canonicalHref, findEntry, pageCatalog, projectIdOf } from "@/features/command/catalog";
 import { useAppNotificationSound } from "@/features/apps/useAppNotificationSound";
 import { homeViewFrom } from "@/features/dashboard/map/ViewSwitch";
 import { hostOf, useLogout } from "@/features/auth/AuthGate";
 import { useAuth } from "@/features/auth/context";
+import { useScopeKey } from "@/features/auth/scope";
 import { SiteSubNav } from "@/features/gsc/SiteNav";
 import { useInboxRinger } from "@/features/inbox/useInboxRinger";
 import { useNotificationSounds } from "@/features/system/useNotificationSounds";
 import { UpdateToasts } from "@/features/system/updates";
-import { problemCount } from "@/features/localrepo/release";
+import { PageGate } from "@/features/onboarding/PageGate";
+import { useSetupPending } from "@/features/onboarding/useFirstSteps";
+import { problemCount, pushWaiting } from "@/features/localrepo/release";
 import { useReviewQueueCount } from "@/features/queue/api";
 import { tr } from "@/i18n/tr";
 import { cn } from "@/lib/cn";
 import { pageOpenActive, useMotion, usePageOpen } from "@/lib/motion";
-import { MAX_PINS, recordVisit, setNarrow, setPinned, setWorkspaceScope, useWorkspaceValue } from "@/lib/workspace";
+import { MAX_PINS, recordVisit, setMenuLayout, setNarrow, setPinned, setWorkspaceScope, useWorkspaceValue } from "@/lib/workspace";
 import { activeSubValue, NAV, type NavItem, navGroupOf, navItemActive, navVisible, readCollapsedGroups, saveCollapsedGroups, subSearch } from "@/nav";
+import { arrangeNav, canHide, withHidden, withMove } from "@/navLayout";
 import { openCommandCenter } from "@/lib/commandBus";
 import { useGlobalShortcuts } from "@/lib/shortcuts";
 import { CommandCenter, CommandTrigger } from "./CommandCenter";
@@ -38,6 +42,19 @@ function ReleaseNavBadge() {
   return (
     <span title={tr.release.navProblems(n)} className="rounded-full bg-bad px-1.5 text-micro font-semibold leading-4 text-bad-ink">
       {n}
+    </span>
+  );
+}
+
+/** Yayın Merkezi menüsünde commit/push bekleyen proje sayısı: kehribar, yanıp sönen rozet (gözden kaçmasın).
+ * Ölçülemediyse (çekirdek/ajan yanıt vermedi) hiç gösterilmez; "bekleyen yok" sayılmaz. */
+function PushNavBadge() {
+  const w = pushWaiting(useLocalRepoNav().data);
+  if (!w.projects) return null;
+  return (
+    <span title={tr.release.navPush(w.projects, w.commits, w.dirty)} className="hud-nav-push">
+      <ArrowUp aria-hidden className="size-3" />
+      {w.projects}
     </span>
   );
 }
@@ -69,7 +86,12 @@ function QueueNavBadge() {
 
 /** Menü öğesinin sayı rozeti. Grup kapalıyken grup başlığında gösterilir; uyarı kapalı grupta kaybolmaz. */
 function NavBadge({ path }: { path: string }) {
-  if (path === "/yayin") return <ReleaseNavBadge />;
+  if (path === "/yayin") return (
+    <>
+      <PushNavBadge />
+      <ReleaseNavBadge />
+    </>
+  );
   if (path === "/takvim") return <CalendarNavBadge />;
   if (path === "/kontrol-kuyrugu") return <QueueNavBadge />;
   return null;
@@ -108,7 +130,11 @@ export function Sidebar() {
   const auth = useAuth();
   const visible = (scope?: NavItem["scope"]) => navVisible(scope, auth);
   const { pathname } = useLocation();
-  const activeGroup = navGroupOf(pathname);
+  // Kişinin düzeni: gizlenen sayfalar en alttaki "Tüm sayfalar"da. Kayıt yoksa menü NAV ile aynıdır.
+  const layout = useWorkspaceValue("menu");
+  const nav = arrangeNav(NAV, layout, (i) => visible(i.scope));
+  const hiddenActive = nav.hidden.some((i) => navItemActive(i, pathname));
+  const activeGroup = hiddenActive ? undefined : navGroupOf(pathname);
   const [collapsed, setCollapsed] = useState(() => {
     const keys = readCollapsedGroups();
     if (activeGroup) keys.delete(activeGroup);
@@ -125,6 +151,18 @@ export function Sidebar() {
     });
   }, [pathname, activeGroup]);
   useEffect(() => saveCollapsedGroups(collapsed), [collapsed]);
+  // "Tüm sayfalar" açılışta kapalıdır; adresle ya da aramayla açılan gizli sayfa orada seçili görünsün diye açılır.
+  const [allOpen, setAllOpen] = useState(hiddenActive);
+  useEffect(() => {
+    if (hiddenActive) setAllOpen(true);
+  }, [pathname, hiddenActive]);
+  const aside = useRef<HTMLElement>(null);
+  const refocus = useRef<string | null>(null);
+  // Gizlenen / geri alınan öğe başka listeye geçer: klavye odağı onunla gider.
+  useEffect(() => {
+    if (refocus.current) aside.current?.querySelector<HTMLElement>(`[data-nav="${refocus.current}"]`)?.focus({ preventScroll: true });
+    refocus.current = null;
+  }, [layout]);
   const toggle = (key: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -137,10 +175,12 @@ export function Sidebar() {
   const narrow = useWorkspaceValue("narrow");
   const { search } = useLocation();
   const projects = useProjects();
+  const setupPending = useSetupPending();
   const ctx = useContextMenu();
   const catalog = useMemo(() => pageCatalog(auth), [auth]);
-  const groupCount = NAV.filter((g) => g.items.some((i) => visible(i.scope))).length;
-  const pageCount = NAV.reduce((sum, g) => sum + g.items.filter((i) => visible(i.scope)).length, 0);
+  const navigate = useNavigate();
+  const groupCount = nav.groups.length;
+  const pageCount = nav.groups.reduce((sum, g) => sum + g.items.length, 0);
   const qualityLabel = tr.hud.quality[motion.quality] ?? motion.quality;
 
   // Sabitlenen yollar: menü/ayar sayfası ya da proje sayfası; çözülemeyen (silinmiş proje, kalkmış sayfa) gösterilmez.
@@ -153,6 +193,10 @@ export function Sidebar() {
     const entry = findEntry(catalog, href);
     return entry ? [{ href, label: entry.label, icon: entry.icon, hint: entry.hint }] : [];
   });
+  // Kurulumun temel adımları eksikken Kurulum, kapalı gelen Sistem grubunda kaybolmaz: menünün başında da durur.
+  const setup = setupPending && !pins.includes("/kurulum") ? findEntry(catalog, "/kurulum") : undefined;
+  // Üstte görünürken grubunda (ve "Tüm sayfalar"da) ikinci kez çizilmez; adres ve komut merkezi değişmez.
+  const notOnTop = (item: NavItem) => !setup || item.path !== "/kurulum";
   // Sağ tık: sabitle / sabitlemeyi kaldır, komut merkezi. Sınır doluysa neden sabitlenemediği yazılır.
   const menuFor = (href: string): MenuAction[] => [
     pins.includes(href)
@@ -162,14 +206,66 @@ export function Sidebar() {
         : { id: "pin", label: tr.command.menu.pin, icon: Pin, run: () => setPinned(href, true) },
     { id: "cmd", label: tr.command.menu.command, icon: Command, meta: tr.shortcuts.combo.command, run: openCommandCenter },
   ];
+  // Menü öğesinde ek olarak: taşı, gizle / geri al, düzenle. `siblings`: gruptaki görünen sayfalar; boşsa öğe "Tüm
+  // sayfalar"dadır. Klavyede Shift+F10 / menü tuşu aynı menüyü açar.
+  const editFor = (path: string, siblings: string[]): MenuAction[] => {
+    const m = tr.command.menu;
+    const move = (id: string, label: string, icon: typeof ArrowUp, dir: 1 | -1): MenuAction => {
+      const next = withMove(layout, path, dir, siblings);
+      return { id, label, icon, disabled: !next, run: () => next && setMenuLayout(next) };
+    };
+    const hide = () => {
+      setAllOpen(true);
+      refocus.current = path;
+      setMenuLayout(withHidden(layout, path, true));
+    };
+    const show = () => {
+      const group = navGroupOf(path);
+      setCollapsed((prev) => new Set([...prev].filter((k) => k !== group)));
+      refocus.current = path;
+      setMenuLayout(withHidden(layout, path, false));
+    };
+    return [
+      ...(siblings.length ? [move("up", m.up, ArrowUp, -1), move("down", m.down, ArrowDown, 1)] : []),
+      !siblings.length
+        ? { id: "show", label: m.show, icon: Eye, run: show }
+        : canHide(path)
+          ? { id: "hide", label: m.hide, icon: EyeOff, run: hide }
+          : { id: "hide", label: m.fixed, icon: EyeOff, disabled: true, run: () => undefined },
+      { id: "edit", label: m.edit, icon: SlidersHorizontal, run: () => navigate("/ayarlar/menu") },
+    ];
+  };
   // Dar menüde ad görünmez: üzerine gelince ad + açıklama çıkar.
   const tip = (label: string, hint?: string) => (narrow ? (hint ? `${label} — ${hint}` : label) : hint);
+
+  const navItem = (item: NavItem, siblings: string[]) => (
+    <li key={item.path}>
+      <NavLink
+        to={item.path}
+        end={item.path === "/"}
+        data-nav={item.path}
+        title={tip(item.label, tr.hud.navHints[item.path])}
+        onContextMenu={(e) => ctx.openAt(e, item.label, [...menuFor(item.path), ...editFor(item.path, siblings)])}
+        className={({ isActive }) =>
+          // `also` adresleri (ör. Ayarlar içinde açılan /projeler) de öğeyi seçili gösterir.
+          cn("hud-side-item", (isActive || navItemActive(item, pathname)) && "hud-side-item-active text-white")
+        }
+      >
+        <span aria-hidden className="hud-side-icon">
+          <item.icon className="size-3.5" />
+        </span>
+        <span className="hud-side-text flex-1 truncate">{item.label}</span>
+        <NavBadge path={item.path} />
+      </NavLink>
+      {!narrow && <NavSubList item={item} />}
+    </li>
+  );
 
   // Faz 66 (HUD): menü ekranın içinde çerçeveli bir paneldir (kesik köşe, parantez, "MENÜ" etiketi). Grup numaraları
   // süstür (aria-hidden): erişilebilir ad grup adıyla başlar. Her öğenin üzerine gelince ne işe yaradığı yazar.
   // Faz 85: dar kip (Ctrl+B) yalnız simgeler; gruplar ince çizgiyle ayrılır, hepsi açık; sekme alt listeleri gizli.
   return (
-    <aside className={cn("hud-side", narrow && "hud-side-rail")} aria-label={tr.hud.menuTag}>
+    <aside ref={aside} className={cn("hud-side", narrow && "hud-side-rail")} aria-label={tr.hud.menuTag}>
       <div className="hud-side-brand">
         <img src="/icon.png" alt="" className="hud-side-logo" />
         <div className="hud-side-brandtext min-w-0 leading-tight">
@@ -186,6 +282,25 @@ export function Sidebar() {
         <small>{tr.hud.menuSub(groupCount, pageCount)}</small>
       </h2>
       <nav className="hud-side-nav">
+        {setup && (
+          <div className="hud-side-group hud-side-pins">
+            {!narrow && (
+              <div className="hud-side-head hud-side-head-static">
+                <span className="hud-side-label">{tr.firstSteps.menu}</span>
+                <span aria-hidden className="hud-side-rule" />
+              </div>
+            )}
+            <ul aria-label={tr.firstSteps.menu} className="hud-side-list">
+              <li>
+                <NavLink to="/kurulum" title={tip(setup.label, setup.hint)}
+                  className={({ isActive }) => cn("hud-side-item", isActive && "hud-side-item-active text-white")}>
+                  <span aria-hidden className="hud-side-icon"><setup.icon className="size-3.5" /></span>
+                  <span className="hud-side-text flex-1 truncate">{setup.label}</span>
+                </NavLink>
+              </li>
+            </ul>
+          </div>
+        )}
         {pinned.length > 0 && (
           <div className="hud-side-group hud-side-pins">
             {narrow ? (
@@ -220,8 +335,9 @@ export function Sidebar() {
             </ul>
           </div>
         )}
-        {NAV.map((group, gi) => {
-          const items = group.items.filter((item) => visible(item.scope));
+        {nav.groups.map((group, gi) => {
+          const items = group.items;
+          const siblings = items.map((i) => i.path);
           const open = narrow || !collapsed.has(group.key);
           const listId = `menu-${group.key}`;
           return (
@@ -244,36 +360,42 @@ export function Sidebar() {
                   <span aria-hidden className="hud-side-num">{String(gi + 1).padStart(2, "0")}</span>
                   <span className="hud-side-label">{group.label}</span>
                   <span aria-hidden className="hud-side-rule" />
-                  {!open && items.map((item) => <NavBadge key={item.path} path={item.path} />)}
+                  {!open && items.filter(notOnTop).map((item) => <NavBadge key={item.path} path={item.path} />)}
                   <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", !open && "-rotate-90")} />
                 </button>
               )}
               <ul id={listId} hidden={!open} aria-label={narrow ? group.label : undefined} className="hud-side-list">
-                {items.map((item) => (
-                  <li key={item.path}>
-                    <NavLink
-                      to={item.path}
-                      end={item.path === "/"}
-                      title={tip(item.label, tr.hud.navHints[item.path])}
-                      onContextMenu={(e) => ctx.openAt(e, item.label, menuFor(item.path))}
-                      className={({ isActive }) =>
-                        // `also` adresleri (ör. Ayarlar içinde açılan /projeler) de öğeyi seçili gösterir.
-                        cn("hud-side-item", (isActive || navItemActive(item, pathname)) && "hud-side-item-active text-white")
-                      }
-                    >
-                      <span aria-hidden className="hud-side-icon">
-                        <item.icon className="size-3.5" />
-                      </span>
-                      <span className="hud-side-text flex-1 truncate">{item.label}</span>
-                      <NavBadge path={item.path} />
-                    </NavLink>
-                    {!narrow && <NavSubList item={item} />}
-                  </li>
-                ))}
+                {items.filter(notOnTop).map((item) => navItem(item, siblings))}
               </ul>
             </div>
           );
         })}
+        {nav.hidden.length > 0 && (
+          <div className="hud-side-group">
+            {narrow && <div aria-hidden className="hud-side-railsep" />}
+            {/* Kapalıyken gizli sayfaların rozetleri başlıkta: uyarı kaybolmaz. Dar menüde de açılıp kapanır. */}
+            <button
+              type="button"
+              aria-expanded={allOpen}
+              aria-controls="menu-all"
+              title={narrow ? tr.hud.side.all : tr.hud.side.allHint}
+              onClick={() => setAllOpen(!allOpen)}
+              className={cn(
+                narrow ? "hud-side-item w-full" : "hud-side-head",
+                !allOpen && hiddenActive && (narrow ? "hud-side-item-active text-white" : "hud-side-head-current text-white"),
+              )}
+            >
+              <span aria-hidden className={narrow ? "hud-side-icon" : "hud-side-num"}><LayoutGrid className={narrow ? "size-3.5" : "size-3"} /></span>
+              <span className={narrow ? "hud-side-text" : "hud-side-label"}>{tr.hud.side.all}</span>
+              {!narrow && <span aria-hidden className="hud-side-rule" />}
+              {!allOpen && nav.hidden.map((item) => <NavBadge key={item.path} path={item.path} />)}
+              {!narrow && <ChevronDown aria-hidden className={cn("size-3.5 shrink-0 transition-transform", !allOpen && "-rotate-90")} />}
+            </button>
+            <ul id="menu-all" hidden={!allOpen} aria-label={tr.hud.side.all} className="hud-side-list">
+              {nav.hidden.filter(notOnTop).map((item) => navItem(item, []))}
+            </ul>
+          </div>
+        )}
         {/* Alt kenarda solma: pencere kısaysa menünün aşağıda devam ettiği görünür. */}
         <div aria-hidden className="hud-side-fade" />
       </nav>
@@ -600,8 +722,7 @@ export function Layout() {
   const catalog = useMemo(() => pageCatalog(auth), [auth]);
   // Sabitlenenler ve son kullanılanlar bağlı çekirdeğe ve kullanıcıya göre ayrı (yerelde ek yok). Çizimden önce:
   // menü ilk karede doğru kapsamı göstersin.
-  const endpoint = core.state === "ready" ? core.endpoint : null;
-  const scopeKey = !auth.server || !endpoint ? "" : `${endpoint.kind === "web" ? window.location.host : hostOf(endpoint.baseUrl)}:${auth.me?.id ?? 0}`;
+  const scopeKey = useScopeKey();
   useLayoutEffect(() => setWorkspaceScope(scopeKey), [scopeKey]);
   useEffect(() => {
     const href = `${pathname}${search}`;
@@ -646,7 +767,8 @@ export function Layout() {
           {/* Sayfa açılışı Orbiterm panel açılışıyla aynı "eski TV açılışı"dır; yalnız adres değişince oynar
               (?sekme= değişimi yeniden oynatmaz). Stil: hud.css `.hud-page-crt`. */}
           <PageOpen key={pathname}>
-            <Outlet />
+            {/* Şartı eksik sayfa hiç kurulmaz, yerine tanıtımı çizilir. */}
+            <PageGate><Outlet /></PageGate>
           </PageOpen>
         </main>
       </div>

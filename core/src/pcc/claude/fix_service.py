@@ -348,7 +348,7 @@ class ClaudeFix:
                 started.append(entry)
         started.sort(key=lambda e: e["project_name"])
         skipped.sort(key=lambda e: e["project_name"] or "")
-        what = "\"Senin işin\" takvim maddeleri yeniden denendi" if waiting else "Zamanı gelen tüm takvim görevleri"
+        what = "\"Sizin işiniz\" takvim maddeleri yeniden denendi" if waiting else "Zamanı gelen tüm takvim görevleri"
         self.svc.audit.record("claude.calendar.run_all", f"{what}: {len(started)} proje"
                               f" başlatıldı, {len(skipped)} atlandı", actor_type="user", actor=actor, risk="B",
                               details={"waiting": waiting, "started": [e["project_id"] for e in started],

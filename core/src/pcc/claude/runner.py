@@ -147,8 +147,42 @@ def build_ask_command(claude_exe: str, *, model: str, system_prompt: str) -> lis
             "--system-prompt", system_prompt]
 
 
+def _settings_error(path: Path) -> str | None:
+    """Claude ayar dosyası okunamıyorsa nedeni; dosya yoksa, boşsa ya da geçerliyse None."""
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError):
+        return "dosya okunamadı"
+    if not text.strip():
+        return None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        return f"satır {exc.lineno}, sütun {exc.colno}: geçersiz JSON"
+    except RecursionError:
+        return "geçersiz JSON"
+    return None if isinstance(data, dict) else "geçersiz JSON"
+
+
+def setting_sources(repo_path: Path) -> str | None:
+    """Bozuk ayar dosyasında Claude CLI açılışta "Settings Error" sorusunu sorar ve cevap bekler; takvim oturumu
+    orada asılı kalır, sıradakiler açılmaz (2026-12-22). Yerel dosya (`settings.local.json`) bozuksa
+    dönen `--setting-sources` değeri onu atlar ("Continue without these settings" ile aynı sonuç). Depodaki
+    `settings.json` bozuksa atlanmaz, hata verilir: `project` kaynağı çıkarılırsa projenin CLAUDE.md'si de yüklenmez."""
+    folder = repo_path / ".claude"
+    if error := _settings_error(folder / "settings.json"):
+        raise ClaudeRunError(f"Claude ayar dosyası bozuk, oturum açılmadı: {folder / 'settings.json'} ({error})")
+    if error := _settings_error(folder / "settings.local.json"):
+        log.warning("Bozuk Claude ayar dosyası atlandı: %s (%s)", folder / "settings.local.json", error)
+        return "user,project"
+    return None
+
+
 def build_interactive_command(claude_exe: str, prompt: str, profile: str = "fix", *,
-                              session_id: str | None = None, settings: str | None = None) -> list[str]:
+                              session_id: str | None = None, settings: str | None = None,
+                              sources: str | None = None) -> list[str]:
     """Görünür/etkileşimli oturum: `-p`/`--output-format json` yok (TTY gerektirir, JSON sonuç olmaz),
     `--permission-mode`/`--permission-prompts` yok (varsayılan kip: kullanıcı kendi penceresinde onaylar).
     `prompt` yine ilk pozisyonel argüman — ilk mesaj olarak gönderilir, sonra oturum açık kalır.
@@ -160,6 +194,8 @@ def build_interactive_command(claude_exe: str, prompt: str, profile: str = "fix"
         cmd += ["--session-id", session_id, "--permission-mode", "auto"]
     if settings:
         cmd += ["--settings", settings]
+    if sources:
+        cmd += ["--setting-sources", sources]
     cmd += ["--tools", ",".join(tools)]
     cmd += ["--allowedTools", *allowed]
     cmd += ["--disallowedTools", *DISALLOWED_TOOLS]
@@ -254,10 +290,11 @@ class CliClaudeRunner:
         if not exe:
             raise ClaudeRunError("Claude CLI bulunamadı (PATH'te 'claude' yok)")
         session_id = str(uuid.uuid4()) if auto else None
+        sources = setting_sources(repo_path) if auto else None
         watcher = _StopHookListener(session_id, grace_s=DONE_GRACE_S) if session_id else None
         try:
             cmd = build_interactive_command(exe, prompt, profile, session_id=session_id,
-                                            settings=watcher.settings_json() if watcher else None)
+                                            settings=watcher.settings_json() if watcher else None, sources=sources)
             env = policy.stripped_environment(dict(os.environ))
             start = time.monotonic()
             proc = subprocess.Popen(cmd, cwd=str(repo_path), env=env,

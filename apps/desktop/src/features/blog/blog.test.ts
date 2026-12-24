@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 import { describe, expect, it } from "vitest";
 import type { BlogCounts, BlogLive, BlogOverviewRow, BlogPost } from "@/api/types";
-import { brokenCount, firstDrafts, images, matches, rowIssues, sortPosts, totals, words } from "./blog";
+import { brokenCount, firstDrafts, images, matches, rowIssues, sortPosts, sourceUnknown, totals, words } from "./blog";
 
 const live = (over: Partial<BlogLive> = {}): BlogLive => ({
   page_id: 1, url: "https://ornek.com/blog/a", state: "ok", status: 200, last_checked_at: "2026-10-15T10:00:00Z",
@@ -42,6 +42,13 @@ describe("Blog Merkezi", () => {
     expect(words(p)).toBe(900);
     expect(words(post({ live: live({ word_count: 400 }), source: null }))).toBe(400);
     expect(brokenCount(p)).toBe(3);
+  });
+
+  it("klasörü tanımsız sitede yazı kaynağı bilinmiyor sayılır; elle seçilmişse ya da klasör varsa sayılmaz", () => {
+    const src = { adapter: "crawl_only", mode: "auto", repo_path: null };
+    expect(sourceUnknown(src)).toBe(true);
+    expect(sourceUnknown({ ...src, mode: "manual" })).toBe(false);
+    expect(sourceUnknown({ ...src, repo_path: "C:/ornek" })).toBe(false);
   });
 
   it("ilk N taslak planlanan tarihe göre seçilir", () => {

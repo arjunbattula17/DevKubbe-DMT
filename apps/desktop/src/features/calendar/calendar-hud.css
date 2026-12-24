@@ -1,0 +1,190 @@
+/* SPDX-License-Identifier: MIT */
+/* Kontrol Takvimi yeniden düzeni (2026-12-17; tasarım Codex/ChatGPT önerisinden uyarlandı). Yalnız `cal-` sınıfları;
+   genel `.hud-*` sınıfları burada yeniden tanımlanmaz (route CSS'i sayfadan çıkınca kalkmaz). Karanlık HUD kimliği
+   korunur: ince çerçeve, camgöbeği vurgu, eş aralıklı sayılar; köşe parantezleri yalnız üst bantta. */
+
+.cal-page { display: grid; gap: 12px; align-content: start; }
+.cal-page > .hud-page-top { margin: 0; }
+
+/* araç çubuğu: görünüm seçici solda, süzgeç ve tarih sağda */
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--hud-edge-soft);
+  border-radius: 6px;
+  background: rgb(6 16 32 / 0.55);
+  backdrop-filter: blur(6px);
+}
+.cal-toolbar-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+
+/* otomatik yap şeridi: sakin, tek satır */
+.cal-auto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 12px;
+  border: 1px dashed rgb(25 240 255 / 0.18);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.22);
+}
+
+/* ana sütun + sağda sabit özet */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(15rem, 22%, 17.5rem);
+  gap: 16px;
+  align-items: start;
+}
+.cal-main { display: grid; gap: 12px; min-width: 0; }
+.cal-side {
+  display: grid;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cal-intro {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--hud-dim);
+}
+
+/* grup bölümü */
+.cal-group {
+  --c: var(--hud-cyan);
+  overflow: hidden;
+  border: 1px solid var(--hud-edge-soft);
+  border-radius: 6px;
+  background: rgb(6 16 32 / 0.62);
+  backdrop-filter: blur(6px);
+}
+.cal-group[data-tone="bad"] { --c: var(--hud-red); }
+.cal-group[data-tone="warn"] { --c: var(--hud-amber); }
+.cal-group[data-tone="info"] { --c: var(--hud-magenta); }
+.cal-group[data-tone="dim"] { --c: var(--hud-dim); }
+.cal-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--hud-edge-soft);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 55%);
+}
+.cal-group-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex-shrink: 0; }
+.cal-group-head h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #fff;
+}
+.cal-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 999px;
+}
+.cal-group-controls { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.cal-empty { padding: 8px 0; }
+
+/* madde satırı: solda durum rayı, ortada içerik, sağda düğmeler */
+.cal-items { margin: 0; padding: 0; list-style: none; }
+.cal-item {
+  --c: var(--hud-cyan);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 16px;
+  padding: 11px 14px 11px 18px;
+  border-bottom: 1px solid rgb(25 240 255 / 0.07);
+  transition: background-color 0.15s;
+}
+.cal-item:last-child { border-bottom: 0; }
+.cal-item::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--c);
+  opacity: 0.85;
+}
+.cal-item[data-tone="bad"] { --c: var(--hud-red); background: linear-gradient(90deg, rgb(255 43 85 / 0.06), transparent 45%); }
+.cal-item[data-tone="warn"] { --c: var(--hud-amber); }
+.cal-item[data-tone="info"] { --c: var(--hud-magenta); }
+.cal-item[data-tone="dim"] { --c: var(--hud-dim); }
+.cal-item[data-tone="dim"]::before { opacity: 0.45; }
+.cal-item:hover { background-color: rgb(25 240 255 / 0.035); }
+.cal-item[data-closed] .cal-content { opacity: 0.7; }
+
+.cal-content { min-width: 0; font-size: 12.5px; }
+.cal-content > * + * { margin-top: 5px; }
+.cal-item-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cal-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: #fff; }
+.cal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 14px;
+  font-size: 11.5px;
+  color: var(--hud-dim);
+}
+.cal-project {
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--hud-cyan);
+  background: rgb(25 240 255 / 0.08);
+  border-radius: 3px;
+}
+.cal-date { display: inline-flex; align-items: center; gap: 5px; color: var(--hud-ink); }
+.cal-date > svg { color: var(--hud-dim); flex-shrink: 0; }
+.cal-user-step {
+  margin-bottom: 0;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: #fff;
+  border-left: 2px solid var(--hud-amber);
+  border-radius: 0 4px 4px 0;
+  background: rgb(255 194 61 / 0.08);
+}
+.cal-user-step b { margin-right: 6px; color: var(--hud-amber); }
+
+/* düğmeler: tek satır, sağa hizalı; ana iş belirgin, ötekiler sakin */
+.cal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; padding-top: 1px; }
+.cal-item-error { grid-column: 1 / -1; }
+
+/* alt satır: kapananları göster + kaynak bilgisi */
+.cal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+
+@media (max-width: 1100px) {
+  .cal-item { grid-template-columns: minmax(0, 1fr); }
+  .cal-actions { justify-content: flex-start; }
+}
+@media (max-width: 1000px) {
+  .cal-layout { grid-template-columns: minmax(0, 1fr); }
+  .cal-side { position: static; max-height: none; order: -1; }
+}
+
+:root[data-hareket="azaltilmis"] .cal-item { transition: none; }

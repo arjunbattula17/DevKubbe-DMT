@@ -9,7 +9,11 @@ import { setEndpoint } from "@/api/client";
 import { CoreProvider } from "@/api/core";
 import type { SetupFolderInfo, SetupStatus } from "@/api/types";
 import { AuthGate } from "@/features/auth/AuthGate";
+import { AuthContext } from "@/features/auth/context";
 import { tr } from "@/i18n/tr";
+import { setFirstSteps } from "@/lib/workspace";
+import { siteHost } from "./address";
+import { ProjectsStep } from "./ProjectsStep";
 import { SetupPage } from "./SetupPage";
 import { computeSteps, nextStep, type SetupInputs } from "./steps";
 
@@ -94,7 +98,7 @@ describe("Kurulum durumu (ölçülmüş veriden)", () => {
 
 type Call = { url: URL; init?: RequestInit };
 
-function mockApi(statusBody: SetupStatus, folder?: SetupFolderInfo) {
+function mockApi(statusBody: SetupStatus, folder?: SetupFolderInfo, crawlOk = true) {
   const calls: Call[] = [];
   const added = { project_id: 7, slug: "ornek", name: "Örnek Site", job_id: 11, crawl_started: true, git: true, notes_tr: [] };
   const fn = vi.fn(async (input: string, init?: RequestInit) => {
@@ -105,6 +109,8 @@ function mockApi(statusBody: SetupStatus, folder?: SetupFolderInfo) {
     if (url.pathname === "/api/setup/status") return json(statusBody);
     if (url.pathname === "/api/setup/inspect-folder") return json(folder);
     if (url.pathname === "/api/setup/add-project") return json(added, 201);
+    if (url.pathname === "/api/projects" && init?.method === "POST") return json({ id: 8, name: JSON.parse(String(init.body)).name }, 201);
+    if (url.pathname === "/api/projects/8/crawl") return crawlOk ? json({ job_id: 3, created: true }, 202) : json({ detail: "kapalı" }, 400);
     if (url.pathname === "/api/indexing/status" || url.pathname === "/api/coolify/overview") return json({ detail: "yok" }, 404);
     return json({ detail: "yok" }, 404);
   });
@@ -112,13 +118,13 @@ function mockApi(statusBody: SetupStatus, folder?: SetupFolderInfo) {
   return calls;
 }
 
-function renderPage() {
+function renderPage(path = "/kurulum") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <CoreProvider>
         <AuthGate>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[path]}>
             <SetupPage />
           </MemoryRouter>
         </AuthGate>
@@ -147,6 +153,14 @@ describe("Kurulum sayfası", () => {
     expect(screen.getByText(s.detail.projectsNone)).toBeTruthy();
   });
 
+  it("kapatılan 'İlk adımlarınız' listesi buradan yeniden açılır", async () => {
+    setFirstSteps("kapali");
+    mockApi(status());
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: tr.firstSteps.showOnHome }));
+    expect(window.localStorage.getItem("pcc.ilk-adimlar")).toBe("acik");
+  });
+
   it("klasör yolu → incele → ekle: alan adı önerilir ve proje ekleme isteği gider", async () => {
     const folder: SetupFolderInfo = { path: "C:\\projeler\\ornek", folder: "ornek", name: "Örnek Site", is_git: true, remote_url: null,
       branch: null, dirty: 0, stack: null, domains: [{ host: "ornek.com", hits: 5, exists_in: null }], suggested_domain: "ornek.com" };
@@ -164,10 +178,94 @@ describe("Kurulum sayfası", () => {
     expect(JSON.parse(String(post.init?.body))).toEqual({ path: "C:\\projeler\\ornek", name: "Örnek Site", domain: "ornek.com" });
   });
 
+  it("?adim= ilgili başlığı açar; tanınmayan değer yok sayılır", async () => {
+    mockApi(status());
+    const first = renderPage("/kurulum?adim=hosting");
+    expect(await screen.findByText(s.hosting.intro)).toBeTruthy();
+    expect(screen.queryByText(s.projects.intro)).toBeNull();
+    first.unmount();
+    renderPage("/kurulum?adim=yok");
+    expect(await screen.findByText(s.projects.intro)).toBeTruthy();
+    expect(screen.queryByText(s.hosting.intro)).toBeNull();
+  });
+
+  it("yalnız site adresiyle: adres doğrulanır, proje eklenir, ilk tarama kuyruğa girer, bekleme anlatılır", async () => {
+    const calls = mockApi(status());
+    renderPage();
+    const a = s.projects.address;
+    const input = await screen.findByRole("textbox", { name: new RegExp(`^${a.label}`) });
+    expect(screen.getByRole("heading", { name: s.projects.folderTitle })).toBeTruthy(); // iki yol yan yana
+    fireEvent.change(input, { target: { value: "sitem" } });
+    fireEvent.click(screen.getByRole("button", { name: a.add }));
+    expect(await screen.findByText(a.invalid)).toBeTruthy();
+    expect(calls.some((c) => c.init?.method === "POST")).toBe(false);
+    fireEvent.change(input, { target: { value: "https://www.Ornek.com/hakkimizda" } });
+    fireEvent.click(screen.getByRole("button", { name: a.add }));
+    expect(await screen.findByText(s.projects.added("ornek.com"))).toBeTruthy();
+    expect(screen.getByText(s.projects.crawlWait)).toBeTruthy();
+    const posts = calls.filter((c) => c.init?.method === "POST").map((c) => [c.url.pathname, JSON.parse(String(c.init?.body))]);
+    expect(posts).toEqual([
+      ["/api/projects", { name: "ornek.com", primary_domain: "www.ornek.com" }],
+      ["/api/projects/8/crawl", { mode: "full" }],
+    ]);
+  });
+
+  it("tarama başlatılamazsa proje eklendi denir ve proje sayfasına bağlantı verilir", async () => {
+    mockApi(status(), undefined, false);
+    renderPage();
+    fireEvent.change(await screen.findByRole("textbox", { name: new RegExp(`^${s.projects.address.label}`) }), { target: { value: "ornek.com" } });
+    fireEvent.click(screen.getByRole("button", { name: s.projects.address.add }));
+    expect(await screen.findByText(s.projects.crawlFailedToStart)).toBeTruthy();
+    expect(screen.getByText(s.projects.added("ornek.com"))).toBeTruthy();
+    expect(screen.getByText(s.projects.crawlReason("kapalı"))).toBeTruthy();
+    expect(screen.queryByText(s.projects.crawlWait)).toBeNull();
+    expect(screen.getByRole("link", { name: s.projects.startCrawl }).getAttribute("href")).toBe("/projeler/8?sekme=pages");
+  });
+
+  it("aynı site zaten ekliyse istek atılmaz, var olan projeye bağlantı verilir (www farkı sayılmaz)", async () => {
+    const calls = mockApi(status({ projects: [{ id: 4, name: "Sitem", domain: "ornek.com", repo: false, analysis: "done", pages: 3, open_findings: 0, last_crawl_at: null }] }));
+    renderPage("/kurulum?adim=projects");
+    await screen.findByText("Sitem");
+    fireEvent.change(screen.getByRole("textbox", { name: new RegExp(`^${s.projects.address.label}`) }), { target: { value: "www.ornek.com" } });
+    fireEvent.click(screen.getByRole("button", { name: s.projects.address.add }));
+    const note = (await screen.findByText(new RegExp(s.projects.address.taken("Sitem")))).closest("[role=alert]")!;
+    expect(note.querySelector("a")!.getAttribute("href")).toBe("/projeler/4");
+    expect(calls.some((c) => c.init?.method === "POST")).toBe(false);
+  });
+
+  it("alan adı boş kalan projede düzeltme bağlantısı var", async () => {
+    mockApi(status({ projects: [{ id: 4, name: "Adressiz", domain: null, repo: true, analysis: "no_domain", pages: 0, open_findings: 0, last_crawl_at: null }] }));
+    renderPage();
+    expect((await screen.findByRole("link", { name: s.projects.fixDomain })).getAttribute("href")).toBe("/projeler/4?sekme=settings");
+  });
+
+  it("site adresi ayrıştırma", () => {
+    for (const [raw, host] of [["ornek.com", "ornek.com"], [" HTTPS://Ornek.com:443/a?b ", "ornek.com"], ["http://blog.ornek.com.tr", "blog.ornek.com.tr"], ["örnek.com", "xn--rnek-4qa.com"]])
+      expect(siteHost(raw!), raw).toBe(host);
+    for (const raw of ["", "sitem", "localhost", "127.0.0.1", "ad@ornek.com", "ftp://ornek.com", "ornek com", "C:\\site", "javascript:alert(1)"]) expect(siteHost(raw), raw).toBeNull();
+  });
+
   it("sunucu kipinde klasör ekleme yerine Ayarlar yönlendirmesi gösterilir", async () => {
     mockApi(status({ desktop: false }));
     renderPage();
     expect(await screen.findByText(s.projects.serverHint)).toBeTruthy();
     expect(screen.queryByRole("button", { name: s.projects.pick })).toBeNull();
+    expect(screen.getByRole("button", { name: s.projects.address.add })).toBeTruthy(); // adresle ekleme sunucuda da çalışır
+  });
+
+  it("sunucuda adres formunu yalnız yönetici görür", () => {
+    mockApi(status({ desktop: false }));
+    const show = (role: string) => render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthContext.Provider value={{ server: true, me: { id: 1, role } as never, status: null }}>
+          <MemoryRouter><ProjectsStep status={status({ desktop: false })} /></MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>,
+    );
+    show("editor");
+    expect(screen.queryByRole("button", { name: s.projects.address.add })).toBeNull();
+    cleanup();
+    show("admin");
+    expect(screen.getByRole("button", { name: s.projects.address.add })).toBeTruthy();
   });
 });

@@ -71,7 +71,7 @@ jobs:
         working-directory: core
         env:
           PYTHONIOENCODING: utf-8
-        run: uv sync --python 3.13 && uv run pytest -q -p no:cacheprovider
+        run: uv sync --python 3.13 --extra speech && uv run --extra speech pytest -q -p no:cacheprovider
       - name: cargo test
         working-directory: apps/desktop/src-tauri
         shell: bash

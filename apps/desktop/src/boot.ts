@@ -6,10 +6,13 @@
  * - Animasyon kalitesi kök öğeye ilk karede yazılır ("Kapalı" seçiliyse açılışta da hiçbir animasyon oynamaz).
  * - "Kaldığım sayfadan devam et" açıksa ve uygulama ana sayfadan açılıyorsa son sayfa adrese yazılır.
  */
+import { LANG } from "@/i18n/lang";
 import { applyMotionAttributes } from "@/lib/motion";
 import { restoreTarget } from "@/lib/workspace";
 
 applyMotionAttributes();
+// index.html "tr" yazar; İngilizcede kalırsa CSS büyük harfi "SETTİNGS" yapar ve ekran okuyucu yanlış dilde okur.
+document.documentElement.lang = LANG;
 
 const target = restoreTarget(window.location.hash);
 const atHome = () => ["", "#", "#/"].includes(window.location.hash);

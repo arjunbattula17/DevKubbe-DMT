@@ -11,7 +11,7 @@ import { AuthGate } from "@/features/auth/AuthGate";
 import { ClaudePage } from "@/features/claude/ClaudePage";
 import { tr } from "@/i18n/tr";
 import { SettingsLayout } from "./SettingsLayout";
-import { CrawlSettings, GeneralSettings } from "./SettingsPage";
+import { CrawlSettings, GeneralSettings, IndexingSettings } from "./SettingsPage";
 
 type Handler = (url: URL, init?: RequestInit) => { status: number; body?: unknown } | undefined;
 
@@ -44,6 +44,7 @@ function renderSettings(path: string) {
                 <Route path="/ayarlar" element={null} />
                 <Route path="/ayarlar/genel" element={<GeneralSettings />} />
                 <Route path="/ayarlar/tarama" element={<CrawlSettings />} />
+                <Route path="/ayarlar/indeksleme" element={<IndexingSettings />} />
               </Route>
             </Routes>
             <Where />
@@ -104,6 +105,24 @@ describe("Ayarlar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     expect(uptime().value).toBe("5");
     expect(screen.queryByText("Kaydedilmemiş değişiklikler var")).toBeNull();
+  });
+
+  it("eski GSC kutusu yalnız eski araç kullanılmışsa görünür", async () => {
+    const legacy = { source_path: "C:/veri/gsc.db", source_exists: false, latest: null, history_rows: 0 };
+    let body: Record<string, unknown> = { ...legacy, configured: false };
+    const fn = mockApi((url) =>
+      url.pathname === "/api/settings" ? { status: 200, body: { "legacy.gsc_db_path": "" } }
+        : url.pathname === "/api/legacy/gsc" ? { status: 200, body } : undefined);
+    renderSettings("/ayarlar/indeksleme");
+    await waitFor(() => expect(fn.mock.calls.some(([u]) => String(u).includes("/api/legacy/gsc"))).toBe(true));
+    expect(await screen.findByText(tr.settings.inspectDailyLimit)).toBeTruthy();
+    expect(screen.queryByText(tr.settings.sections.legacy)).toBeNull();
+    // Kullanılan kurulumda ve alanı bilmeyen eski çekirdekte kutu yerinde.
+    for (body of [{ ...legacy, configured: true }, legacy]) {
+      cleanup();
+      renderSettings("/ayarlar/indeksleme");
+      expect(await screen.findByText(tr.settings.sections.legacy)).toBeTruthy();
+    }
   });
 
   it("ayarlar okunamazsa bölüm süresiz beklemez, hatayı gösterir", async () => {

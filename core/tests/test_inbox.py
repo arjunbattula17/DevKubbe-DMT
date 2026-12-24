@@ -224,6 +224,16 @@ def test_arama_suzgec_ve_toplu_okundu(svc: Services) -> None:
     assert svc.inbox.overview()["counts"]["by_status"] == {**dict.fromkeys(model.STATUSES, 0), "yeni": 1, "okundu": 2}
 
 
+def test_kurban_turu_yalniz_boyle_mesaj_varsa_suzgecte(svc: Services) -> None:
+    a = _project(svc, "Örnek", "ornek.com")
+    _connect(svc, FakeSite([_msg(1, _ago(hours=1))]), a)
+    svc.inbox.poll_one(a)
+    assert "kurban" not in [k["key"] for k in svc.inbox.overview()["kinds"]]
+    with svc.db.tx() as c:
+        c.execute("UPDATE inbox_messages SET kind='kurban'")
+    assert "kurban" in [k["key"] for k in svc.inbox.overview()["kinds"]]
+
+
 def test_uyelik_suzgeci(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
     a = _project(svc, "Alfa", "alfa.test")
     b = _project(svc, "Beta", "beta.test")

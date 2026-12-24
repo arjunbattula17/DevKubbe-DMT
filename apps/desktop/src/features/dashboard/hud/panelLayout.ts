@@ -12,12 +12,13 @@ export type DockKey = "left" | "right" | "bottom";
 export interface DockState { open: boolean; size: number | null }
 export type PanelLayout = Record<DockKey, DockState>;
 
-export const PANEL_LAYOUT_KEY = "pcc.anasayfa.paneller";
+// 2026-12-17: sağ panel kompakt karta döndü; eski kayıttaki (tam boy kenar çubuğu için seçilmiş) boyut taşınmasın diye yeni anahtar.
+export const PANEL_LAYOUT_KEY = "pcc.anasayfa.paneller2";
 export const DOCK_KEYS: readonly DockKey[] = ["left", "right", "bottom"];
 /** Kapalı yan panelin genişliği (yalnız başlık şeridi). */
 export const COLLAPSED_SIDE_PX = 40;
 /** En küçük boyutlar; en büyük, sahnenin oranıyla sınırlıdır (çekirdeğe yer kalsın). */
-export const MIN_SIZE: Record<DockKey, number> = { left: 200, right: 220, bottom: 90 };
+export const MIN_SIZE: Record<DockKey, number> = { left: 200, right: 256, bottom: 90 };
 export const MAX_RATIO: Record<DockKey, number> = { left: 0.4, right: 0.42, bottom: 0.7 };
 /** Klavyeyle (ok tuşları) bir adım. */
 export const KEY_STEP = 24;

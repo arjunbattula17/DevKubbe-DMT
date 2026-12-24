@@ -1,32 +1,40 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 /**
- * Ana sayfa "Günlük Brifing" görünümü (2026-12-10): günün işine dönük tek ekran. Senin işlerin (Kontrol Takvimi),
+ * Ana sayfa "Günlük Brifing" görünümü (2026-12-10): günün işine dönük tek ekran. Sizin işleriniz (Kontrol Takvimi),
  * dikkat isteyenler (site alarmı, başarısız iş, deploy sorunu), onay bekleyenler (Claude, Kontrol Kuyruğu), push
  * bekleyen depolar ve son 7 günün trafik değişimi. Veri yeni bir uç noktadan değil, var olan sorgulardan gelir.
- * Okunamayan kaynak "okunamadı", yüklenen "—" gösterir; ölçülmemiş değer "sorun yok" sayılmaz (kural 6).
+ * Okunamayan kaynak "okunamadı", yüklenen "—" gösterir; ölçülmemiş değer "sorun yok" sayılmaz (kural 6): projesiz
+ * kurulumda sayı yerine "İlk adımlarınız" çizilir, ilk taraması bitmemiş sitede "bekleyen bir şey yok" denmez.
  */
 import { AlertTriangle, ArrowRight, CalendarClock, CircleCheck, GitBranch, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   useAlerts, useCalendarSummary, useClaudeApprovals, useCoolifyOverview, useJobCounts, useLocalRepoQuick, useNotifications,
-  useTrafficOverview,
+  useProjects, useTrafficOverview,
 } from "@/api/hooks";
 import type { CalendarItem } from "@/api/types";
 import { QueryFreshness } from "@/components/Freshness";
 import { HudBackdrop } from "@/components/HudBackdrop";
-import { useAuth } from "@/features/auth/context";
+import { Button } from "@/components/ui";
+import { useCan } from "@/features/auth/context";
 import { ownerOf, userStep } from "@/features/calendar/calendar";
 import { problemCount } from "@/features/localrepo/release";
+import { FirstSteps } from "@/features/onboarding/FirstStepsPanel";
+import { reqTarget } from "@/features/onboarding/requirements";
+import { useFirstScan, useFirstSteps } from "@/features/onboarding/useFirstSteps";
 import { useReviewQueueCount } from "@/features/queue/api";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { cn } from "@/lib/cn";
 import { sayi } from "@/lib/format";
+import { setFirstSteps, useWorkspaceValue } from "@/lib/workspace";
 import { ViewSwitch, type HomeView } from "../map/ViewSwitch";
 import "./briefing.css";
 
 const b = tr.hud.briefing;
+const f = tr.firstSteps;
 type Tone = "ok" | "warn" | "bad" | "info";
 
 const FRESH_KEYS = [["calendar", "summary"], ["crawl", "alerts", 0], ["jobs", "counts"], ["claude", "approvals"], ["review", "count"],
@@ -62,10 +70,12 @@ function Panel({ title, aside, to, children, className }: { title: string; aside
   );
 }
 
-/** Liste durumu: okunamadı / yükleniyor / boş (yalnız veri gerçekten boş gelince) / satırlar. */
-function State({ q, empty, children }: { q: Q<unknown>; empty: boolean; children: ReactNode }) {
+/** Liste durumu: okunamadı / yükleniyor / boş (yalnız veri gerçekten boş gelince) / satırlar. `unscanned`: boşluk
+ * taramadan önceki boşluktur, "bekleyen yok" anlamına gelmez. */
+function State({ q, empty, unscanned, children }: { q: Q<unknown>; empty: boolean; unscanned?: boolean; children: ReactNode }) {
   if (q.isError && q.data === undefined) return <p className="hud-empty" data-tone="bad">{b.loadFailed}</p>;
   if (q.data === undefined) return <p className="hud-empty">{tr.common.loading}</p>;
+  if (empty && unscanned) return <p className="hud-empty">{f.notScannedText}</p>;
   if (empty) return <p className="hud-empty hud-empty-ok"><CircleCheck className="size-3.5" aria-hidden />{b.nothing}</p>;
   return <>{children}</>;
 }
@@ -85,8 +95,33 @@ function Row({ tone, to, children, meta }: { tone: Tone; to: string; children: R
 /** Sayı ya da durum: okunamadıysa "!" değil "—" (kart başlığı zaten hatayı söyler), yüklenirken "…". */
 const countOf = (q: Q<unknown>, n: number | undefined) => (q.data === undefined ? (q.isError ? tr.common.dash : "…") : sayi(n ?? 0));
 
+/** Projesiz kurulumda liste kapalıysa ya da bittiyse: sayı ve "sorun yok" yerine ne yapılacağı. */
+function NoProject() {
+  const can = useCan();
+  const navigate = useNavigate();
+  const mobile = useWorkspaceValue("purposes").includes("mobil");
+  return (
+    <section className="hud-panel fst" aria-label={f.noProject}>
+      <h2 className="pgi-title">{f.noProject}</h2>
+      <p className="fst-sub">{can.admin ? f.noProjectText : tr.guide.noProjectForYou}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {can.admin && <Button variant="primary" onClick={() => navigate(reqTarget("project", { server: can.server }))}>{tr.guide.req.project.action}</Button>}
+        {mobile && <Button onClick={() => navigate("/uygulamalar")}>{f.openApps}</Button>}
+        <Button variant="ghost" onClick={() => setFirstSteps("acik")}>{f.show}</Button>
+      </div>
+    </section>
+  );
+}
+
 export function BriefingView({ view, onViewChange }: { view: HomeView; onViewChange: (v: HomeView) => void }) {
-  const { server } = useAuth();
+  const { server } = useCan();
+  const first = useFirstSteps();
+  const projects = useProjects();
+  const noProject = projects.data?.length === 0;
+  const scan = useFirstScan();
+  // Proje listesi ya da ilk tarama bilgisi gelmeden sayı gösterilmez (önce "0" yazıp sonra değişmesin).
+  const measuring = scan === "loading";
+  const unscanned = !measuring && !["ok", "unknown", "error"].includes(scan);
   const calendar = useCalendarSummary();
   const alerts = useAlerts();
   const jobs = useJobCounts();
@@ -97,7 +132,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
   const coolify = useCoolifyOverview();
   const notes = useNotifications();
 
-  // Senin işlerin: zamanı gelmiş (gecikmiş/bugün) ve yapacak kişi kullanıcı olan maddeler.
+  // Sizin işleriniz: zamanı gelmiş (gecikmiş/bugün) ve yapacak kişi kullanıcı olan maddeler.
   const due: CalendarItem[] = calendar.data?.due ?? [];
   const mine = due.filter((it) => ownerOf(it) === "kullanici");
   const othersDue = due.length - mine.length;
@@ -107,7 +142,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
   const deployProblems = coolify.data ? problemCount(coolify.data.apps ?? []) : 0;
   const attentionCount = openAlerts.length + failedJobs + deployProblems;
   const attentionQ: Q<unknown> = {
-    data: alerts.data && jobs.data ? true : undefined,
+    data: !measuring && alerts.data && jobs.data ? true : undefined,
     isError: alerts.isError || jobs.isError,
     isPending: alerts.isPending || jobs.isPending,
   };
@@ -115,7 +150,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
   const pendingApprovals = (approvals.data ?? []).filter((a) => a.decision === null);
   const reviewOpen = review.data?.open ?? 0;
   const approvalQ: Q<unknown> = {
-    data: approvals.data && review.data ? true : undefined,
+    data: !measuring && approvals.data && review.data ? true : undefined,
     isError: approvals.isError || review.isError,
     isPending: approvals.isPending || review.isPending,
   };
@@ -135,6 +170,11 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
     : [];
 
   const today = calendar.data?.today;
+  // Taramadan beslenen kutu: ilk tarama bitmeden sıfır, "sorun yok" değil "henüz bakılmadı"dır.
+  const scanned = (q: Q<unknown>, n: number, busy: Tone): { value: string; tone?: Tone; hint?: string } =>
+    q.data && !n && unscanned
+      ? { value: tr.common.dash, hint: f.notScanned }
+      : { value: countOf(q, n), tone: q.data ? (n ? busy : "ok") : undefined };
 
   return (
     <div className="hud-page dark brf-page">
@@ -146,6 +186,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
           <span>{tr.hud.brand}</span>
           <em>{b.title}</em>
         </div>
+        <PageHelp />
         <div className="hud-status">
           {today && <span className="hud-pill hud-mono">{b.today(today)}</span>}
           <QueryFreshness queryKeys={FRESH_KEYS} />
@@ -155,13 +196,13 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
         </div>
       </header>
 
+      {first.visible ? <FirstSteps steps={first.steps} /> : noProject && <NoProject />}
+      {!noProject && (<>
       <nav className="brf-tiles" aria-label={b.summary}>
         <Tile label={b.tiles.mine} value={countOf(calendar, mine.length)} to="/takvim"
           tone={calendar.data ? (mine.some((it) => it.late) ? "bad" : mine.length ? "warn" : "ok") : undefined} />
-        <Tile label={b.tiles.attention} value={countOf(attentionQ, attentionCount)} to="/kontroller"
-          tone={attentionQ.data ? (attentionCount ? "bad" : "ok") : undefined} />
-        <Tile label={b.tiles.approvals} value={countOf(approvalQ, pendingApprovals.length + reviewOpen)} to="/kontrol-kuyrugu"
-          tone={approvalQ.data ? (pendingApprovals.length + reviewOpen ? "warn" : "ok") : undefined} />
+        <Tile label={b.tiles.attention} to="/kontroller" {...scanned(attentionQ, attentionCount, "bad")} />
+        <Tile label={b.tiles.approvals} to="/kontrol-kuyrugu" {...scanned(approvalQ, pendingApprovals.length + reviewOpen, "warn")} />
         <Tile label={b.tiles.push} value={countOf(repos, repoRows.length)} to="/yayin"
           tone={repos.data ? (repoRows.length ? "warn" : "ok") : undefined} />
         <Tile label={b.tiles.traffic} to="/trafik"
@@ -189,7 +230,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
         </Panel>
 
         <Panel title={b.attention.title} to="/kontroller">
-          <State q={attentionQ} empty={attentionCount === 0}>
+          <State q={attentionQ} empty={attentionCount === 0} unscanned={unscanned}>
             <ul className="hud-todo brf-list">
               {openAlerts.slice(0, 6).map((a) => (
                 <Row key={a.id} tone={a.severity === "warning" ? "warn" : "bad"} to={`/projeler/${a.project_id}`} meta={a.project_name}>
@@ -203,7 +244,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
         </Panel>
 
         <Panel title={b.approvals.title} to="/kontrol-kuyrugu">
-          <State q={approvalQ} empty={pendingApprovals.length + reviewOpen === 0}>
+          <State q={approvalQ} empty={pendingApprovals.length + reviewOpen === 0} unscanned={unscanned}>
             <ul className="hud-todo brf-list">
               {pendingApprovals.slice(0, 5).map((a) => (
                 <Row key={a.id} tone={a.risk === "C" ? "bad" : "warn"} to="/claude" meta={b.approvals.claude}>
@@ -263,6 +304,7 @@ export function BriefingView({ view, onViewChange }: { view: HomeView; onViewCha
           )}
         </Panel>
       </div>
+      </>)}
     </div>
   );
 }

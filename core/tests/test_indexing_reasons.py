@@ -443,3 +443,45 @@ def test_validate_button_js_matches_uppercase_turkish_text() -> None:
     assert result["durum"]["dugme_var"] and result["durum"]["dugme_etkin"]
     assert result["once"] is False  # "Başlatılmadı" başlatıldı sayılmaz
     assert result["tik"] is True and result["tiklandi"] is True
+
+
+def test_store_reason_detail_strips_icon_glyphs_from_example_urls(svc: Services) -> None:
+    """2026-12-17: Search Console örnek tablosundaki simge glifleri (Unicode özel alan) adresin sonuna karışıyordu."""
+    pid = make_project(svc)
+    glyphs = chr(0xE14D) + chr(0xE89E) + chr(0xE8B6)
+    svc.indexing.requester = FakeRequester(
+        reports={PROPERTY: _report([{"neden": NOT_FOUND_TR, "kaynak": "Web sitesi", "adet": 1}])},
+        reasons={NOT_FOUND_TR: {"ornekler": [{"url": f" https://ornek.com/a{glyphs} ", "son_tarama": "1 Eki 2026"},
+                                            {"url": glyphs, "son_tarama": None}],
+                                "item_key": "KEY-404"}})
+    svc.indexing.read_google_reports([pid])
+    reason_id = svc.db.scalar("SELECT id FROM gsc_index_reasons WHERE project_id=?", (pid,))
+    urls = svc.db.query("SELECT url FROM gsc_index_reason_urls WHERE reason_id=?", (reason_id,))
+    assert [u["url"] for u in urls] == ["https://ornek.com/a"]
+
+
+def test_migration_0066_cleans_glyph_suffixed_urls_without_deleting(svc: Services) -> None:
+    from pcc.db.migrate import MIGRATIONS_DIR
+
+    pid = make_project(svc)
+    glyphs = chr(0xE14D) + chr(0xE89E) + chr(0xE8B6)
+    svc.indexing.requester = FakeRequester(
+        reports={PROPERTY: _report([{"neden": NOT_FOUND_TR, "kaynak": "Web sitesi", "adet": 2}])},
+        reasons={NOT_FOUND_TR: {"ornekler": [{"url": "https://ornek.com/b", "son_tarama": None}],
+                                "item_key": "KEY-404"}})
+    svc.indexing.read_google_reports([pid])
+    reason_id = svc.db.scalar("SELECT id FROM gsc_index_reasons WHERE project_id=?", (pid,))
+    with svc.db.tx() as c:
+        for url in (f"https://ornek.com/a{glyphs}", f"https://ornek.com/b{glyphs}"):
+            c.execute("INSERT INTO gsc_index_reason_urls(reason_id, url, first_seen, last_seen, present)"
+                      " VALUES (?, ?, 'x', 'x', 1)", (reason_id, url))
+    lines = (MIGRATIONS_DIR / "0066_gsc_ornek_adres_temizle.sql").read_text(encoding="utf-8").splitlines()
+    sql = " ".join(line for line in lines if not line.startswith("--"))
+    with svc.db.tx() as c:
+        for stmt in sql.split(";"):
+            if stmt.strip():
+                c.execute(stmt)
+    rows = svc.db.query("SELECT url, present FROM gsc_index_reason_urls WHERE reason_id=? ORDER BY url",
+                        (reason_id,))
+    assert [(r["url"], r["present"]) for r in rows] == [
+        ("https://ornek.com/a", 1), ("https://ornek.com/b", 1), (f"https://ornek.com/b{glyphs}", 0)]

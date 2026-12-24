@@ -13,7 +13,7 @@ import type { DeployQueueTrain } from "@/api/types";
 import { tr } from "@/i18n/tr";
 import { sayi } from "@/lib/format";
 import { useMotion } from "@/lib/motion";
-import { appProblem, type Filter, isDeadApp, type ReleaseRow, stuckMinutes } from "./release";
+import { appProblem, type Filter, isDeadApp, isNewRepo, type ReleaseRow, stuckMinutes } from "./release";
 
 const h = tr.localrepo.hud;
 
@@ -29,9 +29,9 @@ export function rowLights(row: ReleaseRow, ctx: PipeContext): Record<StageKey, L
   const repo = row.repo;
   const usable = !!repo && !repo.error;
   const local: Light = !repo ? "off" : repo.error ? "bad" : "ok";
-  const commit: Light = !usable ? "off" : repo.dirty_count > 0 ? "dirty" : "ok";
+  const commit: Light = !usable || isNewRepo(repo) ? "off" : repo.dirty_count > 0 ? "dirty" : "ok";
   let push: Light = "off";
-  if (usable) {
+  if (usable && !isNewRepo(repo)) {
     if (repo.fetch_error) push = "bad";
     else if (repo.ahead > 0) push = "ahead";
     else if (ctx.remotePending) push = repo.dirty_count > 0 ? "off" : "unknown";
@@ -66,7 +66,7 @@ export function stations(rows: ReleaseRow[], trains: DeployQueueTrain[], ctx: Pi
     per.filter((p) => keep(p.l[k])).map((p) => ({ id: p.row.id, name: p.row.name, light: p.l[k] }));
   const repos = rows.filter((r) => r.repo);
   const errors = repos.filter((r) => r.repo?.error).length;
-  const dirty = repos.filter((r) => r.repo && !r.repo.error && r.repo.dirty_count > 0);
+  const dirty = repos.filter((r) => r.repo && !r.repo.error && !isNewRepo(r.repo) && r.repo.dirty_count > 0);
   const ahead = repos.filter((r) => r.repo && !r.repo.error && r.repo.ahead > 0);
   const pull = rows.filter((r) => r.pull).length;
   const liveKnown = !ctx.livePending && ctx.configured;

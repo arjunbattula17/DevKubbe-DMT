@@ -47,12 +47,13 @@ function nextAttempt(next: GoogleQuotaNextAttempt): { short: string; line: strin
 
 function TodaySummary({ google, waiting }: { google: IndexingGoogleQuota; waiting: number | undefined }) {
   const next = nextAttempt(google.next_attempt);
+  const panel = google.gsc_panel_copy_at !== null || google.gsc_panel_used > 0; // Google hakkı eski araçla ortak
   return (
     <StatGrid>
       <StatCard label={q.remainingToday} value={q.ofLimit(google.remaining, google.limit)} tone={google.remaining <= 0 ? "warn" : undefined}
-        hint={google.kota_at ? <span className="text-warn">{q.daily.kotaAt(when(google.kota_at))}</span> : q.accountWide} />
+        hint={google.kota_at ? <span className="text-warn">{q.daily.kotaAt(when(google.kota_at))}</span> : panel ? q.accountWidePanel : q.accountWide} />
       <StatCard label={q.sentToday} value={sayi(google.pcc_used + google.gsc_panel_used)}
-        hint={<span title={q.panelCopy(tarihSaat(google.gsc_panel_copy_at))}>{q.sentSplit(google.pcc_used, google.gsc_panel_used)}</span>} />
+        hint={panel ? <span title={q.panelCopy(tarihSaat(google.gsc_panel_copy_at))}>{q.sentSplit(google.pcc_used, google.gsc_panel_used)}</span> : undefined} />
       <StatCard label={q.nextTitle} value={<span className="text-lg">{next.short}</span>}
         hint={<><span className="block">{next.line}</span>{next.check && <span className="block">{next.check}</span>}</>} />
       <StatCard label={q.waitingTitle} value={waiting === undefined ? undefined : sayi(waiting)} tone={waiting ? "warn" : undefined}
@@ -297,9 +298,9 @@ export function RequestsTab({ projectId, projectName, hasProperty }: { projectId
         <Fold title={q.howTitle}>
           <div className="space-y-2 text-sm text-muted">
             <p>{q.daily.measured}</p>
-            <p>{q.shared}</p>
+            {g?.gsc_panel_copy_at && <p>{q.shared}</p>}
             {g && <p>{q.pacific(g.pacific_date)}</p>}
-            {g && <p>{q.panelCopy(tarihSaat(g.gsc_panel_copy_at))}</p>}
+            {g?.gsc_panel_copy_at && <p>{q.panelCopy(tarihSaat(g.gsc_panel_copy_at))}</p>}
           </div>
         </Fold>
       </div>

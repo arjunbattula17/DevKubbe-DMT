@@ -33,7 +33,7 @@ Step "sürüm senkronu" {
 
 Push-Location (Join-Path $root "core")
 Step "ruff" { & $uv run --quiet ruff check src tests }
-Step "pytest" { & $uv run --quiet pytest -q -p no:cacheprovider }
+Step "pytest" { & $uv run --extra speech --quiet pytest -q -p no:cacheprovider }
 # Migration numaraları tekrarsız/boşluksuz (Faz 46; CI'da ayrıca ana dala göre değiştirilmiş migration aranır)
 Step "migration" { & $uv run --quiet python (Join-Path $root "scripts\check_migrations.py") }
 # Faz 90: baseline.sql eski migration'ların birleşik şemasıyla aynı olmalı; Faz 89: sürüm her dosyada aynı

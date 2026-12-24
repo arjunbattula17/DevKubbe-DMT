@@ -10,11 +10,11 @@ if (-not (Test-Path $uv)) { $uv = "uv" }
 Push-Location $core
 try {
     Write-Host "[1/3] Bağımlılıklar eşitleniyor (uv)..."
-    & $uv sync --python 3.13 --quiet
+    & $uv sync --python 3.13 --extra speech --quiet
     if ($LASTEXITCODE -ne 0) { throw "uv sync başarısız" }
 
     Write-Host "[2/3] PyInstaller ile paketleniyor..."
-    & $uv run --quiet pyinstaller pcc-core.spec --noconfirm --clean --log-level WARN
+    & $uv run --extra speech --quiet pyinstaller pcc-core.spec --noconfirm --clean --log-level WARN
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller başarısız" }
 }
 finally { Pop-Location }
@@ -35,7 +35,8 @@ $needed = @(
     "_internal\pcc\strategy\builtin\genel-seo-1.1.0.yaml",
     "_internal\pcc\rules\suite\text_length.yaml",
     "_internal\pcc\rules\suite\indexable.yaml",
-    "_internal\pcc\rules\fixtures\blog-tam.html"
+    "_internal\pcc\rules\fixtures\blog-tam.html",
+    "_internal\faster_whisper\assets\silero_vad_v6.onnx"
 )
 # Kaynaktaki her migration pakette olmalı (açık depoda yalnız baseline sonrası dosyalar bulunur).
 foreach ($sql in Get-ChildItem (Join-Path $core "src\pcc\db\migrations") -Filter *.sql) {
@@ -52,6 +53,10 @@ Write-Host "Kural motoru öz-testi: $selftest"
 $crawltest = & (Join-Path $dest "pcc-core.exe") --crawl-selftest
 if ($LASTEXITCODE -ne 0) { throw "Paketlenmiş tarayıcı öz-testi başarısız: $crawltest" }
 Write-Host "Tarayıcı öz-testi: $crawltest"
+# Sesle yazma öz-testi: faster-whisper, CTranslate2 DLL'leri ve VAD (onnx) pakette yüklenmeli; model gerekmez.
+$speechtest = & (Join-Path $dest "pcc-core.exe") --speech-selftest
+if ($LASTEXITCODE -ne 0) { throw "Paketlenmiş sesle yazma öz-testi başarısız: $speechtest" }
+Write-Host "Sesle yazma öz-testi: $speechtest"
 # Duman testi: paketlenmiş çekirdek OpenAPI şemasını üretebilmeli (geçici veri klasörüyle).
 $tmp = Join-Path $env:TEMP ("pcc-core-smoke-" + [guid]::NewGuid().ToString("N"))
 $out = & (Join-Path $dest "pcc-core.exe") --data-dir $tmp --print-openapi

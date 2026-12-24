@@ -113,6 +113,21 @@ def test_pick_folder_returns_path_or_none(svc: Services, monkeypatch: pytest.Mon
         svc.setup.pick_folder()
 
 
+def test_status_reports_which_pages_have_data(svc: Services, tmp_path: Path) -> None:
+    assert not any(svc.setup.status()["has"].values())
+    pid = svc.setup.add_project(str(make_site(tmp_path)), domain="ornek-site.com")["project_id"]
+    assert not any(svc.setup.status()["has"].values())
+    # Search Console olmadan yalnız IndexNow ile gönderim yapan kişinin geçmişi de sayılır.
+    cols = {r["name"]: r for r in svc.db.query("PRAGMA table_info(indexnow_submissions)")}
+    need = [n for n, r in cols.items() if r["notnull"] and r["dflt_value"] is None and not r["pk"]]
+    values = [pid if n == "project_id" else "1" for n in need]
+    with svc.db.tx() as c:
+        c.execute("PRAGMA ignore_check_constraints=1")
+        c.execute(f"INSERT INTO indexnow_submissions({','.join(need)}) VALUES ({','.join('?' * len(need))})", values)
+    has = svc.setup.status()["has"]
+    assert has["indexing"] is True and has["blog"] is False
+
+
 def test_server_mode_refuses_local_folder_work(svc: Services, tmp_path: Path) -> None:
     svc.cfg.mode = "server"
     for call in (lambda: svc.setup.pick_folder(), lambda: svc.setup.inspect_folder(str(tmp_path)),
@@ -147,3 +162,13 @@ def test_server_roles_for_new_endpoints() -> None:
         assert permitted("admin", method, path)
         assert not permitted("editor", method, path) and not permitted("viewer", method, path)
 
+
+def test_chrome_kurulum_klasorunde_aranir(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chrome PATH'te olmaz; kurulum klasöründe bulunuyorsa "yok" denmez."""
+    from pcc.indexing import chrome
+
+    monkeypatch.setattr("pcc.setup.shutil.which", lambda _exe: None)
+    monkeypatch.setattr(chrome, "chrome_path", lambda: "C:/Program Files/Google/Chrome/Application/chrome.exe")
+    assert svc.setup.tools()["chrome"] == {"found": True} and svc.setup.tools()["git"] == {"found": False}
+    monkeypatch.setattr(chrome, "chrome_path", lambda: None)
+    assert svc.setup.tools()["chrome"] == {"found": False}

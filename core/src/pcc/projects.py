@@ -135,6 +135,9 @@ class Projects:
         primary = normalize_host(data["primary_domain"]) if data.get("primary_domain") else None
         now = now_iso()
         with self.db.tx() as c:
+            # Alan adı önce denetlenir: aynı site ikinci kez eklenince "kısa ad" değil alan adı hatası görünsün.
+            if primary and c.execute("SELECT 1 FROM project_hosts WHERE host=?", (primary,)).fetchone():
+                raise ProjectError(f"'{primary}' alan adı başka bir projeye ait")
             if c.execute("SELECT 1 FROM projects WHERE slug=?", (slug,)).fetchone():
                 raise ProjectError(f"'{slug}' kısa adıyla bir proje zaten var")
             cur = c.execute(

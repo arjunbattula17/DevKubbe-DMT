@@ -305,6 +305,8 @@ export const g7: Pick<
       dirty: (n: number) => pl(n, "changed file", "changed files"),
       ahead: (n: number) => `${n} ${n === 1 ? "commit" : "commits"} awaiting push`,
       noPath: "No folder set",
+      noCommits: "No commits yet",
+      noCommitsHint: "New repository; it is tracked here once the first commit is created and pushed to the remote.",
       setPath: "Set folder",
       error: "Repository error",
       files: (n: number) => pl(n, "changed file", "changed files"),
@@ -364,6 +366,9 @@ export const g7: Pick<
     historyLess: "Show less",
     settingsTitle: "Connections and settings",
     navProblems: (n: number) => pl(n, "issue", "issues"),
+    navPush: (projects: number, commits: number, dirty: number) =>
+      [`Commit/push waiting in ${pl(projects, "project", "projects")}`, commits ? `${pl(commits, "commit", "commits")} not pushed` : "", dirty ? `uncommitted changes in ${pl(dirty, "project", "projects")}` : ""]
+        .filter(Boolean).join(" · "),
     loadingList: "Reading the projects' git status…",
     partial: "Showing the status on this computer; the GitHub scan is running, commits to pull will appear shortly.",
     remoteScanning: "Scanning GitHub",
@@ -487,7 +492,7 @@ export const g7: Pick<
       pushPending: "Awaiting push",
       sites: (n: number) => `on ${pl(n, "site", "sites")}`,
       none: "On no site",
-      draftsHidden: (n: number) => `Drafts of ${pl(n, "site", "sites")} are not visible (database-backed)`,
+      draftsHidden: (n: number) => `Drafts of ${pl(n, "site", "sites")} are not visible`,
     },
     list: {
       posts: (n: number) => pl(n, "post", "posts"),
@@ -507,6 +512,9 @@ export const g7: Pick<
       crawl_only: "Live site only (drafts not visible)",
       none: "Not read yet",
     },
+    sourceUnknownShort: "It is not known yet where the posts are stored: the project has no folder set. The list is built from crawled pages; drafts are not visible.",
+    sourceUnknownHint:
+      "It is not known yet where the posts are stored, because the project has no folder set. Once a folder is set, the source is detected automatically; until then the list is built from blog pages found in the live crawl and drafts are not visible.",
     crawlOnlyShort: "Posts are in the site's database; drafts are not visible and cannot be published from here.",
     crawlOnlyHint:
       "This site's posts are stored in the site's database; DevKubbe cannot see or publish drafts. The list is built from blog pages found in the live scan.",

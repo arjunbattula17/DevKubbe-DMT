@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 import { describe, expect, it } from "vitest";
 import type { CoolifyApp, CoolifyDeployment, LocalRepoRow } from "@/api/types";
-import { appDrift, appProblem, buildRows, matches, problemCount, stuckMinutes } from "./release";
+import { appDrift, appProblem, buildRows, matches, problemCount, pushWaiting, stuckMinutes } from "./release";
 
 const repo = (over: Partial<LocalRepoRow> = {}): LocalRepoRow => ({
   project_id: 1, slug: "p", name: "Proje", path: "C:/p", branch: "main", upstream: "origin/main",
@@ -26,6 +26,17 @@ const app = (over: Partial<CoolifyApp> = {}): CoolifyApp => {
 };
 
 describe("Yayın Merkezi", () => {
+  it("menü rozeti yalnız hatasız ve bekleyen depoları sayar; ölçülmediyse sıfırdır", () => {
+    const local = { unconfigured: [], repos: [
+      repo({ project_id: 1, pending: true, ahead: 2 }),
+      repo({ project_id: 2, pending: true, dirty_count: 3 }),
+      repo({ project_id: 3, pending: true, ahead: 1, error: "erişilemedi" }),
+      repo({ project_id: 4 }),
+    ] };
+    expect(pushWaiting(local)).toEqual({ projects: 2, commits: 2, dirty: 1 });
+    expect(pushWaiting(undefined)).toEqual({ projects: 0, commits: 0, dirty: 0 });
+  });
+
   it("30 dakikadan uzun süren deploy takılmış sayılır ve sorun olur", () => {
     const now = Date.parse("2026-11-23T17:00:00Z");
     const d = (status: string, at: string) => ({ ...dep(status), created_at: at });

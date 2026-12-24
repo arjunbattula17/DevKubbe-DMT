@@ -12,7 +12,7 @@ import { useCan } from "@/features/auth/context";
 import { tr } from "@/i18n/tr";
 import { once, sayi } from "@/lib/format";
 import { useTabParam } from "@/lib/useTabParam";
-import { type BlogFilter, type BlogSort, firstDrafts, ISSUE_FILTERS, MAIN_FILTERS, matches, searchMatch, sortPosts } from "./blog";
+import { type BlogFilter, type BlogSort, firstDrafts, ISSUE_FILTERS, MAIN_FILTERS, matches, searchMatch, sortPosts, sourceUnknown } from "./blog";
 import { BlogCadence } from "./BlogCadence";
 import { BlogPostDialog } from "./BlogPostDialog";
 import { type ChipTone, FilterChip, Notice, ReleaseLink, SiteSkeleton } from "./parts";
@@ -72,7 +72,7 @@ function SourceTab({ id, data }: { id: number; data: BlogPostsResponse }) {
         <dt className="text-muted">{b.lastLiveLabel}</dt>
         <dd>{src.last_live_check_at ? once(src.last_live_check_at) : tr.common.dash}</dd>
       </dl>
-      {src.adapter === "crawl_only" && <p className="mt-4 text-sm text-muted">{b.crawlOnlyHint}</p>}
+      {src.adapter === "crawl_only" && <p className="mt-4 text-sm text-muted">{sourceUnknown(src) ? b.sourceUnknownHint : b.crawlOnlyHint}</p>}
       <div className="mt-3"><ErrorNote error={setSource.error} /></div>
     </section>
   );
@@ -157,7 +157,7 @@ export function SiteView({ id }: { id: number }) {
           </div>}
         </div>
         {src.last_error && <p className="hud-berr mt-3 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{src.last_error}</p>}
-        {src.adapter === "crawl_only" && <p className="mt-3 text-xs text-muted">{b.crawlOnlyShort}</p>}
+        {src.adapter === "crawl_only" && <p className="mt-3 text-xs text-muted">{sourceUnknown(src) ? b.sourceUnknownShort : b.crawlOnlyShort}</p>}
         {!src.repo_path && src.adapter !== "crawl_only" && <p className="mt-3 text-xs text-warn">{can.server ? b.noRepoServer : b.noRepo}</p>}
         {needsAgent && <p className="mt-3 text-xs text-muted">{b.publishNeedsAgent}</p>}
         <ErrorNote error={refresh.error ?? recheck.error} />

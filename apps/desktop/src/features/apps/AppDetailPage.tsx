@@ -20,6 +20,7 @@ import { LineChart, type Series } from "@/components/LineChart";
 import { Badge, Button, Card, EmptyState, ErrorNote, Input, OffNote, Segmented, Spinner, StatCard, Table, Td } from "@/components/ui";
 import { HudBackdrop } from "@/components/HudBackdrop";
 import { useCan } from "@/features/auth/context";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { once, sayi, tarih, tarihSaat } from "@/lib/format";
 import { useTabParam } from "@/lib/useTabParam";
@@ -58,6 +59,7 @@ function Header({ app }: { app: AppDetail }) {
           </h1>
           {app.account_label && <div className="app-detail-sub"><span>{s.account(app.account_label)}</span></div>}
         </div>
+        <PageHelp />
         <div className="hud-page-actions">
             {can.edit && app.account_id !== null && (
               <Button size="sm" variant="primary" icon={<RefreshCw className="size-4" />} busy={sync.isPending} onClick={() => sync.mutate(app.id)}>

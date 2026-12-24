@@ -9,7 +9,8 @@ import { setEndpoint } from "@/api/client";
 import { CoreProvider } from "@/api/core";
 import { AuthGate } from "@/features/auth/AuthGate";
 import { tr } from "@/i18n/tr";
-import { setNarrow, setPinned } from "@/lib/workspace";
+import { setFirstSteps, setMenuLayout, setNarrow, setPinned, setPurposes, setSetupDone, workspaceNow } from "@/lib/workspace";
+import { purposeLayout } from "@/navLayout";
 import { Sidebar } from "./Layout";
 
 const STORAGE = "pcc.menu.kapali-gruplar";
@@ -54,6 +55,10 @@ const header = (name: string) => screen.findByRole("button", { name: new RegExp(
 const saved = () => JSON.parse(window.localStorage.getItem(STORAGE) ?? "null") as string[] | null;
 
 beforeEach(() => {
+  setSetupDone(false);
+  setFirstSteps("");
+  setPurposes([]);
+  setMenuLayout(null);
   window.localStorage.clear();
   setNarrow(false);
 });
@@ -267,5 +272,131 @@ describe("sol menü", () => {
     renderSidebar("/projeler/7?sekme=bulgular");
     const pins = await screen.findByRole("list", { name: tr.hud.side.pinned });
     expect(within(pins).getByRole("link").textContent).toBe("Örnek Site");
+  });
+
+  const setupBody = (projects: object[], rules: number) => ({
+    "/api/projects": projects.map((x) => ({ ...x, slug: "o", status: "active", primary_domain: "ornek.test", tags: [] })),
+    "/api/setup/status": { desktop: true, projects, rules: { active_assignments: rules, quick_setup_available: true, pending: [] }, tools: {} },
+    "/api/indexing/status": { google: { connected: true, email: "kisi@ornek.com", login: { state: "idle" } }, chrome: { login: null }, sites: [{ engine: "google", project_id: 7 }] },
+  });
+  const site = { id: 7, name: "Örnek Site", domain: "ornek.test", repo: false, analysis: "done", pages: 1, open_findings: 0, last_crawl_at: null };
+
+  const finish = () => screen.queryByRole("list", { name: tr.firstSteps.menu });
+
+  it("ilk kullanımda yapılacak adım varsa Kurulum menünün başında; bitmiş ya da ölçülememişse menü aynı", async () => {
+    mockApi(setupBody([], 0));
+    const first = renderSidebar("/");
+    const top = await screen.findByRole("list", { name: tr.firstSteps.menu });
+    expect(within(top).getByRole("link").getAttribute("href")).toBe("/kurulum");
+    expect((await header("Sistem")).getAttribute("aria-expanded")).toBe("false");
+    // Üstte görünürken Sistem grubunda ikinci kez çizilmez; gruptaki öteki sayfalar durur.
+    const links = () => screen.getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"));
+    expect(links().filter((x) => x === "/kurulum")).toHaveLength(1);
+    expect(links()).toContain("/sistem");
+    first.unmount();
+
+    // Aynı kişi projesini ekledi: eksik adım (kural) varken öğe sürer, bitince kalkar.
+    mockApi(setupBody([site], 0));
+    const second = renderSidebar("/");
+    await screen.findByRole("list", { name: tr.firstSteps.menu });
+    second.unmount();
+    mockApi(setupBody([site], 1));
+    const third = renderSidebar("/");
+    await header("Sistem");
+    await vi.waitFor(() => expect(window.localStorage.getItem("pcc.kurulum.tamam")).toBe("1"));
+    expect(finish()).toBeNull();
+    // Kurulum bitince Sistem grubundaki yerine döner.
+    expect(links().filter((x) => x === "/kurulum")).toHaveLength(1);
+    third.unmount();
+
+    setFirstSteps("");
+    setSetupDone(false);
+    mockApi();
+    renderSidebar("/");
+    await header("Sistem");
+    await new Promise((r) => setTimeout(r, 20));
+    expect(finish()).toBeNull();
+  });
+
+  it("mevcut kullanıcı (projesi var, karşılama akışından geçmemiş): adımları eksik olsa da menü aynı, ölçüm yapılmaz", async () => {
+    mockApi(setupBody([site], 0));
+    renderSidebar("/");
+    await header("Sistem");
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("/api/projects"))).toBe(true));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(finish()).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("/api/setup/status"))).toBe(false);
+    expect(window.localStorage.getItem("pcc.ilk-adimlar")).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(`^${tr.hud.side.all}`) })).toBeNull();
+  });
+
+  it("yalnız mobil: mağaza hesabı bağlanınca Kurulum öğesi kalkar, proje istenmez", async () => {
+    setPurposes(["mobil"]);
+    setFirstSteps("acik");
+    mockApi({ ...setupBody([], 0), "/api/apps": [], "/api/appstore/accounts": [] });
+    const first = renderSidebar("/");
+    await screen.findByRole("list", { name: tr.firstSteps.menu });
+    first.unmount();
+    mockApi({ ...setupBody([], 0), "/api/apps": [], "/api/appstore/accounts": [{ id: 1, last_test_ok: true }] });
+    renderSidebar("/");
+    await vi.waitFor(() => expect(window.localStorage.getItem("pcc.kurulum.tamam")).toBe("1"));
+    expect(finish()).toBeNull();
+  });
+
+  const allPages = () => screen.findByRole("button", { name: new RegExp(`^${tr.hud.side.all}`) });
+  const act = async (name: RegExp, item: string) => {
+    fireEvent.contextMenu(await screen.findByRole("link", { name }));
+    fireEvent.click(screen.getByRole("menuitem", { name: item }));
+  };
+
+  it("sağ tıkla gizlenen sayfa 'Tüm sayfalar'a geçer, odak onunla gider; geri alınınca yerine döner", async () => {
+    mockApi();
+    renderSidebar("/");
+    await act(/^Gündem Radarı/, tr.command.menu.hide);
+    const head = await allPages();
+    expect(head.getAttribute("aria-expanded")).toBe("true");
+    const list = screen.getByRole("list", { name: tr.hud.side.all });
+    const link = within(list).getByRole("link", { name: "Gündem Radarı" });
+    expect(document.activeElement).toBe(link);
+    // Gizli öğede taşıma yok.
+    fireEvent.contextMenu(link);
+    expect(screen.queryByRole("menuitem", { name: tr.command.menu.up })).toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.click(await header("Blog ve Yayın")); // grup kapalıyken geri alınsa da açılır
+    await act(/^Gündem Radarı/, tr.command.menu.show);
+    expect(screen.queryByRole("list", { name: tr.hud.side.all })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Gündem Radarı" }));
+    expect(workspaceNow().menu).toBeNull();
+  });
+
+  it("sağ tıkla taşınır; uçta ve gizlenemeyen sayfada komut kapalı", async () => {
+    mockApi();
+    renderSidebar("/");
+    await act(/^Gündem Radarı/, tr.command.menu.up);
+    const group = document.getElementById("menu-blog")!;
+    expect(within(group).getAllByRole("link").slice(0, 2).map((a) => a.textContent)).toEqual(["Gündem Radarı", "Blog Merkezi"]);
+    fireEvent.contextMenu(within(group).getAllByRole("link")[0]!);
+    expect(screen.getByRole("menuitem", { name: tr.command.menu.up }).hasAttribute("disabled")).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.contextMenu(screen.getAllByRole("link").find((a) => a.getAttribute("href") === "/")!);
+    expect(screen.getByRole("menuitem", { name: tr.command.menu.fixed }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("gizli sayfa adresle açılınca 'Tüm sayfalar' altında seçili; kapalıyken rozeti başlıkta", async () => {
+    setMenuLayout(purposeLayout(["blog"]));
+    mockApi({ "/api/calendar/summary": { today: "2026-10-16", counts: { overdue: 1, today: 2, week: 0, conditional: 0 }, due: [] } });
+    const first = renderSidebar("/");
+    const head = await allPages();
+    expect(head.getAttribute("aria-expanded")).toBe("false");
+    expect((await within(head).findByTitle(tr.calendar.navBadge(1, 2))).textContent).toBe("3");
+    expect(screen.queryByRole("link", { name: /^Kontrol Takvimi/ })).toBeNull();
+    first.unmount();
+
+    renderSidebar("/takvim");
+    expect((await allPages()).getAttribute("aria-expanded")).toBe("true");
+    const link = within(screen.getByRole("list", { name: tr.hud.side.all })).getByRole("link", { name: /^Kontrol Takvimi/ });
+    expect(link.getAttribute("aria-current")).toBe("page");
+    fireEvent.click(await allPages());
+    expect((await allPages()).className).toContain("hud-side-head-current");
   });
 });

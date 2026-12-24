@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 /**
- * İlk açılış karşılaması (2026-12-10): hiç projesi olmayan yeni kurulumda bir kez açılır, üç adımı anlatır ve Kurulum
- * sayfasına götürür (sihirbazın kendisi Kurulum'dur; burada ikinci bir kurulum akışı yazılmaz). "Daha sonra" bu
- * bilgisayarda bir daha göstermez. Sunucuda yalnız yöneticiye (proje ekleme yönetici işidir).
+ * İlk açılış karşılaması: hiç projesi olmayan yeni kurulumda bir kez açılır; dili ve kullanım amacını sorar, Kurulum
+ * sayfasına götürür (ikinci bir kurulum akışı yazılmaz). Amaç seçildiği an kaydedilir (dil değişince sayfa
+ * yenilenir) ve menü ona göre sadeleşir (`navLayout.ts`).
+ * Kapatılınca bu bilgisayarda bir daha açılmaz; ana sayfadaki "İlk adımlarınız" oradan sürer. Sunucuda yalnız yöneticiye.
  */
-import { FolderPlus, Radar, SearchCheck } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { persistLanguage, useProjects } from "@/api/hooks";
 import { isAdmin, useAuth } from "@/features/auth/context";
 import { LANG, LANGS, type Lang, switchLanguage } from "@/i18n/lang";
 import { tr } from "@/i18n/tr";
+import { setFirstSteps, useWorkspaceValue } from "@/lib/workspace";
+import { choosePurposes } from "@/navLayout";
+import { PurposePicker } from "./PurposePicker";
 import { Button, Dialog, Select } from "./ui";
 
 const KEY = "pcc.karsilama.goruldu";
@@ -38,27 +41,26 @@ export function WelcomeDialog() {
   const projects = useProjects();
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(seen);
+  const purposes = useWorkspaceValue("purposes");
   // Yalnız proje listesi gerçekten boş geldiyse (okunamadıysa ya da yükleniyorsa değil).
   const open = !dismissed && isAdmin(auth) && projects.isSuccess && projects.data.length === 0;
   const close = () => {
     markSeen();
     setDismissed(true);
+    setFirstSteps("acik");
   };
-  const start = () => {
+  const start = (to: string) => {
     close();
-    navigate("/kurulum");
+    navigate(to);
   };
-  const steps = [
-    { icon: FolderPlus, title: w.steps.folder, text: w.steps.folderText },
-    { icon: SearchCheck, title: w.steps.gsc, text: w.steps.gscText },
-    { icon: Radar, title: w.steps.crawl, text: w.steps.crawlText },
-  ];
   return (
     <Dialog open={open} onClose={close} title={w.title}
       footer={
         <>
           <Button variant="ghost" onClick={close}>{w.later}</Button>
-          <Button variant="primary" onClick={start}>{w.start}</Button>
+          {/* İki yol eşit durur: biri öne çıkarılmaz. */}
+          <Button onClick={() => start("/kurulum?yontem=asistan")}>{tr.setup.assistant.entry}</Button>
+          <Button onClick={() => start("/kurulum")}>{w.start}</Button>
         </>
       }>
       {/* Faz 91: ilk açılışta dil seçimi (değişince sayfa yeniden yüklenir, karşılama seçilen dilde yeniden açılır). */}
@@ -70,17 +72,9 @@ export function WelcomeDialog() {
         </Select>
       </label>
       <p className="text-sm text-muted">{w.intro}</p>
-      <ol className="mt-4 grid gap-3">
-        {steps.map((s, i) => (
-          <li key={s.title} className="flex items-start gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent">{i + 1}</span>
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-sm font-medium"><s.icon className="size-4 text-accent" aria-hidden />{s.title}</p>
-              <p className="text-xs text-muted">{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div className="mt-4">
+        <PurposePicker title={w.purposeTitle} hint={w.purposeHint} value={purposes} onChange={choosePurposes} />
+      </div>
       <p className="mt-3 text-xs text-muted">{w.note}</p>
     </Dialog>
   );

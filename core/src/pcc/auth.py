@@ -123,12 +123,16 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(dk, _unb64(expected))
 
 
-_COMMON = {"password", "parola123", "123456789012", "qwertyuiopas", "sifre123456", "admin1234567"}
+_COMMON = {"password", "parola123", "123456789012", "qwertyuiopas", "sifre123456", "admin1234567",
+           "12345678", "123456789", "1234567890", "password1", "parola12", "qwerty12", "qwertyui",
+           "admin123", "sifre123", "abcd1234", "abc12345"}
+
+PASSWORD_MIN_LENGTH = 8
 
 
 def check_password_policy(password: str, username: str) -> None:
-    if len(password) < 12:
-        raise AuthInputError("Parola en az 12 karakter olmalı")
+    if len(password) < PASSWORD_MIN_LENGTH:
+        raise AuthInputError("Parola en az 8 karakter olmalı")
     if len(password) > 256:
         raise AuthInputError("Parola en fazla 256 karakter olabilir")
     if len(set(password)) < 6:

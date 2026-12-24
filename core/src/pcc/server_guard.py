@@ -51,6 +51,7 @@ PASSWORD_CHANGE_ALLOWED = ("/api/auth/me", "/api/auth/password", "/api/auth/logo
 ADMIN_ONLY = ("/api/users", "/api/agents/", "/api/transfer", "/api/backups", "/api/credentials",
               "/api/appstore/accounts",  # Faz 48: mağaza geliştirici hesapları (dış hesap)
               "/api/hosting",  # Faz 83: hosting/reseller panel bağlantıları — reseller listesi başkalarının alan adları
+              "/api/setup/assistant",  # yapay zekâ ile kurulum: proje ekler, yardımcı başlatır
               "/api/terminal")  # Terminal: sunucuda kabuk açılmaz (servis ayrıca 400 döner)
 # Düzenleyici varsayılan olarak hiçbir şeyi değiştiremez; yalnız bu listedeki yollar (tam eşleşme) açıktır.
 # Yeni uç nokta eklenince buraya bilinçli olarak eklenmedikçe yalnız yönetici kullanır (güvenlik denetimi

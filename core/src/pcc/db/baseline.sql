@@ -1,7 +1,7 @@
--- baseline-version: 65
--- 0001..0065 migration'larının birleşik şeması.
+-- baseline-version: 66
+-- 0001..0066 migration'larının birleşik şeması.
 -- scripts/make_baseline.py üretir; elle düzenlenmez. Boş veritabanında migrate() bunu çalıştırır
--- ve 1..65 sürümlerini uygulanmış yazar.
+-- ve 1..66 sürümlerini uygulanmış yazar.
 
 CREATE TABLE app_meta (
   key   TEXT PRIMARY KEY,

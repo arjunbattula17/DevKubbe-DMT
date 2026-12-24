@@ -123,10 +123,13 @@ class Inbox:
             if r["status"] in by_status:
                 by_status[r["status"]] = r["n"]
         counts = {**counts, "by_status": by_status}
+        # Kurban talebi yalnız kurban sitelerine özgüdür: süzgeçte böyle bir mesaj varsa görünür.
+        kurban = self.db.one(f"SELECT 1 FROM inbox_messages WHERE kind='kurban'{where} LIMIT 1", args)  # noqa: S608
+        kinds = [k for k in model.KINDS if k != "kurban" or kurban]
         return {
             "projects": projects,
             "counts": counts,
-            "kinds": [{"key": k, "label": model.KIND_TR[k]} for k in model.KINDS],
+            "kinds": [{"key": k, "label": model.KIND_TR[k]} for k in kinds],
             "statuses": [{"key": k, "label": model.STATUS_TR[k]} for k in model.STATUSES],
         }
 

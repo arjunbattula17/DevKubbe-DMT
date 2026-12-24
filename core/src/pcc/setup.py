@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 from pcc.discovery import _stack, domain_hints, run_git
 from pcc.localrepo import _repo_conn, inspect_folder
 from pcc.projects import ProjectError, normalize_host, slugify
+from pcc.team import access
 
 if TYPE_CHECKING:
     from pcc.services import Services
@@ -126,9 +127,10 @@ class Setup:
 
     # --- proje ekle + analiz ----------------------------------------------------------------------
     def add_project(self, path: str, *, name: str | None = None, domain: str | None = None,
-                    actor: str = "kullanici") -> dict[str, Any]:
-        """Klasörü proje olarak ekler. Alan adı verilirse ilk tarama kuyruğa konur; verilmezse proje yine eklenir
-        (git deposuysa yayın/içerik özellikleri çalışır) ama dış tarama için alan adı gerektiği açıkça söylenir."""
+                    crawl: bool = True, actor: str = "kullanici") -> dict[str, Any]:
+        """Klasörü proje olarak ekler. Alan adı verilirse ilk tarama kuyruğa konur (`crawl=False` ise konmaz);
+        verilmezse proje yine eklenir (git deposuysa yayın/içerik özellikleri çalışır) ama dış tarama için alan adı
+        gerektiği açıkça söylenir."""
         self._desktop_only()
         folder = self._folder(path)
         host = normalize_host(domain) if domain and domain.strip() else None
@@ -148,6 +150,39 @@ class Setup:
         is_git = (folder / ".git").exists()
         if is_git:
             connections.append(_repo_conn(inspect_folder(folder), path=repo_path))
+        project = self.svc.projects.create({"name": title, "slug": self._free_slug(title), "primary_domain": host,
+                                            "connections": connections}, actor=actor)
+        project_id = int(project["id"])
+        job_id = self.start_first_crawl(project_id, project["name"]) if host and crawl else None
+        self.svc.audit.record(
+            "setup.add_project", f"Kurulum: klasör proje olarak eklendi: {project['name']}", actor_type="user",
+            actor=actor, project_id=project_id, entity_type="project", entity_id=project_id,
+            # Git deposu olmayan klasör projeye bağlanmaz; kurulum planı tekrar uygulanınca buradan tanınır.
+            details={"git": is_git, "alan_adi": host, "tarama_isi": job_id, "klasor": repo_path})
+        notes: list[str] = []
+        if not host:
+            notes.append("Alan adı verilmedi: dış tarama yapılamaz. Proje ayrıntısından alan adını ekleyin.")
+        if not is_git:
+            notes.append("Klasör git deposu değil: yayın ve içerik özellikleri kapalı, yalnız site taraması çalışır.")
+        return {"project_id": project_id, "slug": project["slug"], "name": project["name"], "job_id": job_id,
+                "crawl_started": job_id is not None, "git": is_git, "notes_tr": notes}
+
+    def add_domain(self, domain: str, *, name: str | None = None, actor: str = "kullanici") -> dict[str, Any]:
+        """Klasörü olmayan projeyi yalnız alan adıyla ekler (sunucuda da çalışır). Taramayı başlatmaz."""
+        host = normalize_host(domain)
+        title = (name or host).strip() or host
+        project = self.svc.projects.create(
+            {"name": title, "slug": self._free_slug(title), "primary_domain": host}, actor=actor)
+        return {"project_id": int(project["id"]), "slug": project["slug"], "name": project["name"]}
+
+    def start_first_crawl(self, project_id: int, name: str) -> int:
+        """İlk taramayı kuyruğa koyar (bilinen tarayıcı kuralları ve bütçesiyle); iş numarasını döndürür."""
+        job_id, _ = self.svc.queue.enqueue(
+            "crawl.project", project_id=project_id, payload={"project_id": project_id},
+            dedupe_key=f"crawl.project:{project_id}", title_tr=f"{name}: ilk analiz (kurulum)")
+        return job_id
+
+    def _free_slug(self, title: str) -> str:
         base = slugify(title)
         if len(base) < 2:  # kısa ad en az 2 karakter
             base = f"proje-{base}"
@@ -156,25 +191,7 @@ class Setup:
             if not self.svc.db.one("SELECT 1 FROM projects WHERE slug=?", (slug,)):
                 break
             slug = f"{base[:55]}-{i}"
-        project = self.svc.projects.create(
-            {"name": title, "slug": slug, "primary_domain": host, "connections": connections}, actor=actor)
-        project_id = int(project["id"])
-        job_id: int | None = None
-        if host:
-            job_id, _ = self.svc.queue.enqueue(
-                "crawl.project", project_id=project_id, payload={"project_id": project_id},
-                dedupe_key=f"crawl.project:{project_id}", title_tr=f"{project['name']}: ilk analiz (kurulum)")
-        self.svc.audit.record(
-            "setup.add_project", f"Kurulum: klasör proje olarak eklendi: {project['name']}", actor_type="user",
-            actor=actor, project_id=project_id, entity_type="project", entity_id=project_id,
-            details={"git": is_git, "alan_adi": host, "tarama_isi": job_id})
-        notes: list[str] = []
-        if not host:
-            notes.append("Alan adı verilmedi: dış tarama yapılamaz. Proje ayrıntısından alan adını ekleyin.")
-        if not is_git:
-            notes.append("Klasör git deposu değil: yayın ve içerik özellikleri kapalı, yalnız site taraması çalışır.")
-        return {"project_id": project_id, "slug": project["slug"], "name": project["name"], "job_id": job_id,
-                "crawl_started": job_id is not None, "git": is_git, "notes_tr": notes}
+        return slug
 
     # --- durum ------------------------------------------------------------------------------------
     def status(self) -> dict[str, Any]:
@@ -203,7 +220,21 @@ class Setup:
                              "pages": pages, "open_findings": findings,
                              "last_crawl_at": run["finished_at"] or run["started_at"] if run else None})
         return {"desktop": not self.svc.cfg.server, "projects": projects,
-                "rules": self.svc.strategies.setup_status(), "tools": self.tools()}
+                "rules": self.svc.strategies.setup_status(), "tools": self.tools(), "has": self._has_data()}
+
+    def _has_data(self) -> dict[str, bool]:
+        """Hangi sayfanın gösterecek kaydı var (arayüz, verisi olan sayfanın yerine tanıtım göstermez). Yalnız var/yok;
+        proje kayıtları kişinin görebildiği projelerle sınırlıdır."""
+        cond, args = access.project_filter("project_id", access.visible_projects(self.svc.db), allow_null=False)
+        where = f" WHERE {cond}" if cond else ""
+
+        def any_row(*tables: str) -> bool:
+            return any(self.svc.db.one(f"SELECT 1 FROM {t}{where} LIMIT 1", args) for t in tables)  # noqa: S608
+
+        return {"blog": any_row("blog_posts"), "findings": any_row("findings"), "review": any_row("review_items"),
+                "tasks": any_row("tasks"), "seo": bool(self.svc.db.one("SELECT 1 FROM seo_works LIMIT 1")),
+                "indexing": any_row("index_batch_items", "indexnow_submissions", "url_inspections",
+                                    "gsc_index_reasons")}
 
     def tools(self) -> dict[str, Any]:
         """Bu bilgisayardaki araçlar (yalnız varlık; çalıştırılmaz). Sunucu kipinde araçlar kullanıcının bilgisayarında
@@ -211,7 +242,10 @@ class Setup:
         out: dict[str, Any] = {}
         if self.svc.cfg.server:
             return out
-        for key, exe in (("claude", "claude"), ("git", "git"), ("ollama", "ollama"), ("chrome", "chrome")):
-            found = shutil.which(exe)
-            out[key] = {"found": bool(found)}
+        from pcc.indexing.chrome import chrome_path
+
+        for key in ("claude", "git", "ollama"):
+            out[key] = {"found": bool(shutil.which(key))}
+        # Chrome kurulumu PATH'e yazılmaz: dizine ekleme motorunun baktığı kurulum klasörlerine bakılır.
+        out["chrome"] = {"found": bool(chrome_path() or shutil.which("chrome"))}
         return out

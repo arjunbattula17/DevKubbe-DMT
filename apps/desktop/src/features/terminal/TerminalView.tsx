@@ -29,6 +29,8 @@ export interface TerminalHandle {
   find(query: string, direction: "next" | "prev"): boolean;
   clearFind(): void;
   hasSelection(): boolean;
+  /** Metni yazma satırına yapıştırır (köşeli yapıştırma kipiyle; Enter gönderilmez). */
+  insert(text: string): void;
 }
 
 interface Props {
@@ -44,6 +46,8 @@ interface Props {
   accent?: string;
   /** Yapay zeka oturumu: mesaj gönderme / çalışma / sıra sizde görselleri açılır (Faz 84e). */
   fx?: boolean;
+  /** false: çıktıdaki adresler tıklanır bağlantı olmaz (kurulum sohbeti). */
+  links?: boolean;
   onPaletteKey: () => void;
   /** Oturum bittiyse çıktı tükenince `onExit` gelir; yazma yapılmaz. */
   onStream: (state: StreamState) => void;
@@ -126,6 +130,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     },
     clearFind: () => search.current?.clearDecorations(),
     hasSelection: () => Boolean(term.current?.hasSelection()),
+    insert: (text) => {
+      term.current?.paste(text);
+      term.current?.focus();
+    },
   }), []);
 
   // Ekranı kur / yık (oturum başına bir kez).
@@ -147,6 +155,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       rightClickSelectsWord: true,
       theme: themeFor(cb.current.accent),
       windowsPty: { backend: "conpty", buildNumber: 22621 },
+      ...(cb.current.links === false ? { linkHandler: { activate: () => undefined } } : {}),
     });
     const fitAddon = new FitAddon();
     const searchAddon = new SearchAddon();
@@ -154,7 +163,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     t.loadAddon(searchAddon);
     t.loadAddon(new Unicode11Addon());
     t.unicode.activeVersion = "11";
-    t.loadAddon(new WebLinksAddon((_e, uri) => void getBridge().then((b) => b.openUrl(uri))));
+    if (cb.current.links !== false) t.loadAddon(new WebLinksAddon((_e, uri) => void getBridge().then((b) => b.openUrl(uri))));
     t.open(el);
     term.current = t;
     fit.current = fitAddon;

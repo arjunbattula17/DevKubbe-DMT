@@ -35,6 +35,10 @@ RESULT_TR = {
 # Faz 63: "Tarandı - şu anda dizine eklenmemiş" (crawled) bilerek yok — Google sayfayı görmüş ve almamış; istek
 # göndermek bunu çözmez, günlük hakkı boşa harcar. O sayfalar içerik görevine gider (reasons.py crawled_not_indexed).
 COVERAGE_PATTERNS = ("%bilinmiyor%", "%unknown to google%", "%keşfedildi%", "%discovered%")
+# Google'ın eski bir hata yüzünden almadığı sayfa (404, noindex, 5xx): yalnız DevKubbe sayfayı Google'ın son
+# taramasından SONRA açık ve noindex'siz gördüyse sıraya girer (service.google_candidates). robots.txt engeli yok:
+# tarayıcı Googlebot kurallarını ayrıca ölçmediği için kalktığı doğrulanamaz.
+RECOVERED_PATTERNS = ("%(404)%", "%not found%", "%noindex%", "%5xx%")
 LOW_PRIORITY_PATHS = ("%/etiket/%", "%/tag/%", "%/sayfa/%", "%/page/%")
 
 CREDENTIAL_BING_PREFIX = "bing:"

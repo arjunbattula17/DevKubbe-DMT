@@ -714,6 +714,39 @@ def test_google_candidates_skip_crawled_not_indexed(svc: Services) -> None:
     assert urls == ["https://ornek.com/kesif"]
 
 
+def test_google_candidates_recovered_pages_first(svc: Services) -> None:
+    """Google'ın eski 404/noindex/5xx kaydı duran sayfa, yalnız sonradan açık ve noindex'siz görüldüyse, başa girer."""
+    pid = make_project(svc)
+    kapsam = {"acildi": ("Bulunamadı (404)", "INDEXING_ALLOWED"),
+              "noindex-kalkti": ("'noindex' etiketi tarafından hariç tutuldu", "BLOCKED_BY_META_TAG"),
+              "sunucu": ("Sunucu hatası (5xx)", "INDEXING_ALLOWED"),
+              "noindex-duruyor": ("'noindex' etiketi tarafından hariç tutuldu", "BLOCKED_BY_META_TAG"),
+              "eski-kontrol": ("Bulunamadı (404)", "INDEXING_ALLOWED"),
+              "hala-yok": ("Bulunamadı (404)", "INDEXING_ALLOWED"),
+              "olculmedi": ("Bulunamadı (404)", "INDEXING_ALLOWED"),
+              "haritada-degil": ("Bulunamadı (404)", "INDEXING_ALLOWED"),
+              "kesif": ("Keşfedildi - şu anda dizine eklenmemiş", "INDEXING_ALLOWED")}
+    for ad, (coverage, indexing) in kapsam.items():
+        url = f"https://ornek.com/{ad}"
+        add_page(svc, pid, url, in_sitemap=int(ad != "haritada-degil"), state="removed" if ad == "hala-yok" else "ok")
+        svc.indexing.store_inspection(pid, "sc-domain:ornek.com", url, {"inspectionResult": {"indexStatusResult": {
+            "verdict": "NEUTRAL", "coverageState": coverage, "indexingState": indexing,
+            "lastCrawlTime": "2026-12-01T10:00:00Z"}}})
+        checked = "2026-11-20T03:00:00+00:00" if ad == "eski-kontrol" else "2026-12-20T03:00:00+00:00"
+        with svc.db.tx() as c:
+            page = c.execute("SELECT id FROM pages WHERE project_id=? AND url=?", (pid, url)).fetchone()[0]
+            c.execute("UPDATE pages SET last_status=?, last_checked_at=? WHERE id=?",
+                      (404 if ad == "hala-yok" else 200, checked, page))
+            if ad != "olculmedi":
+                robots = "noindex, follow" if ad == "noindex-duruyor" else "index, follow"
+                snap = c.execute("INSERT INTO page_snapshots(page_id, fetched_at, status, fields_json,"
+                                 " extractor_version) VALUES (?, ?, 200, ?, 'test')",
+                                 (page, checked, json.dumps({"robots": robots}))).lastrowid
+                c.execute("UPDATE pages SET current_snapshot_id=? WHERE id=?", (snap, page))
+    urls = [r["url"].rsplit("/", 1)[1] for r in svc.indexing.google_candidates(pid, 20)]
+    assert set(urls[:3]) == {"acildi", "noindex-kalkti", "sunucu"} and urls[3:] == ["kesif"]
+
+
 def test_google_daily_tick_respects_auto_approve(svc: Services) -> None:
     from types import SimpleNamespace
 

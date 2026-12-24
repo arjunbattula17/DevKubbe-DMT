@@ -91,7 +91,10 @@ def resolve_exe(name: str, extra_paths: tuple[str, ...] = ()) -> str | None:
 def build_argv(exe: str, args: tuple[str, ...] | list[str]) -> list[str]:
     """`.cmd`/`.bat` dosyaları (npm ile kurulan araçlar) doğrudan çalıştırılamaz; cmd.exe üzerinden başlatılır."""
     if exe.lower().endswith((".cmd", ".bat")):
-        return ["cmd.exe", "/d", "/c", exe, *args]
+        # Tırnaklanacak bir bağımsız değişken varsa cmd.exe satırın ilk ve son tırnağını atar, komut bozulur; satır
+        # `call` ile başlayınca tırnaklar yerinde kalır.
+        call = ["call"] if any(not a or " " in a or "	" in a for a in args) else []
+        return ["cmd.exe", "/d", "/c", *call, exe, *args]
     return [exe, *args]
 
 

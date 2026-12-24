@@ -15,6 +15,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from pcc.services import Services
+from pcc.terminal.service import TerminalError
+from pcc.terminal.speech import MAX_AUDIO_BYTES, MAX_SECONDS
 
 router = APIRouter(prefix="/api/terminal")
 
@@ -143,3 +145,40 @@ async def stream(request: Request, session_id: str, offset: int = Query(default=
             terminal.unsubscribe(s, ev)
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+
+
+# --- sesle yazma (yerel Whisper) ---------------------------------------------------------------------------------
+class SpeechInstallIn(BaseModel):
+    confirm: bool = False
+    model: str = Field(default="turbo", max_length=16)
+
+
+@router.get("/speech")
+def speech_status(request: Request) -> dict[str, Any]:
+    return svc_of(request).terminal.speech.status()
+
+
+@router.post("/speech/install", status_code=202)
+def speech_install(request: Request, body: SpeechInstallIn) -> dict[str, Any]:
+    """Modeli indirir (turbo ~1,6 GB, small ~486 MB); onay penceresinden gelir (`confirm: true`)."""
+    if not body.confirm:
+        raise TerminalError("İndirme için onay gerekli")
+    return svc_of(request).terminal.speech.install(body.model)
+
+
+@router.post("/speech/warm")
+def speech_warm(request: Request) -> dict[str, Any]:
+    return svc_of(request).terminal.speech.warm()
+
+
+@router.post("/speech/transcribe")
+async def speech_transcribe(request: Request, lang: str = Query(default="tr", max_length=5)) -> dict[str, Any]:
+    """Gövde: 16 kHz tek kanal 16 bit WAV (arayüz tarayıcıda dönüştürür). Ses diske/loga yazılmaz."""
+    speech = svc_of(request).terminal.speech
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > MAX_AUDIO_BYTES:
+            raise TerminalError(f"Kayıt çok uzun; en çok {MAX_SECONDS} saniye konuşabilirsiniz")
+    return await asyncio.to_thread(speech.transcribe, bytes(data), lang)
+

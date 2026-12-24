@@ -113,7 +113,7 @@ class GoogleAuth:
 
     def _client(self) -> dict[str, str]:
         if not self.client_configured():
-            raise GoogleAuthError("Google OAuth istemci dosyası girilmemiş (gsc-panel'den aktar ya da yapıştır)")
+            raise GoogleAuthError("Google OAuth istemci dosyası girilmemiş (İndeksleme → Bağlantılar)")
         return json.loads(self.svc.credentials.get_secret(CLIENT_LABEL))
 
     # --- belirteç -----------------------------------------------------------------------------------

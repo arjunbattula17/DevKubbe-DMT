@@ -992,8 +992,8 @@ export const useCheckAppStoreListing = (projectId: number) =>
 
 // --- Faz 48: Uygulamalar bölümü ---------------------------------------------------------------------------
 
-export const useApps = () =>
-  useQuery({ queryKey: ["apps", "list"], queryFn: ({ signal }) => get<AppSummary[]>("/api/apps", signal), enabled: useReady() });
+export const useApps = (enabled = true) =>
+  useQuery({ queryKey: ["apps", "list"], queryFn: ({ signal }) => get<AppSummary[]>("/api/apps", signal), enabled: useReady() && enabled });
 
 export const useApp = (id: number) =>
   useQuery({ queryKey: ["apps", "detail", id], queryFn: ({ signal }) => get<AppDetail>(`/api/apps/${id}`, signal), enabled: useReady() && id > 0 });
@@ -1263,11 +1263,11 @@ export const useStrategySetup = () =>
 
 /** Kurulum sayfası (Faz 83): proje analizi sürerken sık, bitince seyrek yenilenir. "Hiç taranmadı" (not_crawled)
  * kalıcı olabilir (ör. etkin olmayan proje gece taranmaz): sık yoklamaz; tarama bitince `crawl.finished` olayı tazeler. */
-export const useSetupStatus = () =>
+export const useSetupStatus = (enabled = true) =>
   useQuery({
     queryKey: ["setup", "status"],
     queryFn: ({ signal }) => get<SetupStatus>("/api/setup/status", signal),
-    enabled: useReady(),
+    enabled: useReady() && enabled,
     refetchInterval: (q) => (q.state.data?.projects.some((p) => p.analysis === "running") ? 5000 : 30000),
   });
 
@@ -1302,6 +1302,16 @@ export const useHostingAddProject = () =>
   useAction(({ name, domain }: { name: string; domain: string }) =>
     post<{ project_id: number; name: string; job_id: number; crawl_started: boolean }>(`/api/hosting/${encodeURIComponent(name)}/add-project`, { domain }),
     [["hosting"], ["setup"], ["projects"], ["jobs"], ["dashboard"]]);
+
+/** Yalnız site adresiyle proje: var olan proje ekleme ve tarama uçları. Tarama başlatılamazsa proje kalır, nedeni ayrı
+ * döner (bütün işlemi yeniden denemek "alan adı başka projede" hatası verirdi). */
+export const useAddSiteByAddress = () =>
+  useAction(async ({ host, name }: { host: string; name: string }) => {
+    const p = await post<ProjectDetail>("/api/projects", { name, primary_domain: host });
+    const crawl_error = await post<unknown>(`/api/projects/${p.id}/crawl`, { mode: "full" })
+      .then(() => null, (e: unknown) => (e instanceof Error ? e.message : tr.errors.generic));
+    return { project_id: p.id, name: p.name, crawl_started: crawl_error === null, crawl_error, notes_tr: [] as string[] };
+  }, [["setup"], ["projects"], ["jobs"], ["dashboard"]]);
 
 export const useSetupPickFolder = () => useAction(() => post<{ path: string | null }>("/api/setup/pick-folder"));
 
@@ -1766,11 +1776,23 @@ export const useLocalRepoPullAll = () =>
 
 export const useLocalRepoPushOne = () =>
   useAction(({ id, message }: { id: number; message: string }) =>
-    post<LocalRepoResult>(`/api/localrepo/${id}/commit-push`, { confirm: true, message }), [["localrepo"], ["audit"]]);
+    post<LocalRepoResult>(`/api/localrepo/${id}/commit-push`, { confirm: true, message }), [["localrepo"], ["localrepoNav"], ["audit"]]);
 
 export const useLocalRepoPushAll = () =>
   useAction((message: string) => post<LocalRepoResult[]>("/api/localrepo/commit-push-all", { confirm: true, message }),
-    [["localrepo"], ["deployQueue"], ["audit"]]);
+    [["localrepo"], ["localrepoNav"], ["deployQueue"], ["audit"]]);
+
+/** Menüdeki "push bekliyor" rozeti: taramasız (fetch yok) yerel durum, dakikada bir ve pencereye dönülünce. Push
+ * çoğu zaman DevKubbe dışından (panel, terminal) yapılır; rozet bunu en geç bir dakikada görür. */
+export const useLocalRepoNav = (enabled = true) =>
+  useQuery({
+    queryKey: ["localrepoNav"],
+    queryFn: ({ signal }) => get<LocalRepoPending>("/api/localrepo/pending", signal),
+    enabled: useReady() && enabled,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    staleTime: 30_000,
+  });
 
 /** Toplu push'un deploy sırası; "localrepo.queue" olayıyla anında, sıra doluyken ayrıca 10 sn'de bir tazelenir. */
 export const useDeployQueue = () =>
@@ -1925,11 +1947,11 @@ export const useBlogSetSource = () =>
 type Enqueued = { job_id: number; created: boolean };
 
 /** Google girişi beklenirken ve Chrome açılırken durum sık yenilenir. */
-export const useIndexingStatus = () =>
+export const useIndexingStatus = (enabled = true) =>
   useQuery({
     queryKey: ["indexing", "status"],
     queryFn: ({ signal }) => get<IndexingStatus>("/api/indexing/status", signal),
-    enabled: useReady(),
+    enabled: useReady() && enabled,
     refetchInterval: (q) => (q.state.data?.google.login.state === "waiting" ? 2000 : 30000),
   });
 
@@ -2221,11 +2243,11 @@ export interface InboxFilter {
   offset: number;
 }
 
-export const useInboxOverview = () =>
+export const useInboxOverview = (enabled = true) =>
   useQuery({
     queryKey: ["inbox", "overview"],
     queryFn: ({ signal }) => get<InboxOverview>("/api/inbox", signal),
-    enabled: useReady(),
+    enabled: useReady() && enabled,
     refetchInterval: 60_000,
   });
 
@@ -2278,11 +2300,11 @@ export interface RadarFilter {
   offset: number;
 }
 
-export const useRadarOverview = () =>
+export const useRadarOverview = (enabled = true) =>
   useQuery({
     queryKey: ["radar", "overview"],
     queryFn: ({ signal }) => get<RadarOverview>("/api/radar", signal),
-    enabled: useReady(),
+    enabled: useReady() && enabled,
     refetchInterval: 120_000,
   });
 
@@ -2397,11 +2419,11 @@ export const useRadarReport = (day: string | null) =>
 
 // --- Faz 80: Büyüme Deneyleri (Trafik > Büyüme Deneyleri) --------------------------------------------------------------
 
-export const useGrowthOverview = (projectId: number | null) =>
+export const useGrowthOverview = (projectId: number | null, enabled = true) =>
   useQuery({
     queryKey: ["growth", "overview", projectId],
     queryFn: ({ signal }) => get<GrowthOverview>(`/api/growth/overview${projectId ? `?project_id=${projectId}` : ""}`, signal),
-    enabled: useReady(),
+    enabled: useReady() && enabled,
   });
 
 export const useGrowthExperiments = (projectId: number | null) =>

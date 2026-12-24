@@ -141,7 +141,7 @@ describe("Blog Merkezi düzeni", () => {
     expect(within(summary).getByText("Toplam yazı").parentElement?.textContent).toContain("8");
     expect(within(summary).getByText("Yayın sorunu").parentElement?.textContent).toContain("1 sitede");
     expect(within(summary).getByText("Push bekliyor").parentElement?.textContent).toContain("Hiçbir sitede yok");
-    expect(within(summary).getByText("1 sitenin taslakları görünmez (veritabanlı)")).toBeTruthy();
+    expect(within(summary).getByText("1 sitenin taslakları görünmez")).toBeTruthy();
 
     const sites = screen.getByRole("complementary", { name: "Siteler" });
     expect(within(sites).getByText("1 sorun")).toBeTruthy();

@@ -85,6 +85,13 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0 if not result["failed"] else 1
 
+    if args.speech_selftest:
+        from pcc.terminal.speech import selftest as speech_selftest
+
+        result = speech_selftest()
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["ok"] else 1
+
     if args.command:
         return cli.run(args)
     return serve(args)
@@ -114,6 +121,15 @@ def serve(args: argparse.Namespace) -> int:
     if not lock.acquire():
         print(f"Bu veri klasörünü başka bir DevKubbe çekirdeği kullanıyor: {paths.root}", file=sys.stderr)
         return EXIT_LOCKED
+    if not server_mode:
+        # Sesle yazma kütüphanesi kullanılıyorsa DLL'leri başka iş parçacığı yokken yükle (bkz. speech.preload).
+        from pcc.terminal.speech import preload
+
+        log = logging.getLogger("pcc")
+        try:
+            preload(paths.data)
+        except Exception:
+            log.exception("Sesle yazma kütüphanesi önceden yüklenemedi")
     try:
         return _serve_locked(args, paths, net, host, port)
     finally:

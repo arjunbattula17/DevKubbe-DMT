@@ -10,6 +10,7 @@ import { setEndpoint } from "@/api/client";
 import { CoreProvider } from "@/api/core";
 import type { InboxList, InboxMessage, InboxOverview, InboxProject } from "@/api/types";
 import { AuthGate } from "@/features/auth/AuthGate";
+import { tr } from "@/i18n/tr";
 import { InboxPage, newToken } from "./InboxPage";
 
 type Handler = (url: URL, init?: RequestInit) => { status: number; body?: unknown } | undefined;
@@ -26,13 +27,13 @@ function mockApi(handler: Handler) {
   return fn;
 }
 
-function renderPage() {
+function renderPage(path = "/gelen-mesajlar") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <CoreProvider>
         <AuthGate>
-          <MemoryRouter initialEntries={["/gelen-mesajlar"]}>
+          <MemoryRouter initialEntries={[path]}>
             <InboxPage />
           </MemoryRouter>
         </AuthGate>
@@ -110,6 +111,16 @@ function api(state: { messages: InboxMessage[] }, posts: { path: string; body: u
 }
 
 describe("Gelen Mesajlar", () => {
+  it("Bağlantılar sekmesi adresle açılır; adres boşsa Mesajlar", async () => {
+    mockApi((url) => (url.pathname === "/api/inbox" ? { status: 200, body: overview } : { status: 200, body: { items: [], total: 0 } }));
+    const views = tr.inbox.views;
+    const first = renderPage("/gelen-mesajlar?sekme=sources");
+    expect((await screen.findByRole("radio", { name: views.sources })).getAttribute("aria-checked")).toBe("true");
+    first.unmount();
+    renderPage();
+    expect((await screen.findByRole("radio", { name: views.messages })).getAttribute("aria-checked")).toBe("true");
+  });
+
   it("mesajları listeler, süzgeçleri isteğe yazar", async () => {
     const posts: { path: string; body: unknown }[] = [];
     const fetchMock = mockApi(api({ messages: [msg(1), msg(2, { status: "okundu", status_tr: "Okundu", name: null, kind: "talep", form: "Tur teklif formu" })] }, posts));

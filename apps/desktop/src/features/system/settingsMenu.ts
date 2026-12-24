@@ -12,6 +12,7 @@ import {
   Info,
   KeyRound,
   type LucideIcon,
+  PanelLeft,
   Radar,
   ScrollText,
   Server,
@@ -47,6 +48,7 @@ export const SETTINGS_MENU: SettingsMenuGroup[] = [
     key: "basic",
     items: [
       { key: "genel", path: "/ayarlar/genel", icon: SlidersHorizontal },
+      { key: "menu", path: "/ayarlar/menu", icon: PanelLeft },
       { key: "projeler", path: "/projeler", icon: FolderKanban },
       { key: "bildirimler", path: "/ayarlar/bildirimler", icon: Bell },
     ],

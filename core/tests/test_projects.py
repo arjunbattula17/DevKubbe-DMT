@@ -52,6 +52,8 @@ def test_proje_yasam_dongusu(svc: Services) -> None:
         svc.projects.create({"name": "Örnek Umre"})
     with pytest.raises(ProjectError, match="başka bir projeye ait"):
         svc.projects.create({"name": "Başka", "primary_domain": "ornekumre.com"})
+    with pytest.raises(ProjectError, match="başka bir projeye ait"):  # kısa ad da çakışsa neden alan adıdır
+        svc.projects.create({"name": "Örnek Umre", "primary_domain": "ornekumre.com"})
 
     p2 = svc.projects.update(p["id"], {"description": "Umre turları karşılaştırma", "tags": ["umrah"]})
     assert p2["description"] == "Umre turları karşılaştırma" and p2["tags"] == ["umrah"]

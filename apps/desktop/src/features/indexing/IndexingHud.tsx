@@ -226,7 +226,9 @@ export function QuotaGauge({ google, waiting }: { google: IndexingGoogleQuota; w
         <div className="idx-quota-side">
           <ul className="idx-legend">
             <li data-cell="pcc"><i aria-hidden />{h.legendItem(h.legend.pcc, google.pcc_used)}</li>
-            <li data-cell="panel"><i aria-hidden />{h.legendItem(h.legend.panel, google.gsc_panel_used)}</li>
+            {(google.gsc_panel_copy_at !== null || google.gsc_panel_used > 0) && (
+              <li data-cell="panel"><i aria-hidden />{h.legendItem(h.legend.panel, google.gsc_panel_used)}</li>
+            )}
             <li data-cell={free}><i aria-hidden />{google.kota_at ? h.legend.blocked : h.legendItem(h.legend.free, google.remaining)}</li>
           </ul>
           <div className="idx-lane" data-kind={kind}>

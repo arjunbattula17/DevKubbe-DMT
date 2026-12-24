@@ -110,17 +110,21 @@ class Images:
             " AND last_fetched_at IS NOT NULL", (project_id,)) or {}
         # İndirme gerektiren filtreler hiç indirme yapılmadıysa ölçülmemiştir: 0 değil, None döner (kural 6).
         unmeasured = not fetched.get("n")
+        # Site hiç taranmadıysa sayfadan okunan sayılar da (alt metni, og:image, sahipsiz…) ölçülmemiştir.
+        crawled = total > 0 or self.db.scalar(
+            "SELECT 1 FROM pages WHERE project_id=? AND current_snapshot_id IS NOT NULL LIMIT 1",
+            (project_id,)) is not None
         filters: list[dict[str, Any]] = []
         for k, v in counts.items():
             item: dict[str, Any] = {"kind": k, "title_tr": FILTER_TITLES_TR[k], "detail_tr": FILTER_DETAILS_TR[k],
                                     "needs_fetch": k in NEEDS_FETCH,
-                                    "count": None if unmeasured and k in NEEDS_FETCH else v}
+                                    "count": None if not crawled or (unmeasured and k in NEEDS_FETCH) else v}
             if k == "no_cover":
                 # Kapak seçicili sayfa tipi yoksa ya da hiçbir sayfa bu seçiciyle ölçülmediyse sayı yok (kural 6).
                 item["count"] = cover["missing"] if cover["measured"] else None
                 item["cover"] = {key: cover[key] for key in ("eligible", "measured", "unmeasured", "types")}
             filters.append(item)
-        return {"project_id": project_id, "total": total, "fetched": int(fetched.get("n") or 0),
+        return {"project_id": project_id, "crawled": crawled, "total": total, "fetched": int(fetched.get("n") or 0),
                 "last_fetched_at": fetched.get("last"), "filters": filters}
 
     # --- kapak görseli (Faz 54) ----------------------------------------------------------------------------

@@ -165,7 +165,8 @@ _PANEL_MARKERS = ("dizine ekle", "dizine eklenmesini", "url denetimi", "yeniden 
                   "manuel işlem", "coolify", "yeniden dağıt", "bing webmaster", "play console'da", "yönetim chrome")
 _PANEL_BLOCKERS = ("karar", "isteyip istemediğine", "istiyorsan", "şifre", "parola", "anahtar", ".p8", "giriş yap",
                    "kaydol", "robot", "değişiklikleri gönder", "numaranı", "fenomen", "ödeme", "sen aç",
-                   "mülkünü", "bağla", "başarısız olursa")
+                   "mülkünü", "bağla", "başarısız olursa", "github'a gönder", "gönder (push)", "dağıtma yapma",
+                   "sanal pos")
 
 
 def panel_hint(title: str, user_step: str | None = None) -> bool:

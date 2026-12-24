@@ -4,6 +4,23 @@ All notable changes to DevKubbe are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The section of a version becomes its GitHub Release notes (`scripts/release_manifest.py`).
 
+## [0.9.6] - 2026-12-24
+
+### Added
+- First run: a welcome step asks what you will use DevKubbe for and tidies the menu accordingly; the home page shows
+  "Your first steps" and the menu shows an entry while the setup is unfinished.
+- Setup with an AI assistant (administrators only): chat with an assistant installed on your computer, or copy the
+  prompt into any assistant and paste the plan back. Nothing is added until you review the plan and confirm it.
+- Pages whose requirements are missing show an introduction with the next step, and open by themselves once the
+  requirement is met.
+- "What is this page for?" help on every page title, with explanations of the terms used there.
+- Settings › Menu layout: hide and reorder pages; "All pages" always lists everything.
+- Projects can be added with only a site address; a folder is no longer required.
+
+### Changed
+- Values that were never measured are shown as "not measured yet" instead of 0.
+- A connection that was never set up is no longer counted as a connection problem.
+
 ## [0.9.0] - 2026-12-14
 
 First public open-source release under the MIT License.

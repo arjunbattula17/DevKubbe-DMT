@@ -10,6 +10,7 @@ import type { AppStorePlatform, AppSummary } from "@/api/types";
 import { Badge, Button, Dialog, EmptyState, ErrorNote, Field, FieldGroup, Input, Segmented, Select, Spinner, Table, Td } from "@/components/ui";
 import { HudBackdrop } from "@/components/HudBackdrop";
 import { useCan } from "@/features/auth/context";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { once, sayi } from "@/lib/format";
 import { useTabParam } from "@/lib/useTabParam";
@@ -518,6 +519,7 @@ export function AppsPage() {
           <span>{h.brand}</span>
           <em>{h.brandSub}</em>
         </div>
+        <PageHelp extra={s.subtitle} />
         <TopPills />
         <div className="hud-page-actions">
           <div className="app-seg" role="group" aria-label={h.tabs}>

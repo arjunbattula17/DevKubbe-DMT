@@ -7,6 +7,7 @@ import type { NotificationItem } from "@/api/types";
 import { NOTE_LEVELS, NoteList, type NoteLevel, noteLevel, noteSource } from "@/components/NoteFeed";
 import { Button, ErrorNote, Spinner } from "@/components/ui";
 import { HudBackdrop } from "@/components/HudBackdrop";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { gun } from "@/lib/format";
 import { LOCALE, TIME_ZONE } from "@/i18n/lang";
@@ -83,6 +84,7 @@ export function NotificationsPage() {
           <span>{h.brand}</span>
           <em>{h.brandSub}</em>
         </div>
+        <PageHelp extra={n.subtitle} />
         {data && (
           <div className="hud-status">
             <span className="hud-pill hud-mono">{h.pillTotal(stats.total)}</span>

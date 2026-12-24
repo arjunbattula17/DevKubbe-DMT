@@ -3,6 +3,7 @@
 import { createHashRouter, Navigate } from "react-router";
 import { Layout } from "@/components/Layout";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { MenuSettings } from "@/features/system/MenuSettings";
 import { SettingsLayout } from "@/features/system/SettingsLayout";
 import * as Settings from "@/features/system/SettingsPage";
 import { SoundSettingsCard } from "@/features/system/SoundSettings";
@@ -50,6 +51,7 @@ export const router = createHashRouter([
         children: [
           { path: "ayarlar", element: null },
           { path: "ayarlar/genel", element: <Settings.GeneralSettings /> },
+          { path: "ayarlar/menu", element: <MenuSettings /> },
           { path: "ayarlar/bildirimler", element: <Settings.NotificationSettings sounds={<SoundSettingsCard />} /> },
           { path: "ayarlar/tarama", element: <Settings.CrawlSettings /> },
           { path: "ayarlar/indeksleme", element: <Settings.IndexingSettings /> },

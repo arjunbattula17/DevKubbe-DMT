@@ -57,6 +57,8 @@ export const JOB_DONE_KEYS: readonly (readonly [RegExp, readonly Key[]])[] = [
 
 /** Bitince yerel repo listesi (git fetch'siz) tazelenen işler: depoda dosya/commit değiştirebilirler. */
 const QUIET_REPO_JOBS = /^(git\.watch|claude\.(fix_run|calendar_run|article_run|growth_run)|growth\.cycle)$/;
+/** Durumu değişince kurulum durumu (projenin ilk taraması: bekliyor, sürüyor, bitti) yenilenen işler. */
+const CRAWL_JOBS = /^crawl\.(project|pages|nightly|catchup)$/;
 /** Durumu değişince İndeksleme sorguları (etkinlik, "çalışıyor" göstergeleri) yenilenen işler. */
 const INDEXING_JOBS = /^(indexing\.(?!google_quota_tick$)|gsc\.(?!refresh$)|crawl\.sitemaps$)/;
 
@@ -186,6 +188,7 @@ export function createEventHandler(qc: QueryClient, h: LiveHandlers): (e: CoreEv
     invalidate(["job", id]);
     if (t !== "job.updated") return;
     if (INDEXING_JOBS.test(kind)) invalidate(["indexing"]);
+    if (CRAWL_JOBS.test(kind)) invalidate(["setup"]);
     if (JOB_DONE.has(status)) jobDone(kind, id);
   };
 
@@ -213,6 +216,7 @@ export function createEventHandler(qc: QueryClient, h: LiveHandlers): (e: CoreEv
       }
     } else if (t === "terminal.changed") {
       invalidate(["terminal"]);
+      invalidate(["setup", "assistant"]); // kurulum sohbeti de bir terminal oturumudur
     } else if (t.startsWith("coolify.")) {
       invalidate(["coolify"]);
     } else if (t === "localrepo.queue") {
@@ -228,6 +232,7 @@ export function createEventHandler(qc: QueryClient, h: LiveHandlers): (e: CoreEv
     } else if (t.startsWith("project.")) {
       invalidate(["projects"]);
       invalidate(["project"]);
+      invalidate(["setup"]);
       invalidate(["search"]);
     } else if (t === "legacy.snapshot") {
       invalidate(["legacy"]);
@@ -236,12 +241,14 @@ export function createEventHandler(qc: QueryClient, h: LiveHandlers): (e: CoreEv
     } else if (t === "strategy.updated") {
       invalidate(["strategies"]);
       invalidate(["rules"]);
+      invalidate(["setup"]);
       invalidate(["search"]);
     } else if (t === "review.updated") {
       invalidate(["review"]);
     } else if (t === "rules.updated") {
       invalidate(["rules"]);
       invalidate(["strategies"]);
+      invalidate(["setup"]);
       invalidate(["health"]);
     } else if (t === "appstore.synced") {
       invalidate(["apps"]);

@@ -11,10 +11,14 @@ import {
   pushRecent,
   recordVisit,
   restoreTarget,
+  setMenuLayout,
   setNarrow,
   setPinned,
   setRestore,
+  setFirstSteps,
+  setPurposes,
   togglePin,
+  togglePurpose,
   useWorkspace,
 } from "./workspace";
 
@@ -90,5 +94,30 @@ describe("depo", () => {
     const { result } = renderHook(() => useWorkspace());
     expect(result.current.pins).toEqual([]);
     expect(result.current.recent).toEqual(["/ok"]);
+  });
+
+  it("amaç ve ilk adım kaydı saklanır; tanınmayan amaç atılır, 'hepsi' tek başına durur", () => {
+    expect(togglePurpose(["blog"], "site")).toEqual(["site", "blog"]);
+    expect(togglePurpose(["site", "blog"], "hepsi")).toEqual(["hepsi"]);
+    expect(togglePurpose(["hepsi"], "mobil")).toEqual(["mobil"]);
+    expect(togglePurpose(["mobil"], "mobil")).toEqual([]);
+    const { result } = renderHook(() => useWorkspace());
+    act(() => setPurposes(["blog"]));
+    expect(result.current.purposes).toEqual(["blog"]);
+    localStorage.setItem("pcc.amac", JSON.stringify(["yok", "site"]));
+    act(() => setFirstSteps("kapali"));
+    expect(result.current.purposes).toEqual(["site"]);
+    expect(result.current.firstSteps).toBe("kapali");
+  });
+
+  it("menü düzeni saklanır; boş düzen ve varsayılana dönüş kaydı siler", () => {
+    const { result } = renderHook(() => useWorkspace());
+    expect(result.current.menu).toBeNull();
+    act(() => setMenuLayout({ v: 1, hidden: ["/gundem"], order: {} }));
+    expect(result.current.menu?.hidden).toEqual(["/gundem"]);
+    expect(JSON.parse(localStorage.getItem("pcc.menu.duzen") ?? "null")).toEqual({ v: 1, hidden: ["/gundem"], order: {} });
+    act(() => setMenuLayout({ v: 1, hidden: [], order: {} }));
+    expect(localStorage.getItem("pcc.menu.duzen")).toBeNull();
+    expect(result.current.menu).toBeNull();
   });
 });

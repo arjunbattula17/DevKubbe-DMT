@@ -474,6 +474,8 @@ function LegacyCard() {
   const auth = useAuth();
   const legacy = useLegacy();
   const snapshot = useAction(() => actions.post("/api/legacy/gsc/snapshot"), [["jobs"]]);
+  // Eski aracı hiç kullanmamış kurulumda kutu görünmez; bilgiyi vermeyen eski çekirdekte görünür kalır.
+  if (!legacy.data || legacy.data.configured === false) return null;
   return (
     <Card
       title={s.sections.legacy}

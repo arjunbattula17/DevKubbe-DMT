@@ -7,8 +7,8 @@
  * (Faz 36/39 ile aynı güvenli akış: commit/push yok); sonuç maddenin altında incelenir.
  * Faz 51b: canlı kontrol maddelerinde de (Claude siteyi tarayıcı/web araçlarıyla kendisi kontrol eder) ve üstte
  * "Zamanı gelen tüm görevleri yap" (proje başına bir oturum, pencereler sırayla).
- * Faz 86: liste kimin işi olduğuna göre ayrılır (Senin işlerin / Claude'un işleri / Ölçümler / Tümü); kullanıcının
- * maddesinde "Yapman gereken" cümlesi öne çıkar, uzun teknik açıklama istenince açılır. */
+ * Faz 86: liste kimin işi olduğuna göre ayrılır (Sizin işleriniz / Claude'un işleri / Ölçümler / Tümü); kullanıcının
+ * maddesinde "Yapmanız gereken" cümlesi öne çıkar, uzun teknik açıklama istenince açılır. */
 import { CalendarClock, Check, ChevronLeft, ChevronRight, Plus, RefreshCw, TerminalSquare } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -19,12 +19,14 @@ import type { CalendarGroup, CalendarItem, CalendarKind, CalendarMode, CalendarO
 import { useCan } from "@/features/auth/context";
 import { Badge, Button, Dialog, EmptyState, ErrorNote, Field, Input, Segmented, Select, Spinner, Switch, Textarea, type Tone } from "@/components/ui";
 import { HudBackdrop } from "@/components/HudBackdrop";
+import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { cn } from "@/lib/cn";
 import { gun, once, tarihSaat } from "@/lib/format";
 import { ClaudeFixRunDetail } from "@/features/gsc/site/ClaudeFixRuns";
 import { addDays, GROUP_ORDER, groupItems, itemsOnDay, monthGrid, ownerOf, shiftMonth, userStep } from "./calendar";
 import { LOCALE } from "@/i18n/lang";
+import "./calendar-hud.css";
 
 const c = tr.calendar;
 const cc = c.claude;
@@ -53,6 +55,26 @@ function HudPanel({ title, aside, tone, children, className }: {
         <span>{title}</span>
         {aside && <small>{aside}</small>}
       </h2>
+      {children}
+    </section>
+  );
+}
+
+/** Madde grubu (Gecikmiş, Bugün…): ince çerçeveli bölüm; başlıkta durum noktası, ad, sayı ve grup düğmeleri. */
+function GroupSection({ group, count, controls, children }: {
+  group: CalendarGroup;
+  count: number;
+  controls?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="cal-group" data-tone={GROUP_TONE[group]} aria-label={c.groups[group](count)}>
+      <header className="cal-group-head">
+        <i aria-hidden className="cal-group-dot" />
+        <h2>{h.groups[group]}</h2>
+        <span className="cal-count">{count}</span>
+        {controls && <div className="cal-group-controls">{controls}</div>}
+      </header>
       {children}
     </section>
   );
@@ -189,31 +211,31 @@ function ItemRow({ it, titles, onPostpone }: { it: CalendarItem; titles: Map<str
   const pending = setStatus.isPending;
   const busyFor = (s: CalendarStatus) => pending && setStatus.variables?.status === s;
   return (
-    <li className="flex flex-wrap items-start gap-3" data-tone={it.late ? "bad" : GROUP_TONE[it.group]}>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-white" title={it.source === "file" ? c.sourceHint(it.ext_id, it.source_path ?? "") : undefined}>{it.title}</span>
+    <li className="cal-item" data-tone={it.late ? "bad" : GROUP_TONE[it.group]} data-closed={open ? undefined : "true"}>
+      <div className="cal-content">
+        <div className="cal-item-title">
+          <span className="cal-title" title={it.source === "file" ? c.sourceHint(it.ext_id, it.source_path ?? "") : undefined}>{it.title}</span>
           <span className="hud-kind" data-kind={it.kind}>{c.kinds[it.kind]}</span>
           {!open && <Badge tone={it.status === "yapildi" ? "ok" : "neutral"}>{c.statuses[it.status]}</Badge>}
           {it.source === "file" && !it.in_file && <Badge tone="warn" title={c.notInFileHint}>{c.notInFile}</Badge>}
           {mine && <Badge tone="warn" title={it.claude_waiting ? cc.waitingHint : c.ownerBadgeHint}>{cc.waitingBadge}</Badge>}
         </div>
-        <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
-          <span className="hud-mono font-semibold tracking-wider text-[var(--hud-cyan)]">{it.project_name ?? c.general}</span>
-          <DateLine it={it} />
+        <div className="cal-meta">
+          <span className="cal-project">{it.project_name ?? c.general}</span>
+          <span className="cal-date"><CalendarClock aria-hidden className="size-3" /><DateLine it={it} /></span>
           {it.due && it.condition && <span className="text-info">{c.conditionPrefix(it.condition)}</span>}
           {it.deps.length > 0 && <span>{c.deps(it.deps.map((d) => titles.get(titleKey(it.project_id, d)) ?? d).join(", "))}</span>}
         </div>
         {mine && (
-          <p className="mt-1.5 border-l-2 border-warn bg-warn/10 px-2 py-1 text-sm text-white">
-            <b className="mr-1">{c.userStepLabel}</b>
+          <p className="cal-user-step">
+            <b>{c.userStepLabel}</b>
             {step ?? <span className="text-muted">{c.userStepMissing}</span>}
           </p>
         )}
         {it.description && <Description text={it.description} />}
         {it.result && <p className="mt-1 text-sm text-ok">{c.result(it.result)}</p>}
         {it.override_note && <p className="mt-1 text-xs text-muted">{c.note(it.override_note)}</p>}
-        {/* "Yapman gereken" Claude'un notundan geliyorsa aynı cümle ikinci kez yazılmaz. */}
+        {/* "Yapmanız gereken" Claude'un notundan geliyorsa aynı cümle ikinci kez yazılmaz. */}
         {!(mine && !it.user_step && it.claude_waiting) && <ClaudeVerdictLine it={it} />}
         {/* Dosyadan gelen madde olağan durumdur (alt başlık söyler; ayrıntı başlığın ipucunda); yalnız PCC'de
             eklenen ya da kapatılan madde not alır. */}
@@ -229,7 +251,7 @@ function ItemRow({ it, titles, onPostpone }: { it: CalendarItem; titles: Map<str
         {start.error && <ErrorNote error={start.error} />}
       </div>
       {can.edit && (
-        <div className="flex shrink-0 gap-1.5">
+        <div className="cal-actions">
           {open ? (
             <>
               {it.claude_ready && (
@@ -247,7 +269,7 @@ function ItemRow({ it, titles, onPostpone }: { it: CalendarItem; titles: Map<str
           )}
         </div>
       )}
-      {setStatus.error && <div className="w-full"><ErrorNote error={setStatus.error} /></div>}
+      {setStatus.error && <div className="cal-item-error"><ErrorNote error={setStatus.error} /></div>}
     </li>
   );
 }
@@ -279,7 +301,7 @@ function AutoRunBar() {
   const off = !can.admin || set.isPending;
   const commit = () => { if (at && at !== a.at) set.mutate({ at }, { onSettled: () => setAt(null) }); };
   return (
-    <div className="hud-page-tools" title={cc.autoHint}>
+    <div className="cal-auto" title={cc.autoHint}>
       <Switch checked={a.enabled} disabled={off} label={cc.autoLabel} title={can.admin ? cc.autoHint : cc.autoAdminOnly}
         onChange={(v) => set.mutate({ enabled: v })} />
       <span className="font-medium text-white">{cc.autoLabel}</span>
@@ -570,7 +592,7 @@ export function CalendarPage() {
   const sourcesLine = c.sourcesLine(sourcesOk, sources.length, sources[0] ? once(sources[0].scanned_at) : tr.common.dash);
 
   return (
-    <div className="hud-page dark">
+    <div className="hud-page dark cal-page">
       <div className="hud-fx-scan" aria-hidden />
       <HudBackdrop />
       <h1 className="sr-only">{c.title}</h1>
@@ -580,6 +602,7 @@ export function CalendarPage() {
           <span>{h.brand}</span>
           <em>{h.brandSub}</em>
         </div>
+        <PageHelp />
         {q.data && (
           <div className="hud-status">
             <span className="hud-pill hud-mono">{h.today(gun(q.data.today).toLocaleUpperCase(LOCALE))}</span>
@@ -612,59 +635,62 @@ export function CalendarPage() {
         </div>
       </header>
 
-      <div className="hud-page-grid">
-        <aside className="hud-page-side">
-          {all.data && <SummaryPanel items={all.data.items} projectId={projectId} onProject={setProjectId} />}
-        </aside>
+      {/* Görünüm ve süzgeç tek araç çubuğunda; otomatik yap şeridi hemen altında (Codex/ChatGPT tasarımı, 2026-12-17). */}
+      <div className="cal-toolbar">
+        <Segmented value={view} options={viewOptions} onChange={setView} />
+        <div className="cal-toolbar-filters">
+          <Select aria-label={c.fields.project} value={projectId ?? ""} onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)} className="w-56">
+            <option value="">{c.allProjects}</option>
+            {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+          {q.data && <span className="hud-page-note">{c.todayIs(gun(q.data.today))}</span>}
+          {rescan.data && <span className="hud-page-note">{c.rescanned(rescan.data.projects, rescan.data.items)}</span>}
+        </div>
+      </div>
+      {rescan.error && <ErrorNote error={rescan.error} />}
+      <AutoRunBar />
 
-        <div className="hud-page-body">
-          <div className="hud-page-tools">
-            <Select aria-label={c.fields.project} value={projectId ?? ""} onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)} className="w-60">
-              <option value="">{c.allProjects}</option>
-              {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-            <Segmented value={view} options={viewOptions} onChange={setView} />
-            {q.data && <span className="hud-page-note">{c.todayIs(gun(q.data.today))}</span>}
-            {rescan.data && <span className="hud-page-note">{c.rescanned(rescan.data.projects, rescan.data.items)}</span>}
-          </div>
-          {rescan.error && <ErrorNote error={rescan.error} />}
-          <AutoRunBar />
-          {ownerView && <p className="hud-page-note">{c.ownerIntro[view]}</p>}
+      <div className="cal-layout">
+        <div className="cal-main">
+          {ownerView && <p className="cal-intro">{c.ownerIntro[view]}</p>}
 
           {q.isLoading ? <Spinner /> : q.error ? <ErrorNote error={q.error} /> : q.data && (
             <>
               <SourceErrors sources={q.data.sources.filter((s) => projectId === null || s.project_id === projectId)} />
               {view === "month" ? <MonthView items={q.data.items} today={q.data.today} /> : q.data.items.length === 0 ? (
-                <section className="hud-panel"><EmptyState icon={<CalendarClock className="size-8 text-muted" />} title={c.empty} hint={c.emptyHint} /></section>
+                <section className="cal-group cal-empty"><EmptyState icon={<CalendarClock className="size-8 text-muted" />} title={c.empty} hint={c.emptyHint} /></section>
               ) : ownerView && ownerCounts[view] === 0 ? (
-                <section className="hud-panel"><EmptyState icon={<Check className="size-8 text-ok" />} title={c.ownerEmpty[view]} /></section>
+                <section className="cal-group cal-empty"><EmptyState icon={<Check className="size-8 text-ok" />} title={c.ownerEmpty[view]} /></section>
               ) : (
                 GROUP_ORDER.filter((g) => shown[g].length > 0 && (g !== "closed" || showClosed)).map((g) => {
                   const long = g === "later" && shown[g].length > LATER_LIMIT;
                   const list = long && !showAllLater ? shown[g].slice(0, LATER_LIMIT) : shown[g];
                   return (
-                    <HudPanel key={g} title={c.groups[g](shown[g].length)} tone={GROUP_TONE[g]}>
-                      <ul className="hud-items">{list.map((it) => <ItemRow key={it.id} it={it} titles={titles} onPostpone={setPostponing} />)}</ul>
-                      {long && (
-                        <button type="button" className="hud-btn mt-2" onClick={() => setShowAllLater(!showAllLater)}>
-                          {showAllLater ? c.showLess : c.showAll(shown[g].length)}
-                        </button>
-                      )}
-                    </HudPanel>
+                    <GroupSection key={g} group={g} count={shown[g].length} controls={long && (
+                      <button type="button" className="hud-btn" onClick={() => setShowAllLater(!showAllLater)}>
+                        {showAllLater ? c.showLess : c.showAll(shown[g].length)}
+                      </button>
+                    )}>
+                      <ul className="cal-items">{list.map((it) => <ItemRow key={it.id} it={it} titles={titles} onPostpone={setPostponing} />)}</ul>
+                    </GroupSection>
                   );
                 })
               )}
-              {view !== "month" && shown.closed.length > 0 && (
-                <div>
+              <div className="cal-foot">
+                {view !== "month" && shown.closed.length > 0 && (
                   <button type="button" className="hud-btn" onClick={() => setShowClosed(!showClosed)}>
                     {showClosed ? c.hideClosed : c.showClosed(shown.closed.length)}
                   </button>
-                </div>
-              )}
-              <p className="hud-page-note">{sourcesLine}</p>
+                )}
+                <span className="hud-page-note">{sourcesLine}</span>
+              </div>
             </>
           )}
         </div>
+
+        <aside className="cal-side">
+          {all.data && <SummaryPanel items={all.data.items} projectId={projectId} onProject={setProjectId} />}
+        </aside>
       </div>
 
       <RunAllDialog open={runningAll} items={candidates} projectId={projectId} onClose={() => setRunningAll(false)} />

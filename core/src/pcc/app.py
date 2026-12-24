@@ -74,6 +74,7 @@ from pcc.security import UNEXPECTED_TR, LocalGuard
 from pcc.server_guard import ServerGuard
 from pcc.services import Services
 from pcc.settings import SettingsError
+from pcc.setup_assistant import SetupPlanChanged, SetupPlanInvalid
 from pcc.strategy.pagetypes import PageTypeError
 from pcc.strategy.schema import PATTERN_HINTS, StrategyValidationError
 from pcc.strategy.service import StrategyError, StrategyNotFound
@@ -173,6 +174,17 @@ def create_app(svc: Services, *, start_background: bool = True) -> FastAPI:
     for error_class in _NOT_FOUND:
         app.add_exception_handler(error_class, not_found)
     app.add_exception_handler(StrategyValidationError, invalid_strategy)
+
+    async def invalid_setup_plan(_: Request, exc: Exception) -> JSONResponse:
+        errors = getattr(exc, "errors", [])
+        return JSONResponse({"detail": str(exc), "problems": [f"{e['path']}: {e['message']}" for e in errors],
+                             "errors": errors}, status_code=422)
+
+    async def setup_plan_changed(_: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    app.add_exception_handler(SetupPlanInvalid, invalid_setup_plan)
+    app.add_exception_handler(SetupPlanChanged, setup_plan_changed)
 
     async def selftest_gate(_: Request, exc: Exception) -> JSONResponse:
         return JSONResponse({"detail": str(exc), "problems": getattr(exc, "problems", [])}, status_code=422)

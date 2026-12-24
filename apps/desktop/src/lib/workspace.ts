@@ -8,8 +8,13 @@
  * - Tek harfli kısayollar (`pcc.kisayol.tek-harf`, varsayılan açık): "?" ve "G sonra harf" (WCAG 2.1.4: kapatılabilir).
  * - Oturumu geri yükle (`pcc.oturum.geri-yukle`, varsayılan açık) ve son sayfa (`pcc.oturum.son-sayfa`): uygulama
  *   yeniden açılınca kalınan sayfadan devam edilir.
+ * - Amaç (`pcc.amac`): karşılamadaki "Ne için kullanacaksınız?" yanıtı; kayıt yoksa sorulmadı ya da atlandı.
+ * - Menü düzeni (`pcc.menu.duzen`): "Tüm sayfalar" altına alınan sayfalar ve grup içi sıra (bkz. `navLayout.ts`); kayıt
+ *   yoksa menü `nav.ts`'teki gibidir.
+ * - "İlk adımlarınız" listesi (`pcc.ilk-adimlar`) ve temel kurulumun bittiği (`pcc.kurulum.tamam`, yalnız ipucu: bir kez
+ *   bittiği ölçüldüyse yeniden yoklanmaz).
  *
- * Kapsam: sabitlenenler ve son kullanılanlar bağlı olunan çekirdeğe ve (sunucuda) kullanıcıya göre ayrı tutulur
+ * Kapsam: sabitlenenler, son kullanılanlar, amaç ve ilk adımlar bağlı olunan çekirdeğe ve (sunucuda) kullanıcıya göre ayrı tutulur
  * (`setWorkspaceScope`): yerelde sabitlenen "/projeler/12" sunucudaki başka bir 12 numaralı projeyi göstermesin. Yerel
  * masaüstünde kapsam boştur (anahtarlar ek almaz).
  *
@@ -24,6 +29,22 @@ const NARROW = "pcc.menu.dar";
 const SINGLE_KEY = "pcc.kisayol.tek-harf";
 const RESTORE = "pcc.oturum.geri-yukle";
 const LAST = "pcc.oturum.son-sayfa";
+const PURPOSE = "pcc.amac";
+const FIRST_STEPS = "pcc.ilk-adimlar";
+const SETUP_DONE = "pcc.kurulum.tamam";
+const MENU = "pcc.menu.duzen";
+
+export const PURPOSES = ["site", "blog", "mobil", "gelistirme", "hepsi"] as const;
+export type Purpose = (typeof PURPOSES)[number];
+/** Boş: hiç gösterilmedi. "acik": başladı, bitene kadar gösterilir. "kapali": kullanıcı kapattı. "bitti": tamamlandı. */
+export type FirstStepsRecord = "" | "acik" | "kapali" | "bitti";
+
+/** Menü düzeni: gizlenen sayfa yolları ve grup kimliğine göre sıra. Yalnız farklar saklanır; `nav.ts` tam listedir. */
+export interface MenuLayout {
+  v: 1;
+  hidden: string[];
+  order: Record<string, string[]>;
+}
 
 export const MAX_PINS = 12;
 export const MAX_RECENT = 8;
@@ -76,11 +97,73 @@ export function togglePin(list: readonly string[], href: string, max = MAX_PINS)
   return list.length >= max ? [...list] : [...list, href];
 }
 
+/** Saf: amaç seçimi. "Hepsi" tek başına durur; başka bir amaç seçilince kalkar. */
+export function togglePurpose(list: readonly Purpose[], p: Purpose): Purpose[] {
+  if (list.includes(p)) return list.filter((x) => x !== p);
+  const next: Purpose[] = p === "hepsi" ? [p] : [...list.filter((x) => x !== "hepsi"), p];
+  return PURPOSES.filter((x) => next.includes(x));
+}
+
+function parsePurposes(raw: string): Purpose[] {
+  try {
+    const v: unknown = JSON.parse(raw || "[]");
+    return Array.isArray(v) ? PURPOSES.filter((p) => v.includes(p)) : [];
+  } catch {
+    return [];
+  }
+}
+
+const paths = (v: unknown): string[] =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && isAppPath(x)))] : [];
+
+/** Saf: kayıt okunamıyorsa ya da başka bir sürümdense düzen yok sayılır (varsayılan menü). Boş düzen de yoktur. */
+export function parseMenu(raw: string): MenuLayout | null {
+  try {
+    const v = JSON.parse(raw || "null") as Partial<MenuLayout> | null;
+    if (v === null || typeof v !== "object" || v.v !== 1) return null;
+    const order = v.order && typeof v.order === "object" && !Array.isArray(v.order) ? Object.entries(v.order) : [];
+    const layout: MenuLayout = {
+      v: 1,
+      hidden: paths(v.hidden),
+      order: Object.fromEntries(order.map(([k, list]) => [k, paths(list)] as const).filter(([, list]) => list.length > 0)),
+    };
+    return layout.hidden.length || Object.keys(layout.order).length ? layout : null;
+  } catch {
+    return null;
+  }
+}
+
+const RECORDS: readonly string[] = ["acik", "kapali", "bitti"];
+
 /** Saf: açılışta gidilecek yol. Adres boşsa (ana sayfa) ve geri yükleme açıksa kaydedilen son sayfa; aksi hâlde yok.
  * Bağlantıyla / tepsi menüsüyle belirli bir sayfa açılıyorsa (adres dolu) ona dokunulmaz. */
 export function initialRoute(hash: string, restore: boolean, last: string | null): string | null {
   if (!restore || !last || !isAppPath(last) || last === "/") return null;
   return hash === "" || hash === "#" || hash === "#/" ? last : null;
+}
+
+// --- sayfa tanıtımı ipucu -----------------------------------------------------------------------------------------------
+// Daha önce açılmış (şartları tamam görülmüş) sayfalar: açılışta tanıtım yanıp sönmesin. Yalnız ipucudur; şart her
+// açılışta yeniden ölçülür. Kapsam çağırandan gelir: kabuğun kapsamı ilk çizimden sonra kurulur.
+
+const OPENED = "pcc.sayfa.acilan";
+const openedKey = (at: string) => (at ? `${OPENED}:${at}` : OPENED);
+
+function openedPages(at: string): string[] {
+  try {
+    const v: unknown = JSON.parse(read(openedKey(at)) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export const wasPageOpen = (at: string, id: string): boolean => openedPages(at).includes(id);
+
+export function markPageOpen(at: string, id: string, on: boolean): void {
+  const cur = openedPages(at);
+  if (cur.includes(id) === on) return;
+  write(openedKey(at), JSON.stringify(on ? [...cur, id] : cur.filter((x) => x !== id)));
 }
 
 // --- anlık görüntü ------------------------------------------------------------------------------------------------
@@ -92,12 +175,19 @@ export interface WorkspaceState {
   narrow: boolean;
   singleKey: boolean;
   restore: boolean;
+  /** Seçilen amaçlar (PURPOSES sırasıyla); boş: sorulmadı ya da atlandı. */
+  purposes: Purpose[];
+  firstSteps: FirstStepsRecord;
+  setupDone: boolean;
+  /** Menü düzeni; null: varsayılan. */
+  menu: MenuLayout | null;
 }
 
 let cache: { raw: string[]; snap: WorkspaceState } | null = null;
 
 function snapshot(): WorkspaceState {
-  const raw = [read(scoped(PINS)) ?? "", read(scoped(RECENT)) ?? "", read(NARROW) ?? "", read(SINGLE_KEY) ?? "", read(RESTORE) ?? ""];
+  const raw = [read(scoped(PINS)) ?? "", read(scoped(RECENT)) ?? "", read(NARROW) ?? "", read(SINGLE_KEY) ?? "", read(RESTORE) ?? "",
+    read(scoped(PURPOSE)) ?? "", read(scoped(FIRST_STEPS)) ?? "", read(scoped(SETUP_DONE)) ?? "", read(scoped(MENU)) ?? ""];
   if (cache && raw.every((v, i) => v === cache!.raw[i])) return cache.snap;
   const prev = cache;
   const same = (i: number) => prev !== null && prev.raw[i] === raw[i];
@@ -109,6 +199,10 @@ function snapshot(): WorkspaceState {
       narrow: raw[2] === "1",
       singleKey: raw[3] !== "0",
       restore: raw[4] !== "0",
+      purposes: same(5) ? prev!.snap.purposes : parsePurposes(raw[5]!),
+      firstSteps: RECORDS.includes(raw[6]!) ? (raw[6] as FirstStepsRecord) : "",
+      setupDone: raw[7] === "1",
+      menu: same(8) ? prev!.snap.menu : parseMenu(raw[8]!),
     },
   };
   return cache.snap;
@@ -177,6 +271,30 @@ export function setSingleKey(on: boolean): void {
 
 export function setRestore(on: boolean): void {
   write(RESTORE, on ? "1" : "0");
+  notify();
+}
+
+export function setPurposes(list: readonly Purpose[]): void {
+  write(scoped(PURPOSE), list.length ? JSON.stringify(list) : null);
+  notify();
+}
+
+export function setFirstSteps(state: FirstStepsRecord): void {
+  if (snapshot().firstSteps === state) return;
+  write(scoped(FIRST_STEPS), state);
+  notify();
+}
+
+export function setSetupDone(on: boolean): void {
+  if (snapshot().setupDone === on) return;
+  write(scoped(SETUP_DONE), on ? "1" : null);
+  notify();
+}
+
+/** Boş düzen (gizli yok, sıra varsayılan) kayıt bırakmaz: menü `nav.ts` ile birebir aynı kalır. */
+export function setMenuLayout(layout: MenuLayout | null): void {
+  const keep = layout !== null && (layout.hidden.length > 0 || Object.keys(layout.order).length > 0);
+  write(scoped(MENU), keep ? JSON.stringify(layout) : null);
   notify();
 }
 

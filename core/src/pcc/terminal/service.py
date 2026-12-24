@@ -56,6 +56,7 @@ class Session:
     project_name: str | None
     created_at: str
     argv: list[str] = field(repr=False)
+    extra_args: tuple[str, ...] = field(default=(), repr=False)  # çekirdeğin eklediği (yeniden başlatınca da verilir)
     pty: ConPty | None = field(default=None, repr=False)
     state: str = "running"          # running | exited
     exit_code: int | None = None
@@ -121,6 +122,9 @@ class TerminalService:
         self.svc = svc
         self._lock = threading.Lock()
         self._sessions: dict[str, Session] = {}
+        from pcc.terminal.speech import Speech
+
+        self.speech = Speech(svc)               # sesle yazma (yerel Whisper)
 
     # --- yardımcılar ----------------------------------------------------------------------------------
     def _desktop_only(self) -> None:
@@ -217,7 +221,9 @@ class TerminalService:
         return str(Path.home()), None
 
     def open(self, tool_id: str, *, project_id: int | None = None, cwd: str | None = None,
-             title: str | None = None, cols: int = 120, rows: int = 30) -> dict[str, Any]:
+             title: str | None = None, cols: int = 120, rows: int = 30,
+             extra_args: tuple[str, ...] = ()) -> dict[str, Any]:
+        """`extra_args` yalnız çekirdek içinden verilir (kurulum yardımcısının kısa ilk iletisi); API almaz."""
         self._desktop_only()
         spec = next((s for s in self._tool_specs() if s.id == tool_id), None)
         if spec is None:
@@ -233,7 +239,7 @@ class TerminalService:
                 raise TerminalError(f"Aynı anda en çok {MAX_RUNNING} oturum açık olabilir; birini kapatın")
             if len(self._sessions) >= MAX_SESSIONS:
                 raise TerminalError("Oturum listesi dolu; bitmiş oturumları kaldırın")
-        argv = catalog.build_argv(exe, spec.args)
+        argv = catalog.build_argv(exe, (*spec.args, *extra_args))
         try:
             pty = ConPty(argv, cwd=folder, env=default_env(), cols=cols, rows=rows)
         except ConPtyError as exc:
@@ -242,7 +248,7 @@ class TerminalService:
         session = Session(
             id=secrets.token_hex(6), tool=spec.id, kind=spec.kind, label=spec.label, title=name, cwd=folder,
             command=" ".join(argv), project_id=project_id, project_name=project_name, created_at=now_iso(),
-            argv=argv, pty=pty, cols=cols, rows=rows)
+            argv=argv, extra_args=extra_args, pty=pty, cols=cols, rows=rows)
         with self._lock:
             self._sessions[session.id] = session
         session.pump = threading.Thread(target=self._pump, args=(session,), name=f"terminal-{session.id}", daemon=True)
@@ -366,7 +372,7 @@ class TerminalService:
         if old.state == "running":
             raise TerminalError("Oturum hâlâ çalışıyor")
         new = self.open(old.tool, project_id=old.project_id, cwd=old.cwd, title=old.title,
-                        cols=old.cols, rows=old.rows)
+                        cols=old.cols, rows=old.rows, extra_args=old.extra_args)
         with self._lock:
             self._sessions.pop(session_id, None)
         self.svc.bus.publish("terminal.changed", {"id": session_id, "state": "removed"})
@@ -386,6 +392,7 @@ class TerminalService:
     # --- kapanış --------------------------------------------------------------------------------------
     def shutdown(self) -> None:
         """Çekirdek durunca tüm oturumlar (alt süreçleriyle) sonlandırılır."""
+        self.speech.shutdown()
         with self._lock:
             sessions = list(self._sessions.values())
         for s in sessions:

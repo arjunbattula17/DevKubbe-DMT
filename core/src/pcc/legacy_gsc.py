@@ -27,6 +27,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from pcc.agents import caps
 from pcc.timeutil import now_iso, unique_path
 
 if TYPE_CHECKING:
@@ -103,6 +104,18 @@ class LegacyGsc:
         """Ayar boşsa (eski araç yok) var olmayan bir yol döner: dosya yok sayılır, hiçbir şey okunmaz."""
         value = str(self.svc.settings.get("legacy.gsc_db_path") or "").strip()
         return Path(value) if value else self.svc.paths.legacy / "kaynak-yok" / "gsc.db"
+
+    def path_ready(self) -> bool:
+        """Yol yazılmış ya da varsayılan yerde dosya var."""
+        return bool(str(self.svc.settings.get("legacy.gsc_db_path") or "").strip()) or self.source_path().is_file()
+
+    def configured(self) -> bool:
+        """Bu kurulumda eski araç kullanılıyor mu: yolu yazılmış, dosyası duruyor, daha önce kopyası alınmış ya da
+        (sunucuda) bir ajan veriyi sağlayabiliyor. Hiçbiri yoksa arayüz ve Sistem Sağlığı eski araçtan söz etmez."""
+        if self.path_ready() or self.latest() is not None:
+            return True
+        return self.svc.cfg.server and any(
+            not a["revoked_at"] and caps.LEGACY_GSC in a["capabilities"] for a in self.svc.auth.list_agents())
 
     def last_write(self) -> float | None:
         """Eski aracın veritabanına (ya da WAL günlüğüne) en son yazıldığı an (epoch sn); dosya yoksa None. Yalnız
@@ -293,6 +306,7 @@ class LegacyGsc:
         src = self.source_path()
         latest = self.latest()
         return {
+            "configured": self.configured(),
             "source_path": str(src),
             "source_exists": src.is_file(),
             "latest": latest,
@@ -304,6 +318,9 @@ class LegacyGsc:
     def _snap(self) -> sqlite3.Connection:
         latest = self.latest()
         if latest is None or not Path(latest["snapshot_path"]).is_file():
+            if not self.configured():
+                raise LegacyError("Bu sekme yalnız önceki bir araçtan aktarılan Search Console kayıtlarını gösterir;"
+                                  " sitenizin güncel verisi Search Console sayfasındadır")
             raise LegacyError("Henüz eski GSC verisinin kopyası alınmadı")
         return _open_ro(Path(latest["snapshot_path"]))
 
@@ -399,4 +416,7 @@ class LegacyGsc:
 
 
 def snapshot_job(ctx: JobContext) -> dict[str, Any]:
+    # Eski araç hiç kullanılmamışsa planlı iş hata bırakmaz; yolu yazılmış ama dosyası olmayan kurulumda hata sürer.
+    if not ctx.svc.legacy.path_ready():
+        return {"skipped": "Eski GSC aracı tanımlı değil"}
     return ctx.svc.legacy.snapshot(ctx)

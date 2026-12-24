@@ -265,7 +265,9 @@ DRILLDOWN_JS = r"""
   const satirlar = [...document.querySelectorAll("[role=row], tr")];
   for (const satir of satirlar) {
     const hucreler = [...satir.querySelectorAll("[role=gridcell], [role=cell], td, th")]
-      .map((h) => (h.innerText || "").trim())
+      // Adres hücresindeki simge düğmeleri (Material yazı tipi glifleri, Unicode özel alan) innerText'e karışıyor:
+      // 2026-12-17'de 7.307 örnek adresin 6.839'unun sonunda U+E14D U+E89E U+E8B6 vardı.
+      .map((h) => (h.innerText || "").replace(/[\uE000-\uF8FF]/g, "").trim())
       .filter(Boolean);
     const url = hucreler.find((h) => /^https?:\/\//.test(h));
     if (!url) continue;

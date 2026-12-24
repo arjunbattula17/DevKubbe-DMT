@@ -17,7 +17,14 @@ from typing import Any
 import pytest
 
 from pcc.claude import runner as runner_mod
-from pcc.claude.runner import DONE_MARKER, CliClaudeRunner, _StopHookListener
+from pcc.claude.runner import (
+    DONE_MARKER,
+    ClaudeRunError,
+    CliClaudeRunner,
+    _StopHookListener,
+    build_interactive_command,
+    setting_sources,
+)
 
 SID = "0f8c2a4e-1111-4222-8333-944455556666"
 
@@ -120,6 +127,30 @@ def test_run_interactive_auto_isaret_gelince_pencereyi_kapatir(monkeypatch: pyte
     cmd = procs[0].cmd
     assert cmd[1] == "istem" and cmd[cmd.index("--permission-mode") + 1] == "auto"
     assert "--dangerously-skip-permissions" not in cmd
+
+
+def test_bozuk_yerel_ayar_dosyasi_atlanir(tmp_path: Path) -> None:
+    """Bozuk settings.local.json'da CLI açılışta soru sorup oturumu bekletiyordu (2026-12-22)."""
+    folder = tmp_path / ".claude"
+    assert setting_sources(tmp_path) is None
+    folder.mkdir()
+    local = folder / "settings.local.json"
+    for text in ("", '\ufeff{"permissions": {}}'):
+        local.write_text(text, encoding="utf-8")
+        assert setting_sources(tmp_path) is None
+    local.write_text('{"permissions": {}\n {"permissions": {}}\n}', encoding="utf-8")
+    sources = setting_sources(tmp_path)
+    assert sources == "user,project"
+    cmd = build_interactive_command("claude", "istem", "check", session_id=SID, sources=sources)
+    assert cmd[1] == "istem" and cmd[cmd.index("--setting-sources") + 1] == "user,project"
+    assert "--setting-sources" not in build_interactive_command("claude", "istem", "check", session_id=SID)
+
+
+def test_bozuk_proje_ayar_dosyasi_hata_verir(tmp_path: Path) -> None:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text("{", encoding="utf-8")
+    with pytest.raises(ClaudeRunError, match="ayar dosyası bozuk"):
+        setting_sources(tmp_path)
 
 
 def test_run_interactive_auto_degilse_hook_ve_auto_kip_yok(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -8,13 +8,14 @@ import os
 import sqlite3
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import zstandard
 
 from conftest import make_fake_gsc_db
 from pcc.backup import RESTORE_CONFIRMATION, BackupError, apply_pending_restore
-from pcc.legacy_gsc import LegacyError, property_domain
+from pcc.legacy_gsc import LegacyError, property_domain, snapshot_job
 from pcc.services import Services
 
 
@@ -267,3 +268,22 @@ def test_bozulmus_yedek_dogrulamada_hata_verir_canli_veritabanina_dokunmaz(svc: 
     assert [r["name"] for r in svc.db.query("SELECT name FROM projects")] == ["Canlı"]
     with pytest.raises(BackupError, match="bulunamadı"):
         svc.backups.verify(9999)
+
+
+def test_eski_arac_kullanilmayan_kurulumda_iz_birakmaz(svc: Services, tmp_path: Path) -> None:
+    """Yolu, dosyası ve kopyası olmayan kurulumda eski araç görünmez; planlı iş hata bırakmadan atlanır."""
+    svc.settings.update({"legacy.gsc_db_path": ""})
+    assert svc.legacy.status()["configured"] is False
+    assert "legacy_gsc" not in {c["key"] for c in svc.health.report()["checks"]}
+    assert "skipped" in snapshot_job(SimpleNamespace(svc=svc, progress=lambda *a, **k: None))  # type: ignore[arg-type]
+    # Yolu yazılmış ama dosyası olmayan kurulumda uyarı ve hata eskisi gibi sürer.
+    svc.settings.update({"legacy.gsc_db_path": str(tmp_path / "yok.db")})
+    assert svc.legacy.status()["configured"] is True
+    assert next(c for c in svc.health.report()["checks"] if c["key"] == "legacy_gsc")["status"] == "warning"
+    with pytest.raises(LegacyError):
+        snapshot_job(SimpleNamespace(svc=svc, progress=lambda *a, **k: None))  # type: ignore[arg-type]
+    # Kopyası alınmışsa yol sonradan silinse de eski kayıtlar görünür kalır.
+    svc.settings.update({"legacy.gsc_db_path": str(make_fake_gsc_db(tmp_path / "gsc.db", urls=2))})
+    svc.legacy.snapshot()
+    svc.settings.update({"legacy.gsc_db_path": ""})
+    assert svc.legacy.status()["configured"] is True

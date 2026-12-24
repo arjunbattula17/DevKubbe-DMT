@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from pcc.services import Services
 
 DEFAULT_MESSAGE = "DevKubbe: otomatik commit"
+# `git status --branch` başlığı: henüz commit'i olmayan depoda dal adı cümlenin sonunda gelir (ikincisi eski git).
+NO_COMMIT_HEADS = ("No commits yet on ", "Initial commit on ")
 
 
 def _env() -> dict[str, str]:
@@ -195,7 +197,8 @@ class LocalRepo:
         path = Path(p["local_repo_path"])
         row: dict[str, Any] = {"project_id": p["id"], "slug": p["slug"], "name": p["name"], "path": str(path),
                                "branch": None, "dirty_count": 0, "dirty_files": [], "ahead": 0, "behind": 0,
-                               "upstream": None, "upstream_sha": None, "remote_repo": None, "error": None}
+                               "upstream": None, "upstream_sha": None, "remote_repo": None, "no_commits": False,
+                               "error": None}
         if not (path / ".git").exists():
             row["error"] = "Yol bir git deposu değil"
             row["pending"] = False
@@ -208,6 +211,10 @@ class LocalRepo:
         lines = out.splitlines()
         head = lines[0][3:] if lines and lines[0].startswith("## ") else ""
         files = [ln[3:] for ln in lines[1:]]
+        for prefix in NO_COMMIT_HEADS:
+            if head.startswith(prefix):
+                head = head.removeprefix(prefix)
+                row["no_commits"] = True
         branch, _, rest = head.partition("...")
         row["branch"] = branch.split(" ")[0] or None
         if rest:
@@ -216,7 +223,7 @@ class LocalRepo:
                 row["ahead"] = int(rest.split("ahead ")[1].split("]")[0].split(",")[0])
             if "behind " in rest:
                 row["behind"] = int(rest.split("behind ")[1].split("]")[0])
-        else:
+        elif not row["no_commits"]:   # yeni `git init` deposu sorun değildir: henüz commit yok
             row["error"] = "Uzak takip dalı (upstream) yok — push edilemez"
         if row["upstream"]:
             code, sha, _ = _git(path, ["rev-parse", "@{u}"])
@@ -225,7 +232,7 @@ class LocalRepo:
             row["remote_repo"] = normalize_repo(url) if code == 0 else None
         row["dirty_count"] = len(files)
         row["dirty_files"] = files[:50]
-        row["pending"] = bool(files or row["ahead"])
+        row["pending"] = bool(files or row["ahead"]) and not _is_new(row)
         return row
 
     def _fetch(self, path: Path) -> str | None:
@@ -252,7 +259,8 @@ class LocalRepo:
         for p in projects:
             row = self.status(p)
             row["fetched"] = p["id"] in fetch_errors and fetch_errors[p["id"]] is None
-            row["fetch_error"] = fetch_errors.get(p["id"])
+            # Commit'i ve uzak dalı olmayan depoda çekilecek bir şey yoktur; "uzak depo yok" hatası sorun sayılmaz.
+            row["fetch_error"] = None if _is_new(row) else fetch_errors.get(p["id"])
             rows.append(row)
         return rows
 
@@ -392,6 +400,9 @@ class LocalRepo:
             return {**result, "ok": False, "error": f"{stage} başarısız: {err[:300]}",
                     "audit": {"stage": stage, "error": err[:500]}}
 
+        if _is_new(self.status(p)):
+            return {**result, "ok": False, "error": "Depoda henüz commit yok. İlk commit'i oluşturup uzak depoya bir"
+                                                    " kez gönderdikten sonra buradan devam edebilirsiniz."}
         if (path / ".git").exists() and (err := self._fetch(path)):
             return fail("fetch", err)
         st = self.status(p)
@@ -582,8 +593,13 @@ class LocalRepo:
 
 def _blank_row(error: str | None) -> dict[str, Any]:
     return {"path": None, "branch": None, "dirty_count": 0, "dirty_files": [], "ahead": 0, "behind": 0,
-            "upstream": None, "upstream_sha": None, "remote_repo": None, "error": error, "pending": False,
-            "fetched": False, "fetch_error": None}
+            "upstream": None, "upstream_sha": None, "remote_repo": None, "no_commits": False, "error": error,
+            "pending": False, "fetched": False, "fetch_error": None}
+
+
+def _is_new(row: dict[str, Any]) -> bool:
+    """Hiç commit'i ve uzak takip dalı olmayan yeni depo."""
+    return bool(row["no_commits"] and not row["upstream"])
 
 
 def strip_userinfo(url: str) -> str:

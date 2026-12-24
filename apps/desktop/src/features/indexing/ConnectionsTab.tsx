@@ -27,16 +27,28 @@ import { More, Note, StatGrid } from "./parts";
 const t = tr.indexing;
 const c = t.connections;
 
-/** Çalışmayan bağlantılar, kısa adlarıyla. Yandex gerçek API ile denenmediği için sorun sayılmaz (yalnız kartında). */
+/** Bağlantı daha önce çalışmış mı: çalışmışsa bu motordan okunmuş site kaydı vardır (hesap gidince silinmez). */
+const wasConnected = (st: IndexingStatus, engine: "google" | "bing") => st.sites.some((x) => x.engine === engine);
+
+/** Bozulan bağlantılar, kısa adlarıyla. Hiç kurulmamış bağlantı sorun değildir (`notConnected`). Yandex gerçek API ile
+ * denenmediği için sorun sayılmaz (yalnız kartında). */
 export function connectionProblems(st: IndexingStatus | undefined): string[] {
   if (!st) return [];
   const p = c.problems;
   const out: string[] = [];
-  if (!st.google.client_configured) out.push(p.googleNoClient);
-  else if (!st.google.connected) out.push(p.google);
-  else if (!st.google.can_submit_sitemaps) out.push(p.googleReadOnly);
+  const google = st.google.client_configured && st.google.connected;
+  if (google && !st.google.can_submit_sitemaps) out.push(p.googleReadOnly);
+  else if (!google && wasConnected(st, "google")) out.push(st.google.client_configured ? p.google : p.googleNoClient);
   if (st.chrome.login === false) out.push(p.chrome);
-  if (!st.bing.keys.length) out.push(p.bing);
+  if (!st.bing.keys.length && wasConnected(st, "bing")) out.push(p.bing);
+  return out;
+}
+
+/** Hiç kurulmamış bağlantıların adları. */
+function notConnected(st: IndexingStatus): string[] {
+  const out: string[] = [];
+  if (!(st.google.client_configured && st.google.connected) && !wasConnected(st, "google")) out.push(c.google);
+  if (!st.bing.keys.length && !wasConnected(st, "bing")) out.push(c.bing);
   return out;
 }
 
@@ -50,6 +62,7 @@ function Summary({ st }: { st: IndexingStatus }) {
     st.yandex.connected,
   ].filter(Boolean).length;
   const problems = connectionProblems(st);
+  const missing = notConnected(st);
   const synced = st.sites.filter((x) => x.last_sync_at);
   const errors = st.sites.filter((x) => x.last_error).length;
   const last = synced.map((x) => x.last_sync_at ?? "").sort().at(-1) ?? null;
@@ -57,7 +70,7 @@ function Summary({ st }: { st: IndexingStatus }) {
   return (
     <StatGrid>
       <StatCard label={s.working} value={s.of(ok, 4)} tone={problems.length ? "warn" : undefined}
-        hint={problems.length ? problems.join(" · ") : s.allWorking} />
+        hint={problems.length ? problems.join(" · ") : missing.length ? s.notConnected(missing.join(", ")) : s.allWorking} />
       <StatCard label={s.sites} value={sayi(st.sites.length)}
         hint={s.sitesSplit(by("google"), by("bing"), by("yandex"))} />
       <StatCard label={s.synced} value={st.sites.length ? s.of(synced.length, st.sites.length) : undefined}
@@ -122,6 +135,9 @@ export function GoogleCard({ st }: { st: IndexingStatus }) {
   );
 }
 
+/** Eski gsc-panel aracı bu bilgisayarda var mı: klasörü ayarlı ya da aktarılacak dosyası bulundu. */
+const usesPanel = ({ gsc_panel: p }: IndexingStatus) => Boolean(p.configured) || p.client_secret || p.bing || p.yandex;
+
 export function ChromeCard({ st }: { st: IndexingStatus }) {
   const ch = st.chrome;
   const open = useChromeOpen();
@@ -144,7 +160,7 @@ export function ChromeCard({ st }: { st: IndexingStatus }) {
         <Button size="sm" variant="ghost" disabled={!ch.chrome_found} busy={check.isPending} onClick={() => check.mutate(undefined)}>{c.chromeCheck}</Button>
       </div>}
       {ch.login_checked_at && <Note>{c.chromeChecked(tarihSaat(ch.login_checked_at))}</Note>}
-      <More label={c.details}><p className="break-all">{c.chromeHint(ch.port ?? 0, ch.profile_dir ?? "")}</p></More>
+      <More label={c.details}><p className="break-all">{(usesPanel(st) ? c.chromeHintPanel : c.chromeHint)(ch.port ?? 0, ch.profile_dir ?? "")}</p></More>
       <ErrorNote error={open.error ?? check.error} />
     </Conn>
   );
@@ -292,7 +308,7 @@ export function ConnectionsTab({ st, projectId }: { st: IndexingStatus; projectI
         <BingCard st={st} />
         <YandexCard st={st} />
         <SyncCard st={st} projectId={projectId} />
-        <ImportCard st={st} />
+        {usesPanel(st) && <ImportCard st={st} />}
       </div>
     </div>
   );
