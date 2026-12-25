@@ -6,7 +6,7 @@ Dokuz filtre: eksik, doğrulanamadı (dış site engeli), kopya, yanlış format
 referanssız.
 "Kapak yok" (Faz 54) yalnız kendi cover_image seçicisini tanımlayan sayfa tiplerine bakar (genel varsayılan
 seçici "article img, main img" kapak sayılmaz: yanlış "kapak yok" üretir); tarayıcının bu seçiciyle ölçmediği
-sayfalar "ölçülmedi"dir, kapak yok sayılmaz (kural 6). Bkz. docs/phases/faz-54.md.
+sayfalar "ölçülmedi"dir, kapak yok sayılmaz (kural 6).
 """
 
 from __future__ import annotations

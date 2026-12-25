@@ -255,7 +255,7 @@ export const g2: Pick<
     unmatched: "Unmatched repos",
     unmatchedHint: "Repos that did not match a GSC property (they may not be SEO sites). You can add them as projects manually if you like.",
     manual: "Add project manually",
-    manualHint: "For sites not found in GSC or locally (e.g. bursaustamyapi.com).",
+    manualHint: "For sites not found in GSC or locally (e.g. example.com).",
     apply: (n: number) => `Create ${n_(n, "selected project", "selected projects")}`,
     applied: (n: number) => `${n_(n, "project", "projects")} created`,
     skipped: (n: number) => `${n_(n, "suggestion", "suggestions")} skipped`,

@@ -57,9 +57,9 @@ describe("Yayın Merkezi", () => {
   });
 
   it("farklı depo ya da dal deploy ediliyorsa uyarır", () => {
-    expect(appDrift(app({ repo: "omeraktas1/p", deployments: [dep("finished", "1111111")] }), repo())[0]).toContain("omeraktas1/p");
+    expect(appDrift(app({ repo: "ayse/p", deployments: [dep("finished", "1111111")] }), repo())[0]).toContain("ayse/p");
     // Farklı ad ama aynı commit canlıda: taşınmış/yönlendirilen depo, uyarı yok.
-    expect(appDrift(app({ repo: "omeraktas1/p" }), repo())).toEqual([]);
+    expect(appDrift(app({ repo: "ayse/p" }), repo())).toEqual([]);
     expect(appDrift(app({ git_branch: "master" }), repo())[0]).toContain("master");
   });
 

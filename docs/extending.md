@@ -89,7 +89,8 @@ Users can already add any CLI without code via **Connect AI** (`terminal.agents`
 
 ## Database migration
 
-1. Create the next numbered file in `core/src/pcc/db/migrations/`, e.g. `0065_my_change.sql`.
+1. Create the next numbered file in `core/src/pcc/db/migrations/`, e.g. `0067_my_change.sql`. The first line of
+   `baseline.sql` names the last folded migration; your number must follow both it and the newest file.
 2. **Never edit an applied migration**; fix mistakes with a new one. `scripts/check_migrations.py` (local and CI)
    rejects duplicate numbers, gaps and modified migrations; renumber on merge conflicts.
 3. Migrations run at start-up after an automatic backup. New installs load `core/src/pcc/db/baseline.sql` and then the

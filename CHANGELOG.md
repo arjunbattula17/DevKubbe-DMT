@@ -17,6 +17,9 @@ The section of a version becomes its GitHub Release notes (`scripts/release_mani
 
 ### Changed
 - Apps: sorting by downloads uses the total; the last 7 days are shown below it.
+- Contributing: a ready-made prompt for AI assistants, steps for Linux and macOS, and a separate data folder for
+  development.
+- A fresh clone builds in development mode without the packaged core.
 
 ## [0.9.6] - 2026-12-24
 

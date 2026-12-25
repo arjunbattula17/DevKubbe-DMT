@@ -2,7 +2,7 @@
 # PCC sunucusu: Python çekirdeği (sunucu kipi) + web arayüzü tek imajda.
 # Yerel deneme : docker compose -f docker-compose.yml -f docker-compose.yerel.yml up --build
 # Testler      : docker build --target test -t pcc-test . && docker run --rm pcc-test
-# Kurulum ve güvenlik notları: docs/deploy/sunucu-kurulumu.md
+# Kurulum ve güvenlik notları: docs/self-hosting.md
 
 ARG PYTHON_IMAGE=python:3.13-slim-bookworm
 ARG NODE_IMAGE=node:24-bookworm-slim

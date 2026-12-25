@@ -205,7 +205,7 @@ describe("Uygulamalar", () => {
       status_read_at: "2026-11-02T05:15:00Z", policy_read_at: "2026-11-02T05:15:00Z", active_issues: 1, worst: "warning",
       last_attempt_at: "2026-11-02T05:15:00Z", last_error: null, linked: true, link_source: "list",
     };
-    const app: AppSummary = { ...PLAIN, id: 4, name: "Karayolu", console: summary };
+    const app: AppSummary = { ...PLAIN, id: 4, name: "Örnek Rota", console: summary };
     const calls = mockApi({
       "/api/apps": [app],
       "/api/apps/4": {
@@ -223,7 +223,7 @@ describe("Uygulamalar", () => {
       "/api/projects": [],
     });
     renderAt("/uygulamalar");
-    await screen.findAllByText("Karayolu");
+    await screen.findAllByText("Örnek Rota");
     expect(screen.getByText(tr.apps.console.badge("Reddedildi"))).toBeTruthy();
     expect(screen.getByText(tr.apps.console.activeIssues(1))).toBeTruthy();
     cleanup();

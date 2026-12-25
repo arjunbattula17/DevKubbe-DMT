@@ -3,7 +3,7 @@
 """Hazırlık taslakları: sitenin blog sisteminin DIŞINDA bekleyen yazılar ve mükerrerlik denetimi.
 
 Bazı sitelerde yeni yazılar önce ayrı bir klasörde hazırlanır, yayın günü sitenin içerik yerine taşınır
-(Umre Dünyası `seoicerik/taslak/`, Voyago `plans/taslaklar/` — Voyago'nun yazıları veritabanında). Bunlar
+(ör. `seoicerik/taslak/`; yazıları veritabanında duran sitede `plans/taslaklar/`). Bunlar
 sitede görünmez ve Blog Merkezi'nin taslak sayısına girmez; burada ayrı listelenir. Yalnız okunur, yayına alma
 yoktur (yayın günü siteye özgü entegrasyon gerekir).
 
@@ -41,14 +41,14 @@ _YEAR = re.compile(r"(?:^|-)(?:19|20)\d\d(?=-|$)")
 _TR_FOLD = str.maketrans({"ı": "i", "İ": "i", "I": "i", "ç": "c", "ğ": "g", "ö": "o", "ş": "s", "ü": "u",
                           "â": "a", "î": "i", "û": "u"})
 _TOKEN = re.compile("[a-z0-9\u0620-\u064a\u066e-\u06d3]+")
-# Konuyu ayırt etmeyen kelimeler (Türkçe/İngilizce/Arapça; marka ve yıl).
+# Konuyu ayırt etmeyen kelimeler (Türkçe/İngilizce/Arapça).
 _STOP = {
     "ve", "ile", "icin", "bir", "bu", "da", "de", "mi", "mu", "midir", "ne", "nedir", "nasil", "neler", "hangi",
     "kac", "en", "iyi", "rehber", "rehberi", "rehberimiz", "kilavuz", "kilavuzu", "hakkinda", "tum", "her", "sey",
     "bilinmesi", "gerekenler", "yapilir", "olur", "edilir", "gibi", "kisa", "cevap", "detayli", "kapsamli",
     "the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "with", "how", "what", "is", "are", "your", "you",
     "guide", "complete", "practical", "best", "top", "tips", "from", "at", "by", "vs", "do", "does", "can",
-    "umre", "dunyasi", "voyago", "turkey", "turkiye",
+    "umre", "turkey", "turkiye",
     "في", "من", "إلى", "الى", "على", "عن", "دليل", "و", "مع", "ما", "هي", "هو", "كيف",
 }
 
@@ -108,7 +108,7 @@ def fingerprint(repo: Path, dirs: list[str]) -> tuple[Any, ...]:
 
 
 def _titles(front: dict[str, Any]) -> dict[str, str]:
-    """`title` sitenin ana (Türkçe) başlığıdır; dil başlıkları ayrı alanlarda (Voyago: titleEn/titleAr)."""
+    """`title` sitenin ana (Türkçe) başlığıdır; dil başlıkları ayrı alanlarda (ör. titleEn/titleAr)."""
     titles: dict[str, str] = {}
     for key, code in (("titleTr", "tr"), ("title", "tr"), ("titleEn", "en"), ("titleAr", "ar")):
         val = front.get(key)

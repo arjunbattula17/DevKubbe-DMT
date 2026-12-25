@@ -442,7 +442,7 @@ export const g1: Pick<
     gitIntro:
       "Commits pushed to projects are attributed to people using this information. Enter the commit author's email (git config user.email) or GitHub username.",
     gitLogin: "GitHub username",
-    gitLoginPlaceholder: "e.g. OmerAktas1",
+    gitLoginPlaceholder: "e.g. octocat",
     gitEmails: "Git emails",
     gitEmailsHint: "One email per line; at most 10. GitHub's private address (…@users.noreply.github.com) can also be added.",
     gitSave: "Save",
@@ -792,7 +792,7 @@ export const g1: Pick<
     server: {
       title: "DevKubbe server (for teams)",
       intro: "If you have set up your own DevKubbe server to see the same data as your teammates, connect to it here. Without a server DevKubbe runs standalone on this computer; you can skip this section.",
-      guide: "To set up the server, create a Docker Compose app in Coolify and set the PCC_PUBLIC_URL and PCC_SECRET_KEY environment variables. Step-by-step guide: docs/deploy/sunucu-kurulumu.md. Shared and reseller hosting can't run this server; those are connected only as sites under \"My own server / hosting\".",
+      guide: "To set up the server, create a Docker Compose app in Coolify and set the PCC_PUBLIC_URL and PCC_SECRET_KEY environment variables. Step-by-step guide: docs/self-hosting.md. Shared and reseller hosting can't run this server; those are connected only as sites under \"My own server / hosting\".",
       webOnly: "The server connection can only be set from the desktop app.",
     },
     tools: {

@@ -19,7 +19,7 @@ function leaves(node: unknown, path: string, out: [string, string][]): void {
 }
 
 // Türkçe kalabilecek özel adlar, dosya/yol adları ve Türkçe kullanıcı için bırakılmış arama sözcükleri.
-const ALLOWED = /Türkiye|Türkçe|Tınmaz|Müslümanlar|Ayancık|takvim\.json|gundem-radari|kullanıcı onayıyla|BİLİNMİYOR|açılış|kısayol|gündem|Gündem/;
+const ALLOWED = /Türkiye|Türkçe|Tınmaz|Müslümanlar|takvim\.json|gundem-radari|kullanıcı onayıyla|BİLİNMİYOR|açılış|kısayol|gündem|Gündem/;
 
 describe("İngilizce sözlük", () => {
   const items: [string, string][] = [];

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""AI bot log kaynakları (plan §8.13): şu an gerçek veri kaynağı yok (sunucu erişim logu kapalı, önde
-Cloudflare var). Üç seçenek modellenir:
+"""AI bot log kaynakları (plan §8.13): şu an gerçek veri kaynağı yok (sunucu erişim kayıtları bağlı
+değil). Üç seçenek modellenir:
 
 1. Cloudflare GraphQL analitiği — gerçek API anahtarıyla ileride açılabilir; bu fazda
    REAL_CLOUDFLARE_LOGS_ENABLED kasıtlı olarak sabit kapalı (bkz. pcc.gsc.client.REAL_GSC_ENABLED ile

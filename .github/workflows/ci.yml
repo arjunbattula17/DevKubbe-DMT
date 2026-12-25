@@ -1,7 +1,6 @@
-# PCC sürekli denetim (Faz 46): scripts\check.ps1'in CI karşılığı.
-# - main'e doğrudan push yerine Pull Request; bu iş akışı geçmeden birleştirilmez (dal koruması: docs/deploy).
-# - main'e birleşen değişikliği Coolify kendisi derleyip dağıtır (bu iş akışı dağıtım yapmaz, sunucuya erişmez).
-# - Gizli değer kullanılmaz; testler ağa/GitHub'a/Chrome'a çıkmaz.
+# Continuous checks: the CI counterpart of scripts\check.ps1. Pull requests are merged only when this is green.
+# - It deploys nothing and uses no secrets, so it is safe to run on pull requests from forks.
+# - Tests never reach the network, GitHub or Chrome.
 name: CI
 
 on:

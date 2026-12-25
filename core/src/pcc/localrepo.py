@@ -60,7 +60,7 @@ def _short(err: str) -> str:
     return re.sub(r"([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s]*@", r"\1", text)[:300]
 
 
-# Otomatik commit asla gizli dosya göndermez (2026-11: App Store .p8 anahtarı `git add -A` ile GitHub'a gitti).
+# Otomatik commit asla gizli dosya göndermez: `git add -A` proje klasöründe unutulmuş anahtarı da alırdı.
 SECRET_NAME_PATTERNS = (
     "*.p8", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "authkey_*", "id_rsa*", "id_ed25519*",
     "id_ecdsa*", ".env", ".env.*", "*.env", "credentials.json", "client_secret*.json", "service-account*.json",

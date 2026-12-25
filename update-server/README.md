@@ -1,7 +1,7 @@
 # DevKubbe güncelleme sunucusu
 
 Herkese açık indirme sayfası ve imzalı masaüstü paketi dağıtımı. **Kullanıcı verisi tutmaz**, ana DevKubbe sunucusundan
-bağımsızdır. Kurulum, Coolify ayarları ve yayın akışı: [`docs/deploy/guncelleme-sunucusu.md`](../docs/deploy/guncelleme-sunucusu.md).
+bağımsızdır. Kurulum, Coolify ayarları ve yayın akışı: [`docs/update-server.md`](../docs/update-server.md).
 
 ```
 uv run pytest -q                # testler

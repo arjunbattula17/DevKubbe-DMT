@@ -69,7 +69,7 @@ const board: SeoWorkBoard = {
   projects: [
     { id: 12, slug: "ornekbagis", name: "ornekbagis", status: "active", primary_domain: "ornekbagis.com" },
     { id: 4, slug: "ornekseyahat", name: "Örnek Seyahat", status: "active", primary_domain: "www.ornekseyahat.com" },
-    { id: 6, slug: "ornekgezi", name: "Örnek Gezi", status: "active", primary_domain: "ornekgezio.com.tr" },
+    { id: 6, slug: "ornekgezi", name: "Örnek Gezi", status: "active", primary_domain: "ornekgezi.example.com" },
   ],
   cells: [
     { work_id: 1, project_id: 12, status: "yapildi", status_tr: "Yapıldı", work_date: "2026-10-28", note: "29 bağlantı", evidence: null, updated_at: "2026-11-04T00:00:00Z", updated_by: "içe aktarma" },

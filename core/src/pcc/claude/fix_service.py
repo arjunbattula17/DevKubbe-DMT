@@ -734,7 +734,7 @@ class ClaudeFix:
         # Hiç dosya değişmediyse (gerçek olayda görüldü: Claude kodda bir şey yapamayınca da is_error=False
         # dönüyor) görevi "done" saymak kural 6'yı ihlal eder — hiçbir kanıt yok. "no_changes" ayrı ele
         # alınır: görev ne tamamlandı ne de PCC'nin anladığı anlamda "hata" (oturum çökmedi), insan karar
-        # vermeli (bkz. docs/phases/faz-39.md "sonradan bulunan gerçek hata").
+        # vermeli.
         no_changes = not is_error and not changed_files
         inspect = run.get("kind") == "inspect"
         # İnceleme kirli kopyada da çalışır: oturumdan önce zaten değişmiş dosyalar (başka oturumların işi)

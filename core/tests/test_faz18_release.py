@@ -7,7 +7,7 @@ hiç yoksa `Config` (Option değil) içine `null` deserialize etmeye çalışıp
 PANIC ile çöktürüyordu (cargo check/test bunu yakalamaz, yalnız gerçek çalıştırmada görülür).
 
 Faz 52 (2026-10-31): güncelleyici açıldı — paketler PCC'nin kendi anahtarıyla imzalanır, PCC sunucusundan
-oturumla indirilir (bkz. docs/phases/faz-52.md)."""
+oturumla indirilir."""
 
 import base64
 import json

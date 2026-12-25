@@ -586,7 +586,7 @@ export const g4: Pick<
     scanStatus: { running: "Running", done: "Completed", failed: "Failed" },
     botLogs: {
       title: "AI bot logs",
-      note: "The server's access logs are not connected to DevKubbe (Cloudflare sits in front). For now, a summary is built only from CSV logs pasted here.",
+      note: "The server's access logs are not connected to DevKubbe. For now, a summary is built only from CSV logs pasted here.",
       sourceLabel: "Source",
       sourceKinds: { cloudflare: "Cloudflare GraphQL (not connected yet)", app: "In-app logging (not available yet)",
                     upload: "Exported log file (CSV)" },

@@ -36,9 +36,8 @@ class MigrationError(RuntimeError):
     pass
 
 
-# Migration öncesi yedekler otomatiktir ve her biri tam veritabanı boyundadır (sunucuda ~2,7 GB). Hiç
-# silinmeyince 3 haftada 40 GB'a ulaşıp sunucu diskini doldurdu; aynı sunucudaki deploy'lar build ortasında
-# öldü (2026-11-23). En yeni birkaçı kalır; elle alınan yedeklere dokunulmaz.
+# Migration öncesi yedekler otomatiktir ve her biri tam veritabanı boyundadır (birkaç GB olabilir). Hiç
+# silinmezse diski doldurur ve aynı diskteki her şeyi bozar. En yeni birkaçı kalır; elle alınan yedeklere dokunulmaz.
 PRE_MIGRATION_KEEP = 3
 PRE_MIGRATION_PREFIX = "pcc-migration-oncesi-v"
 

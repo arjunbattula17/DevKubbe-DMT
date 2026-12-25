@@ -62,7 +62,7 @@ def git_bytes(args: list[str], *, timeout: int = 180, env: dict[str, str] | None
         # stdin miras alınmaz: çekirdeğin stdin'i kabuk kontrol kanalıdır ve bir iş parçacığı onu okurken
         # Git for Windows açılışta bu boruyu sorgularken kilitlenir (her çağrı zaman aşımına düşerdi).
         # autoDetach kapalı: fetch sonrası `gc --auto`/`maintenance --auto` arka plana ayrılırsa çekirdekten kopar;
-        # sunucu konteynerinde zombi süreç olarak birikip süreç sınırını doldurmuştu (2026-11-19, 242 zombi git).
+        # sunucu konteynerinde zombi süreç olarak birikip süreç sınırını doldurur.
         out = subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "protocol.file.allow=never",
                               "-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false", *args],
                              stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, env=_env(env),

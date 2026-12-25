@@ -17,7 +17,7 @@
 
 <!-- screenshot: docs/assets/screenshot-dashboard.png (to be added) -->
 
-> **Status:** first public release **0.9.0 (beta)**. Windows desktop app + Linux Docker server today; macOS and Linux
+> **Status:** **beta** (0.9.x). Windows desktop app + Linux Docker server today; macOS and Linux
 > desktop builds are planned.
 
 ## 💡 Why DevKubbe
@@ -183,7 +183,7 @@ scripts\check.ps1
 | `apps/desktop/` | React + TypeScript UI and the Tauri (Rust) desktop shell |
 | `update-server/` | Small, separate public update server |
 | `scripts/` | Build, check and maintenance scripts |
-| `docs/` | Documentation, architecture decisions, phase reports |
+| `docs/` | Documentation and architecture decisions |
 | `profiles/` | Installation profile templates |
 
 Rules for humans and AI coding agents working in this repository are in [AGENTS.md](AGENTS.md).
@@ -192,7 +192,8 @@ Rules for humans and AI coding agents working in this repository are in [AGENTS.
 
 Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [good first issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/labels/good%20first%20issue). Every commit needs a
-DCO sign-off (`git commit -s`). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md); project roles are described in
+DCO sign-off (`git commit -s`). Working with an AI assistant? There is a [ready-made prompt](CONTRIBUTING.md#ai-prompt).
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md); project roles are described in
 [GOVERNANCE.md](GOVERNANCE.md). Planning a fork? Read [FORKING.md](FORKING.md).
 
 ## 💬 Community & support

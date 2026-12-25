@@ -1,6 +1,6 @@
 # PCC merkezi sunucusu (Coolify ya da herhangi bir Docker sunucusu).
 # - TLS'i ters vekil (Coolify'da Traefik) sonlandırır; konteyner yalnızca iç ağda 8080'i dinler, port yayınlanmaz.
-# - Zorunlu ortam değişkenleri: PCC_PUBLIC_URL, PCC_SECRET_KEY (ayrıntı: docs/deploy/sunucu-kurulumu.md).
+# - Zorunlu ortam değişkenleri: PCC_PUBLIC_URL, PCC_SECRET_KEY (ayrıntı: docs/self-hosting.md).
 # - Veri tek bir birimde (/srv/pcc): veritabanı, yedekler, loglar, eski GSC kopyaları. Birim YEDEKLENMELİDİR.
 # Yerel deneme için: docker compose -f docker-compose.yml -f docker-compose.yerel.yml up --build
 
@@ -35,7 +35,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    # Paylaşılan sunucuyu (8 GB RAM) korumak için kaynak sınırı.
+    # Paylaşılan sunucuyu korumak için kaynak sınırı.
     mem_limit: 1g
     cpus: 1.0
     pids_limit: 256

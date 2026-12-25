@@ -100,8 +100,10 @@ def main() -> int:
     if not last:
         print("HATA: baseline.sql yok; numara verin (ör. 64)")
         return 1
-    if not any(int(f.name[:4]) == last for f in MIGRATIONS_DIR.glob("*.sql")):
-        print(f"{last:04d} migration dosyası bu ağaçta yok; denetim atlandı (açık depoda eski migration'lar bulunmaz).")
+    have = {int(f.name[:4]) for f in MIGRATIONS_DIR.glob("*.sql")}
+    if missing := [n for n in range(1, last + 1) if n not in have]:
+        # Baseline yalnız bütün eski dosyalardan yeniden üretilebilir; açık depoda ilk açık sürümden öncekiler yok.
+        print(f"{missing[0]:04d} ve öncesi bu ağaçta yok; denetim atlandı (açık depoda eski migration'lar bulunmaz).")
         return 0
     with tempfile.TemporaryDirectory() as tmp:
         text = render(_migrated_db(Path(tmp), last), last)

@@ -857,14 +857,14 @@ def _posts_file(repo: Path, rows: list[dict[str, Any]] | str) -> None:
 
 def test_yazi_kaydi_ayristirma() -> None:
     rows, errors = posts.parse(json.dumps({"yazilar": [
-        {"konu": 36, "yazi": "diyanet-sevval-umresi-2027"},
+        {"konu": 36, "yazi": "yeni-vize-kurallari"},
         {"konu": "#34", "yazi": " /blog/a ", "tur": "guncelleme", "not": "yok sayılır"},
-        {"haber": "https://hacumre.diyanet.gov.tr/Detay/885/", "yazi": "b"},
+        {"haber": "https://ornek.gov.tr/duyuru/1/", "yazi": "b"},
         {"konu": 0, "yazi": "c"}, {"yazi": "d"}, {"konu": 3}, {"konu": 3, "yazi": "e", "tur": "taslak"},
         {"haber": "javascript:alert(1)", "yazi": "f"}, "metin",
     ]}))
     assert [(r["topic_id"], r["slug"], r["kind"]) for r in rows] == [
-        (36, "diyanet-sevval-umresi-2027", "yeni"), (34, "/blog/a", "guncelleme"), (None, "b", "yeni")]
+        (36, "yeni-vize-kurallari", "yeni"), (34, "/blog/a", "guncelleme"), (None, "b", "yeni")]
     assert len(errors) == 6 and all("kayıt" in e for e in errors)
     with pytest.raises(posts.PostsFileError, match="JSON okunamadı"):
         posts.parse("{bozuk")

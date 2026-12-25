@@ -8,7 +8,7 @@ Masaüstü kipi (varsayılan; Tauri kabuğu başlatır):
   Kabuk portu buradan okur; token ise ortam değişkeniyle (PCC_TOKEN) verilir, komut satırında görünmez.
 Sunucu kipi (--mode server ya da PCC_MODE=server; konteyner):
   Ters vekil (TLS) arkasında 0.0.0.0:8080'de dinler; kullanıcı girişi + 2FA zorunludur; loglar konsola da yazılır.
-  Ayarlar ortam değişkenlerinden okunur (bkz. pcc-core --help ve docs/deploy/sunucu-kurulumu.md).
+  Ayarlar ortam değişkenlerinden okunur (bkz. pcc-core --help ve docs/self-hosting.md).
 Çıkış kodu 75: yeniden başlatma isteği (ör. yedekten geri yükleme; konteynerde yeniden başlatma ilkesi uygular).
 Yönetim komutları (secret-key, user, transfer) için: pcc/cli.py.
 """

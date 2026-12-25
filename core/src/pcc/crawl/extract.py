@@ -253,8 +253,7 @@ def extract(html: str, url: str, *, headers: dict[str, str] | None = None, proje
         # Kasten seen_images'a bakmadan eklenir: hero gorseli genelde og:image ile
         # ayni dosya (sayfa icinde de gosterilir). Oradaki dedup content gorselleri
         # tekillestirmek icindi; og rolunu de ona tabi tutmak ayni dosya content'te
-        # gecince og:image meta etiketi VARKEN "missing_og" yanlis pozitifi uretiyordu
-        # (büyük bir sitede 4488/4558 "OG yok" bulgusu bu yuzdendi).
+        # gecince og:image meta etiketi VARKEN "missing_og" yanlis pozitifi uretiyordu.
         if u:
             images.append(ImageOut(u, None, "og"))
 

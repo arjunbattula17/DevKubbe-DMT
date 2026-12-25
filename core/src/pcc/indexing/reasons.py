@@ -21,9 +21,9 @@ class ReasonCatalogEntry:
     expected: bool  # Kasıtlı/beklenen bir durum mu (ör. noindex ile hariç tutulan sayfalar)
     pcc_action: str  # PCC'nin kendi yapabileceği işlem: "index_candidate" | "live_check" | "sitemap_check" | ""
     instruction_tr: str  # Kod gerektiren düzeltme için Claude Code'a verilecek talimat
-    # Search Console'da bu neden için "Düzeltmeyi doğrula" düğmesi sunuluyor mu. İlk canlı denemede (Umre
-    # Dünyası) birçok nedende düğme "yok" sanılmıştı; asıl sebep düğme metninin büyük harfle ("DÜZELTMEYİ")
-    # gelmesi ve eşleşmemesiydi. 2026-10-20 bir sitenin salt-okunur kontrolünde Keşfedildi/Tarandı, alternatif
+    # Search Console'da bu neden için "Düzeltmeyi doğrula" düğmesi sunuluyor mu. İlk denemede birçok
+    # nedende düğme "yok" sanılmıştı; asıl sebep düğme metninin büyük harfle ("DÜZELTMEYİ") gelmesi ve
+    # eşleşmemesiydi. Salt-okunur kontrolde Keşfedildi/Tarandı, alternatif
     # sayfa ve kopya (standart seçilmemiş) dahil 10 nedenin hepsinde düğme vardı; yalnız "Google farklı bir
     # standart seçti" satırında doğrulama sütunu "Yok" ve düğme yoktu.
     validatable: bool = True
@@ -102,8 +102,8 @@ CATALOG: dict[str, ReasonCatalogEntry] = {
 # noktalama göz ardı edilir (bkz. normalize_reason_text).
 _TEXT_TO_KEY: dict[str, str] = {
     "keşfedildi - şu anda dizine eklenmemiş": "discovered_not_indexed",
-    # Google'ın gerçek Türkçe arayüz metni "eklenmemiş" değil "eklenmiş değil" imiş (2026-10-19 canlı
-    # denemede büyük bir sitede 2390 sayfalık bu neden eski metinle eşleşmediği için "bilinmiyor" sayılmıştı).
+    # Google'ın gerçek Türkçe arayüz metni "eklenmemiş" değil "eklenmiş değil" imiş (eski metinle
+    # eşleşmediği için bu neden "bilinmiyor" sayılmıştı).
     "keşfedildi - şu anda dizine eklenmiş değil": "discovered_not_indexed",
     "discovered - currently not indexed": "discovered_not_indexed",
     "tarandı - şu anda dizine eklenmemiş": "crawled_not_indexed",

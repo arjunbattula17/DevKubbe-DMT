@@ -328,7 +328,7 @@ export const g8: Pick<Messages, "errors" | "calendar" | "seoWork" | "radar" | "t
         url: "Placement URL",
         urlHint: "The external page hosting the link (e.g. https://site.blogspot.com/2026/11/yazi.html).",
         platform: "Site / platform",
-        platformPlaceholder: "E.g. Blogger, WordPress.com, Ayancık Gazetesi",
+        platformPlaceholder: "E.g. Blogger, WordPress.com, a local newspaper",
         kind: "Type",
         title: "Article title",
         targetUrl: "Target page",

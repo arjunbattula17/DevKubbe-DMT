@@ -6,9 +6,9 @@ import { HUB_CLEAR, MIN_R, dotTarget, islandDots, layoutIslands, placeIslandLabe
 const BOX = { w: 1000, h: 383 };
 const HUB = { x: 500, y: 191 };
 const sample = [
-  { key: "ornekseyahat", area: 5200 }, { key: "umre", area: 3100 }, { key: "islami", area: 1400 }, { key: "vize", area: 900 },
-  { key: "ornekgezi", area: 600 }, { key: "bireysel", area: 350 }, { key: "ornektur", area: 240 }, { key: "kurban", area: 120 },
-  { key: "beyt", area: 60 }, { key: "bursa", area: 30 }, { key: "pro", area: 0 },
+  { key: "a", area: 5200 }, { key: "b", area: 3100 }, { key: "c", area: 1400 }, { key: "d", area: 900 },
+  { key: "e", area: 600 }, { key: "f", area: 350 }, { key: "g", area: 240 }, { key: "h", area: 120 },
+  { key: "i", area: 60 }, { key: "j", area: 30 }, { key: "k", area: 0 },
 ];
 
 describe("layoutIslands", () => {
@@ -28,14 +28,14 @@ describe("layoutIslands", () => {
 
   it("alan oranı korunur: en çok tıklanan en büyük ada", () => {
     const by = new Map(islands.map((i) => [i.key, i]));
-    expect(islands[0]!.key).toBe("ornekseyahat");
-    const ratio = (by.get("ornekseyahat")!.r / by.get("umre")!.r) ** 2;
+    expect(islands[0]!.key).toBe("a");
+    const ratio = (by.get("a")!.r / by.get("b")!.r) ** 2;
     expect(ratio).toBeCloseTo(5200 / 3100, 5);
   });
 
   it("küçük projeler de tıklamayla orantılı (eşit boy değil); 0 tıklamalı en küçük boyda kalır", () => {
     const by = new Map(islands.map((i) => [i.key, i]));
-    for (const [a, b] of [["bireysel", "ornektur"], ["ornektur", "kurban"], ["kurban", "beyt"]] as const) {
+    for (const [a, b] of [["f", "g"], ["g", "h"], ["h", "i"]] as const) {
       const ra = by.get(a)!.r;
       const rb = by.get(b)!.r;
       const ca = sample.find((s) => s.key === a)!.area;
@@ -43,7 +43,7 @@ describe("layoutIslands", () => {
       expect(ra).toBeGreaterThan(rb);
       if (rb > MIN_R) expect((ra / rb) ** 2).toBeCloseTo(ca / cb, 5);
     }
-    expect(by.get("pro")!.r).toBe(MIN_R);
+    expect(by.get("k")!.r).toBe(MIN_R);
   });
 
   it("deterministik; boş girdi boş", () => {
@@ -61,8 +61,8 @@ describe("islandDots", () => {
   it("nokta sayısı ada alanıyla orantılı; kıyı sınırlı", () => {
     const islands = layoutIslands(sample, BOX, HUB);
     const { byKey, sea } = islandDots(islands, BOX, 5);
-    const big = byKey.get("ornekseyahat")!.count;
-    const small = byKey.get("umre")!.count;
+    const big = byKey.get("a")!.count;
+    const small = byKey.get("b")!.count;
     expect(big / small).toBeCloseTo(5200 / 3100, 1);
     for (const isl of islands) expect(byKey.get(isl.key)!.count).toBe(dotTarget(isl.r, 5));
     expect(sea.length).toBeGreaterThan(0);
@@ -75,21 +75,21 @@ describe("islandDots", () => {
   });
 
   it("gerçek dağılımda (binler + birkaç tıklama) az tıklamalılar eşit boy değil; her ada en az bir nokta", () => {
-    // 2026-11-10 kurulu pakette görülen dağılım: küçük siteler 0–22 tıklama, hepsi aynı boyda çiziliyordu.
+    // Birkaç büyük, çok sayıda küçük site: küçükler hepsi aynı boyda çizilmemeli.
     const real = [
-      { key: "ornekseyahat", area: 6000 }, { key: "umre", area: 2500 }, { key: "vize", area: 900 }, { key: "ornekgezi", area: 400 },
-      { key: "bursa", area: 22 }, { key: "kurban", area: 19 }, { key: "z360", area: 5 }, { key: "islami", area: 4 },
-      { key: "pro", area: 3 }, { key: "bireysel", area: 2 }, { key: "beyt", area: 0 },
+      { key: "a", area: 6000 }, { key: "b", area: 2500 }, { key: "d", area: 900 }, { key: "e", area: 400 },
+      { key: "j", area: 20 }, { key: "h", area: 18 }, { key: "l", area: 6 }, { key: "c", area: 4 },
+      { key: "k", area: 3 }, { key: "f", area: 2 }, { key: "i", area: 0 },
     ];
     const islands = layoutIslands(real, BOX, HUB);
     const { byKey } = islandDots(islands, BOX, 5);
     const n = (k: string) => byKey.get(k)!.count;
     for (const r of real) expect(n(r.key)).toBeGreaterThanOrEqual(1);
-    expect(n("bursa")).toBeGreaterThan(n("z360"));
-    expect(n("z360")).toBeGreaterThan(n("bireysel"));
-    expect(n("islami")).toBeGreaterThanOrEqual(n("pro"));
-    expect(n("pro")).toBeGreaterThanOrEqual(n("bireysel"));
-    expect(n("ornekseyahat") / n("bursa")).toBeGreaterThan(100);
+    expect(n("j")).toBeGreaterThan(n("l"));
+    expect(n("l")).toBeGreaterThan(n("f"));
+    expect(n("c")).toBeGreaterThanOrEqual(n("k"));
+    expect(n("k")).toBeGreaterThanOrEqual(n("f"));
+    expect(n("a") / n("j")).toBeGreaterThan(100);
   });
 });
 

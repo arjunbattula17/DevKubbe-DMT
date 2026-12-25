@@ -99,12 +99,12 @@ def test_dosyadaki_claude_kod_ve_istem_alanlari() -> None:
     ("kontrol", "Görseller 2. tur: deploy sonrası PCC'de yeniden ölç", "kontrol"),
     ("olcum", "Trafik site ayrıntısı: gerçek veriyle canlı doğrulama", "kontrol"),
     ("kontrol", "Search Console mülkünü PCC'ye bağla", "yok"),
-    ("uygulama", "WebBeds şifresini yeniden değiştir", "yok"),
+    ("uygulama", "Tedarikçi şifresini yeniden değiştir", "yok"),
     ("uygulama", "Masaüstü kendiliğinden güncelleme: Tauri imza anahtarı", "yok"),
     ("uygulama", "IndexNow: aç ya da kaldır kararı", "yok"),
     ("uygulama", "5 yeni blog yazısını IndexNow'a bildir", "yok"),  # Türkçe küçültme "ındexnow" yapar
     ("kontrol", "Fiyat/vize yazı kümeleri birleştirme kararı", "yok"),
-    ("kontrol", "İLETİ MERKEZİ SMS UÇTAN UCA TESTİ", "yok"),
+    ("kontrol", "SMS SAĞLAYICI UÇTAN UCA TESTİ", "yok"),
     ("kontrol", "Faz 51: kurulu pakette ilk canlı deneme", "yok"),
     ("kontrol", "Aylık yedek dosyası boyutu", "kontrol"),
 ])
@@ -133,11 +133,11 @@ def test_panel_kipi_tahmini(kind: str, title: str, step: str | None, expected: s
 
 @pytest.mark.parametrize(("title", "step"), [
     # 2026-12-17 ilk sonuçlar: push kullanıcıda, Coolify yalnız "yapma" diye geçiyor
-    ("Push sonrası Postiz'in kendiliğinden canlıya çıktığını kontrol et",
-     "postiz-app'teki son değişiklikleri GitHub'a gönder (push); bu sefer Coolify'da elle yeniden dağıtma yapma."),
+    ("Push sonrası uygulamanın kendiliğinden canlıya çıktığını kontrol et",
+     "ornek-uygulama'daki son değişiklikleri GitHub'a gönder (push); bu sefer Coolify'da elle yeniden dağıtma yapma."),
     # ödeme ayarının değeri kullanıcının bilgisidir
     ("Mobil backend deploy öncesi Coolify ortam değişkeni kontrolü",
-     "Coolify'da web ve mobil API uygulamalarındaki KUVEYTTURK_API_URL değişkenini boşalt ya da canlı sanal pos"
+     "Coolify'da web ve mobil API uygulamalarındaki ODEME_API_URL değişkenini boşalt ya da canlı sanal pos"
      " adresiyle değiştir."),
 ])
 def test_panel_degil_kullanici_adimi(title: str, step: str) -> None:

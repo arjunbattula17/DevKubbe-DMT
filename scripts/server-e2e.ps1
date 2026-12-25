@@ -50,7 +50,7 @@ try {
     if ($health -ne "healthy") { docker @compose logs --tail 50; throw "Konteyner sağlıklı duruma geçmedi" }
 
     Write-Host "=== İlk yönetici (komut satırı) ===" -ForegroundColor Cyan
-    docker @compose exec -T -e "PCC_NEW_PASSWORD=$password" pcc pcc-core user add murat --role admin --display-name "Murat Tınmaz"
+    docker @compose exec -T -e "PCC_NEW_PASSWORD=$password" pcc pcc-core user add murat --role admin --display-name "Test Yönetici"
     if ($LASTEXITCODE -ne 0) { throw "Yönetici eklenemedi" }
 
     $env:PCC_SERVER = "http://localhost:18080"

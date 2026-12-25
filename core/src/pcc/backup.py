@@ -3,7 +3,7 @@
 """Veritabanı yedekleme ve geri yükleme.
 
 - Yedek: `VACUUM INTO` ile tutarlı tek dosya, bütünlük denetiminden sonra zstd ile sıkıştırılır (`.db.zst`;
-  2026-12-06: sunucuda 3,6 GB'lık 14 düz yedek diski doldurup deploy'ları bozuyordu); sha256 sıkıştırılmış dosyanındır.
+  düz yedekler büyük veritabanında diski doldurur); sha256 sıkıştırılmış dosyanındır.
   Eski düz `.db` yedekler aynen geri yüklenebilir.
 - Geri yükleme: yazılı onay ("GERİ YÜKLE") ister. Çalışan veritabanının üzerine canlı yazılmaz;
   bir işaret dosyası bırakılır ve çekirdek yeniden başladığında, veritabanı açılmadan ÖNCE uygulanır.
@@ -206,9 +206,8 @@ class Backups:
         for r in old:
             self._remove(r)
         self._remove_partials()
-        # Disk koruması: yedekler diski doldurursa aynı diskteki her şey bozulur (2026-11-23: sunucuda Coolify
-        # deploy'ları build ortasında öldü). Boş alan DISK_MIN_FREE altındaysa en eski zamanlanmış yedekler, en az
-        # DISK_MIN_KEEP kalana dek silinir.
+        # Disk koruması: yedekler diski doldurursa aynı diskteki her şey bozulur. Boş alan DISK_MIN_FREE altındaysa en
+        # eski zamanlanmış yedekler, en az DISK_MIN_KEEP kalana dek silinir.
         while len(kept) > DISK_MIN_KEEP and self._disk_low():
             victim = kept.pop()
             self._remove(victim)
@@ -223,8 +222,8 @@ class Backups:
             c.execute("UPDATE backups SET removed_at=? WHERE id=?", (now_iso(), row["id"]))
 
     def _remove_partials(self) -> None:
-        """Kayda girmemiş yarım zamanlanmış yedekleri siler (2026-12-06: yazılırken çekirdek yeniden başladı, 2,2 GB'lık
-        yarım dosya ve -journal kaldı). Yalnız `pcc-scheduled-` dosyaları; elle/migration yedeklerine dokunulmaz."""
+        """Kayda girmemiş yarım zamanlanmış yedekleri siler (yazılırken çekirdek yeniden başlarsa yarım dosya ve
+        -journal kalır). Yalnız `pcc-scheduled-` dosyaları; elle/migration yedeklerine dokunulmaz."""
         import time
 
         known = {Path(r["path"]).name for r in self.svc.db.query("SELECT path FROM backups")}

@@ -30,7 +30,7 @@ class _Handle:
     """Thread'in bağlantısı. Tek güçlü başvuru thread-local'dadır: thread bitince nesne yok olur ve bağlantı kapanır.
 
     API iş parçacıkları 10 sn boş kalınca sonlanır; bağlantıları açık kalırsa her biri ~2 MB sayfa önbelleği tutar ve
-    sunucu saatler içinde bellek sınırına dayanır (2026-12-22: 13 thread, 1072 açık bağlantı).
+    sunucu saatler içinde bellek sınırına dayanır.
     """
 
     __slots__ = ("__weakref__", "conn")

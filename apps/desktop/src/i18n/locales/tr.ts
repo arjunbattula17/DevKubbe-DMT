@@ -433,7 +433,7 @@ export const trDict = {
     gitIntro:
       "Projelere gönderilen commit'ler bu bilgilerle kişiye bağlanır. Commit yazarının e-postası (git config user.email) ya da GitHub kullanıcı adı yazılır.",
     gitLogin: "GitHub kullanıcı adı",
-    gitLoginPlaceholder: "ör. OmerAktas1",
+    gitLoginPlaceholder: "ör. ayse-gelistirici",
     gitEmails: "Git e-postaları",
     gitEmailsHint: "Her satıra bir e-posta; en çok 10. GitHub'ın gizli adresi (…@users.noreply.github.com) de eklenebilir.",
     gitSave: "Kaydet",
@@ -781,7 +781,7 @@ export const trDict = {
     server: {
       title: "DevKubbe sunucusu (ekip için)",
       intro: "Ekip arkadaşlarınızla aynı veriyi görmek için kendi DevKubbe sunucunuzu kurduysanız buradan bağlanın. Sunucu olmadan DevKubbe bu bilgisayarda tek başına çalışır; bu başlığı atlayabilirsiniz.",
-      guide: "Sunucuyu kurmak için Coolify'da Docker Compose uygulaması açıp PCC_PUBLIC_URL ve PCC_SECRET_KEY ortam değişkenlerini girin. Adım adım rehber: docs/deploy/sunucu-kurulumu.md. Paylaşımlı ve reseller hosting bu sunucuyu çalıştıramaz; onlar \"Kendi sunucum / hosting\" başlığından yalnız site olarak bağlanır.",
+      guide: "Sunucuyu kurmak için Coolify'da Docker Compose uygulaması açıp PCC_PUBLIC_URL ve PCC_SECRET_KEY ortam değişkenlerini girin. Adım adım rehber: docs/self-hosting.md. Paylaşımlı ve reseller hosting bu sunucuyu çalıştıramaz; onlar \"Kendi sunucum / hosting\" başlığından yalnız site olarak bağlanır.",
       webOnly: "Sunucu bağlantısı yalnız masaüstü uygulamasından ayarlanır.",
     },
     tools: {
@@ -1745,7 +1745,7 @@ export const trDict = {
     unmatched: "Eşleşmeyen repolar",
     unmatchedHint: "GSC mülküyle eşleşmeyen repolar (SEO sitesi olmayabilir). İsterseniz elle proje olarak ekleyebilirsiniz.",
     manual: "Elle proje ekle",
-    manualHint: "GSC'de veya yerelde bulunmayan siteler (ör. bursaustamyapi.com) için.",
+    manualHint: "GSC'de veya yerelde bulunmayan siteler (ör. ornek-site.com) için.",
     apply: (n: number) => `Seçili ${n} projeyi oluştur`,
     applied: (n: number) => `${n} proje oluşturuldu`,
     skipped: (n: number) => `${n} öneri atlandı`,
@@ -3872,7 +3872,7 @@ export const trDict = {
     scanStatus: { running: "Çalışıyor", done: "Tamamlandı", failed: "Başarısız" } as Record<string, string>,
     botLogs: {
       title: "AI bot kayıtları",
-      note: "Sunucunun erişim kayıtları DevKubbe'ye bağlı değil (önde Cloudflare var). Şimdilik yalnız buraya yapıştırılan CSV kayıtlarından özet çıkarılır.",
+      note: "Sunucunun erişim kayıtları DevKubbe'ye bağlı değil. Şimdilik yalnız buraya yapıştırılan CSV kayıtlarından özet çıkarılır.",
       sourceLabel: "Kaynak",
       sourceKinds: { cloudflare: "Cloudflare GraphQL (henüz bağlı değil)", app: "Uygulama içi kayıt (henüz yok)",
                     upload: "Dışa aktarılan kayıt dosyası (CSV)" } as Record<string, string>,
@@ -6720,7 +6720,7 @@ export const trDict = {
         url: "Yayın adresi",
         urlHint: "Bağlantının durduğu dış sayfa (ör. https://site.blogspot.com/2026/11/yazi.html).",
         platform: "Site / platform",
-        platformPlaceholder: "Ör. Blogger, WordPress.com, Ayancık Gazetesi",
+        platformPlaceholder: "Ör. Blogger, WordPress.com, yerel gazete",
         kind: "Tür",
         title: "Yazı başlığı",
         targetUrl: "Hedef sayfa",

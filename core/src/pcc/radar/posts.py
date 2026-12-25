@@ -7,12 +7,12 @@ DevKubbe dosyayı yalnız OKUR (masaüstü: proje klasörü, sunucu: ana dalın 
 "Makale yazdır" dışında yazılan yazı da radar listesinde "yazıldı" görünür.
 
     {"surum": 1, "yazilar": [
-      {"konu": 36, "yazi": "diyanet-sevval-umresi-2027", "tur": "yeni"},
-      {"haber": "https://hacumre.diyanet.gov.tr/Detay/885/", "yazi": "diyanet-mart-2027-umre-turlari",
+      {"konu": 12, "yazi": "yeni-vize-kurallari", "tur": "yeni"},
+      {"haber": "https://ornek.gov.tr/duyuru/1/", "yazi": "mart-turlari",
        "tur": "guncelleme"}
     ]}
 
-- `konu`: radar konu numarası (DevKubbe'de kartta "#36"). Bilinmiyorsa `haber`: konudaki herhangi bir haberin adresi.
+- `konu`: radar konu numarası (DevKubbe'de kartta "#12"). Bilinmiyorsa `haber`: konudaki herhangi bir haberin adresi.
 - `yazi`: Blog Merkezi'ndeki kısa ad (slug); yazının yolu ya da tam adresi de olur.
 - `tur`: `yeni` (varsayılan) ya da `guncelleme`. Diğer alanlar (`tarih`, `not`…) yok sayılır.
 

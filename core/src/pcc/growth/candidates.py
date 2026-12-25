@@ -189,7 +189,7 @@ def _recent_commit_files(db: Database, project_id: int, since: str) -> set[str]:
 
 
 # Yazının kendisine ait alanlar. Gövde/ara başlık/bağlantı değişimi sayılmaz: şablondaki "ilgili yazılar" gibi ortak
-# bloklar her gece binlerce sayfada değişmiş görünür (büyük bir site, 2026-10: ~35.000 kayıt).
+# bloklar her gece binlerce sayfada değişmiş görünür.
 OWN_FIELDS = ("title", "description", "h1")
 
 

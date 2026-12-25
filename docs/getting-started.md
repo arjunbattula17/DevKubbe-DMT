@@ -13,7 +13,7 @@ It runs fully on one PC. A self-hosted team server is optional ([self-hosting.md
    check the download:
 
    ```powershell
-   Get-FileHash .\DevKubbe-Setup-0.9.0.exe -Algorithm SHA256
+   Get-FileHash .\DevKubbe-Setup-<version>.exe -Algorithm SHA256
    ```
 
 2. Run the installer. It is a per-user install (no administrator rights needed) into `%LOCALAPPDATA%\DevKubbe\`.

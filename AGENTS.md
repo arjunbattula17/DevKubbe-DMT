@@ -15,7 +15,8 @@ way. When in doubt, ask in the issue or PR instead of guessing.
 ## Data safety
 
 1. **Migrations are never edited.** A schema change is a new, numbered file in `core/src/pcc/db/migrations/`.
-   Migrations 0001–0064 are folded into `core/src/pcc/db/baseline.sql`; regenerate it with
+   Older migrations are folded into `core/src/pcc/db/baseline.sql` (its first line names the last one); use the
+   next free number after both the baseline and the existing files. Regenerate the baseline with
    `scripts/make_baseline.py` only when you are deliberately moving the baseline. CI rejects duplicate numbers and
    changes to applied migrations (`scripts/check_migrations.py`).
 2. **User data is not deleted.** Projects are archived, removed items are flagged (e.g. `removed_at`), manual backups

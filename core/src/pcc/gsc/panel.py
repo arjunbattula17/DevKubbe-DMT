@@ -60,8 +60,8 @@ DIMENSIONS = ("query", "page")
 COMPARES = ("prev", "yoy")
 YOY_DAYS = 364
 CANNIBAL_ITEMS = 100            # yamyamlık tablosunda en çok gösterim alan sorgu sayısı
-# Sorgunun gösterimlerinden bundan az pay alan sayfa yarışmıyor sayılır: gerçek veride (büyük bir site, 28 gün) 1.020
-# "çok sayfalı" sorgunun başını tek sayfanın %99 aldığı sorgular tutuyordu (14.712'ye 117 gösterim).
+# Sorgunun gösterimlerinden bundan az pay alan sayfa yarışmıyor sayılır: gerçek veride "çok
+# sayfalı" sorguların başını tek sayfanın gösterimin %99'unu aldığı sorgular tutar.
 CANNIBAL_MIN_SHARE = 0.1
 GROUP_ITEMS = 60                # sayfa grubu tablosu
 SCOPES = ("day", "period")

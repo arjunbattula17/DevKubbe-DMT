@@ -315,7 +315,7 @@ class Images:
         row = self.svc.projects.get(project_id)
         hosts = self._project_hosts(project_id)
         # Sıra: kullanımdakiler, sorunlu (indirilemeyen/büyük/biçim) olanlar, hiç indirilmemişler, sonra en eski
-        # indirilen (bkz. _due_sql). Sorunlular önce: büyük sitede (UD ~10.000 görsel) günlük sınır yüzünden sitede
+        # indirilen (bkz. _due_sql). Sorunlular önce: büyük sitede günlük sınır yüzünden sitede
         # düzeltilen görsel haftalarca eski hâliyle görünüyordu.
         where, params = self._due_sql()
         due = self.db.query(

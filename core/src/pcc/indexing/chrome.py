@@ -260,7 +260,7 @@ DRILLDOWN_JS = r"""
 
   // Örnekler tablosu: innerText'te URL ve tarih hücreleri arasındaki ayraç (tab/boşluk/satır sonu) Google'ın
   // sürümüne göre değişiyor; metin ayrıştırmak yerine doğrudan satır/hücre elemanlarından okunur (2026-10-20'de
-  // bu nedenle hiçbir nedende örnek adres hiç yakalanamadığı fark edildi — bkz. faz-39 raporu).
+  // bu nedenle hiçbir nedende örnek adres hiç yakalanamadığı fark edildi).
   const ornekler = [];
   const satirlar = [...document.querySelectorAll("[role=row], tr")];
   for (const satir of satirlar) {
@@ -819,8 +819,8 @@ class ChromeRequester:
 
     def _connect(self) -> tuple[bool, Cdp]:
         """Chrome'u gerekirse açar ve bağlanır. "Tümünü düzeltmeyi uygula" art arda işler kuyruğa koyar: bir
-        önceki iş Chrome'u kapatırken port bir an daha yanıt verebiliyor ve bağlantı düşüyordu (2026-10-20, İslam
-        Tur: "Chrome'a bağlanılamadı"). Birkaç saniye arayla yeniden denenir."""
+        önceki iş Chrome'u kapatırken port bir an daha yanıt verebiliyor ve bağlantı düşüyordu
+        ("Chrome'a bağlanılamadı"). Birkaç saniye arayla yeniden denenir."""
         for attempt in range(3):
             opened = self._ensure()
             try:

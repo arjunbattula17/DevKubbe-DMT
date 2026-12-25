@@ -17,7 +17,7 @@
 
 <!-- screenshot: docs/assets/screenshot-dashboard.png (to be added) -->
 
-> **Durum:** ilk herkese açık sürüm **0.9.0 (beta)**. Bugün Windows masaüstü uygulaması + Linux Docker sunucusu;
+> **Durum:** **beta** (0.9.x). Bugün Windows masaüstü uygulaması + Linux Docker sunucusu;
 > macOS ve Linux masaüstü sürümleri planlanıyor.
 
 ## 💡 Neden DevKubbe
@@ -191,7 +191,7 @@ scripts\check.ps1
 | `apps/desktop/` | React + TypeScript arayüzü ve Tauri (Rust) masaüstü kabuğu |
 | `update-server/` | Küçük, ayrı, herkese açık güncelleme sunucusu |
 | `scripts/` | Derleme, kontrol ve bakım betikleri |
-| `docs/` | Belgeler, mimari kararlar, faz raporları |
+| `docs/` | Belgeler ve mimari kararlar |
 | `profiles/` | Kurulum profili şablonları |
 
 Bu depoda çalışan insanlar ve yapay zekâ kodlama ajanları için kurallar [AGENTS.md](AGENTS.md) dosyasındadır.
@@ -200,7 +200,8 @@ Bu depoda çalışan insanlar ve yapay zekâ kodlama ajanları için kurallar [A
 
 Katkılarınızı bekliyoruz — [CONTRIBUTING.md](CONTRIBUTING.md) dosyasıyla ve
 [ilk katkı için uygun konularla](https://github.com/kubilaytinmaz/DevKubbe-DMT/labels/good%20first%20issue) başlayın.
-Her commit'te DCO onayı gerekir (`git commit -s`). Lütfen [Davranış Kuralları](CODE_OF_CONDUCT.md)'na uyun; proje
+Her commit'te DCO onayı gerekir (`git commit -s`). Yapay zekâ yardımcısıyla mı çalışıyorsunuz?
+[Hazır istem](CONTRIBUTING.md#ai-prompt) var. Lütfen [Davranış Kuralları](CODE_OF_CONDUCT.md)'na uyun; proje
 rolleri [GOVERNANCE.md](GOVERNANCE.md) dosyasında anlatılır. Çatal mı açacaksınız? [FORKING.md](FORKING.md) dosyasını
 okuyun.
 

@@ -6,7 +6,7 @@ BU FAZDA GERÇEK TARAYICI OTOMASYONU ÇALIŞTIRILMAZ (REAL_PDF_RENDER_ENABLED ka
 kapalı). Fark, Faz 11'deki `REAL_UI_TEST_ENABLED`'dan farklı bir sebeple: burada dış siteye erişim
 riski yok (HTML tamamen yerel/kendi üretilen veridir) — sorun, gerçek Playwright/Chromium
 bağımlılığının (~300 MB tarayıcı ikili dosyası) pcc-core.exe paketine eklenmesinin paketleme
-boyutuna büyük etkisi (bkz. docs/phases/faz-11.md'deki aynı tespit). Bu nedenle gerçek PDF render
+boyutuna büyük etkisi. Bu nedenle gerçek PDF render
 ayrı bir kullanıcı onayı + bağımlılık kararı gerektirir; o zamana kadar CSV/JSON/Excel kullanılır.
 """
 

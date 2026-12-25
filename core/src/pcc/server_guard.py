@@ -54,9 +54,8 @@ ADMIN_ONLY = ("/api/users", "/api/agents/", "/api/transfer", "/api/backups", "/a
               "/api/setup/assistant",  # yapay zekâ ile kurulum: proje ekler, yardımcı başlatır
               "/api/terminal")  # Terminal: sunucuda kabuk açılmaz (servis ayrıca 400 döner)
 # Düzenleyici varsayılan olarak hiçbir şeyi değiştiremez; yalnız bu listedeki yollar (tam eşleşme) açıktır.
-# Yeni uç nokta eklenince buraya bilinçli olarak eklenmedikçe yalnız yönetici kullanır (güvenlik denetimi
-# 2026-10-21: yasak listesi Coolify anahtarının, Google/Bing gönderimlerinin ve taşıma paketinin düzenleyiciye
-# açık kalmasına yol açmıştı).
+# Yeni uç nokta eklenince buraya bilinçli olarak eklenmedikçe yalnız yönetici kullanır; yasak listesi
+# tutulsaydı unutulan her yeni uç nokta düzenleyiciye açık kalırdı.
 EDITOR_WRITE = tuple(re.compile(p) for p in (
     r"/api/projects/\d+/(crawl|findings/scan|security/scan|geo/scan|report|images/fetch|page-types/classify)",
     r"/api/projects/\d+/page-types/[^/]+",
