@@ -31,7 +31,9 @@ jobs:
       - name: baseline.sql eski migration'larla aynı şemayı veriyor mu
         run: python scripts/make_baseline.py --check
       - name: Çekirdek metinlerinin İngilizce kataloğu tam mı
-        run: python scripts/extract_core_messages.py --check
+        run: |
+          pip install --quiet "pyyaml==6.0.3"
+          python scripts/extract_core_messages.py --check
       - name: Her kaynak dosyada lisans başlığı (SPDX) var mı
         run: python scripts/license_headers.py --check
       - name: Migration numaraları ve uygulanmış migration'lara dokunulmaması
