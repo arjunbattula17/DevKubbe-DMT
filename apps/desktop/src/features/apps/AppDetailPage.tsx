@@ -22,7 +22,7 @@ import { HudBackdrop } from "@/components/HudBackdrop";
 import { useCan } from "@/features/auth/context";
 import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
-import { once, sayi, tarih, tarihSaat } from "@/lib/format";
+import { degisim, once, sayi, tarih, tarihSaat } from "@/lib/format";
 import { useTabParam } from "@/lib/useTabParam";
 import { ConsoleCard } from "./ConsoleCard";
 import { CoveragePanel, IdentityPanel, KpiStrip, RenameTitle } from "./DetailPanels";
@@ -124,17 +124,28 @@ function EventsTable({ events, limit }: { events: AppEvent[]; limit?: number }) 
 
 function Overview({ app }: { app: AppDetail }) {
   const p = app.public;
+  const change = degisim(app.installs_change?.current, app.installs_change?.previous);
+  const weekHint = [
+    app.installs_7d && s.kpi.daysMeasured(app.installs_7d.days_measured),
+    change && s.kpi.weekChange(change.metin),
+  ].filter(Boolean).join(" · ");
   return (
     <div className="space-y-4">
       <KpiStrip
         items={[
+          { label: s.kpi.installsTotal, value: app.installs_total ? sayi(app.installs_total.total) : undefined,
+            hint: app.installs_total ? tr.apps.since(tarih(app.installs_total.since)) : undefined },
           { label: s.kpi.installs7, value: app.installs_7d ? sayi(app.installs_7d.total) : undefined,
-            hint: app.installs_7d ? s.kpi.daysMeasured(app.installs_7d.days_measured) : undefined },
+            hint: weekHint || undefined },
           { label: s.kpi.installs28, value: app.installs_28d ? sayi(app.installs_28d.total) : undefined,
             hint: app.installs_28d ? s.kpi.daysMeasured(app.installs_28d.days_measured) : undefined },
           { label: app.platform === "android" ? s.kpi.visitorsAndroid : s.kpi.visitorsIos,
             value: app.visitors_28d ? sayi(app.visitors_28d.total) : undefined,
             hint: app.visitors_28d ? s.kpi.daysMeasured(app.visitors_28d.days_measured) : undefined },
+          ...(app.platform === "android" && app.active_devices !== undefined
+            ? [{ label: s.kpi.activeDevices, value: app.active_devices ? sayi(app.active_devices.value) : undefined,
+                 hint: app.active_devices ? s.kpi.measuredOn(tarih(app.active_devices.day)) : undefined }]
+            : []),
           { label: s.kpi.rating, value: p?.rating != null ? p.rating.toFixed(1) : undefined,
             hint: p?.rating_count != null ? s.kpi.ratingHint(sayi(p.rating_count)) : undefined },
           { label: s.kpi.reviews, value: app.reviews ? sayi(app.reviews.total) : undefined,

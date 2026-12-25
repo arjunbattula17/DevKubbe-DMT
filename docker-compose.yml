@@ -9,7 +9,7 @@ services:
     build:
       context: .
       target: runtime
-    image: pcc-sunucu:${PCC_VERSION:-0.9.6}
+    image: pcc-sunucu:${PCC_VERSION:-0.9.7}
     restart: unless-stopped
     environment:
       # Zorunlu; kısa `:?` biçimi bilinçli: Coolify açıklamalı `${X:?metin}` biçimini değişken adı/değeri olarak bozuyor.

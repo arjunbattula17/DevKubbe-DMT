@@ -108,6 +108,12 @@ def apps_list(request: Request) -> list[dict[str, Any]]:
     return svc_of(request).appstore.views.list_apps()
 
 
+# `/apps/{listing_id}` yolundan önce tanımlı kalmalı; yoksa "overview" uygulama kimliği sanılır (422).
+@router.get("/apps/overview")
+def apps_overview(request: Request, days: int = 30) -> dict[str, Any]:
+    return svc_of(request).appstore.views.overview(days)
+
+
 @router.post("/apps", status_code=201)
 def apps_add(request: Request, body: AppCreate) -> dict[str, Any]:
     svc = svc_of(request)

@@ -4,6 +4,20 @@ All notable changes to DevKubbe are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The section of a version becomes its GitHub Release notes (`scripts/release_manifest.py`).
 
+## [0.9.7] - 2026-12-24
+
+### Added
+- Apps: total downloads on the cards, in the list and on the app page, with the first measured day. The first sync reads
+  the history the stores still provide (App Store: about one year; Google Play: every month in the report bucket).
+- Apps: a "Needs attention" list (rejected versions, policy issues, crash and ANR rates above Google's limit, low
+  ratings without a reply, sync errors), each linking to the matching tab.
+- Apps: download trend of all apps per store (30, 90 or 365 days), recent status changes and recent reviews.
+- Apps: a 30-day download line and the change against the previous week on every card, the store version and its update
+  date, active devices on the Android app page, and sorting by the last 7 days.
+
+### Changed
+- Apps: sorting by downloads uses the total; the last 7 days are shown below it.
+
 ## [0.9.6] - 2026-12-24
 
 ### Added

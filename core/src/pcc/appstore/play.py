@@ -302,14 +302,15 @@ class PlayClient:
                              raw=True)
         return decode_report(content)
 
-    def stats(self, bucket: str, package: str, months: list[str]) -> dict[tuple[str, str], float]:
-        """Son ayların kurulum/puan/mağaza dosyalarını okur → (gün, metrik) → değer."""
+    def stats(self, bucket: str, package: str, months: list[str] | None) -> dict[tuple[str, str], float]:
+        """Verilen ayların (None: kovadaki bütün aylar) kurulum/puan/mağaza dosyaları → (gün, metrik) → değer."""
         package = _pkg(package)
         out: dict[tuple[str, str], float] = {}
         for kind, parser in (("installs", parse_installs_csv), ("ratings", parse_ratings_csv),
                              ("store_performance", parse_store_csv)):
             names = self.list_reports(bucket, f"stats/{kind}/{kind}_{package}_")
-            for ym in months:
+            found = sorted({m[1] for n in names if (m := re.search(rf"_{re.escape(package)}_(\d{{6}})", n))})
+            for ym in found if months is None else months:
                 candidates = [n for n in names if f"_{package}_{ym}" in n and n.endswith(".csv")]
                 chosen = (next((n for n in candidates if n.endswith("_overview.csv")), None)
                           or next((n for n in candidates if n.endswith("_country.csv")), None))

@@ -171,6 +171,55 @@
 .app-foot[data-tone="none"] .hud-dot { background: var(--hud-dim); box-shadow: none; }
 .app-foot[data-tone="bad"] .hud-dot { background: var(--hud-amber); box-shadow: 0 0 8px var(--hud-amber); }
 
+/* 30 günlük indirme çizgisi ve haftalık değişim */
+.app-trend { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.app-trend > span:first-child { flex-shrink: 0; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.16em; color: var(--hud-dim); }
+.app-trend svg { flex: 1; min-width: 0; height: 24px; overflow: visible; }
+.app-trend path { fill: none; stroke: var(--hud-cyan); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.app-delta { flex-shrink: 0; font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--hud-dim); }
+.app-delta[data-dir="up"], .app-delta[data-dir="new"] { color: var(--hud-teal); }
+.app-delta[data-dir="down"] { color: var(--hud-amber); }
+
+/* dikkat isteyenler */
+.app-att { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.app-att li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; background: rgb(0 0 0 / 0.28); border: 1px solid var(--hud-edge-soft); }
+.app-att li > :first-child { min-width: 5rem; }
+.app-att-name { min-width: 9rem; font-size: 12.5px; font-weight: 700; color: #fff; }
+.app-att-name:hover { color: var(--hud-cyan); }
+.app-att-list { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.app-chip {
+  --c: var(--hud-red);
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--hud-ink);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  transition: background-color 0.2s;
+}
+.hud-apps .app-chip[data-tone="warn"] { --c: var(--hud-amber); }
+.app-chip:hover, .app-chip:focus-visible { outline: none; background: color-mix(in srgb, var(--c) 28%, transparent); }
+
+/* indirme eğilimi */
+.app-trend-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; margin-bottom: 10px; }
+.app-trend-sum { display: grid; padding-left: 8px; border-left: 2px solid var(--hud-cyan); }
+.app-trend-sum span { font-size: 11.5px; color: var(--hud-ink); }
+.app-trend-sum b { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: #fff; }
+.app-trend-sum b[data-off="true"] { font-weight: 500; color: var(--hud-dim); }
+.app-trend-sum small { font-family: var(--font-mono); font-size: 9.5px; color: var(--hud-dim); }
+
+/* son hareketler: durum değişiklikleri ve yorumlar */
+.app-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 12px; align-items: start; }
+.app-feed { display: grid; margin: 0; padding: 0; list-style: none; }
+.app-feed li + li { border-top: 1px solid var(--hud-edge-soft); }
+.app-feed a { display: grid; gap: 4px; padding: 8px 4px; color: var(--hud-ink); transition: background-color 0.2s; }
+.app-feed a:hover, .app-feed a:focus-visible { outline: none; background: rgb(25 240 255 / 0.06); }
+.app-feed-top, .app-feed-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.app-feed-top b { font-size: 12.5px; color: #fff; }
+.app-feed-top time { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--hud-dim); }
+.app-feed-body strong { font-size: 12px; }
+.app-feed-body small { font-size: 11px; color: var(--hud-dim); }
+.app-feed-text { overflow-wrap: anywhere; font-size: 12px; line-height: 1.45; color: #a9c0d3; }
+
 /* uyarı köşesi (sorunlu kart) */
 .app-alert {
   position: absolute;

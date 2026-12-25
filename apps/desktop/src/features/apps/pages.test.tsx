@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setEndpoint } from "@/api/client";
 import { CoreProvider } from "@/api/core";
-import type { AppConsoleDetail, AppConsoleSummary, AppDetail, AppSummary } from "@/api/types";
+import type { AppConsoleDetail, AppConsoleSummary, AppDetail, AppsOverview, AppSummary } from "@/api/types";
 import { AuthGate } from "@/features/auth/AuthGate";
 import { tr } from "@/i18n/tr";
 import { AppDetailPage } from "./AppDetailPage";
@@ -70,6 +70,7 @@ const IOS: AppSummary = {
     state_tr: "Reddedildi", tone: "bad", state_at: "2026-10-22T10:00:00Z", first_seen_at: "2026-10-20T00:00:00Z",
     last_seen_at: "2026-10-22T10:00:00Z", present: true, user_fraction: null, version_codes: null,
   },
+  installs_total: { total: 1240, days_measured: 200, since: "2026-01-05" },
   installs_7d: { total: 0, days_measured: 7 },
   sync: { last_ok_at: "2026-10-23T05:30:00Z", failing: ["installs"] },
 };
@@ -90,7 +91,7 @@ describe("Uygulamalar", () => {
   it("liste: ölçülen 0 sıfır, ölçülmeyen tire; reddedilen sayılır", async () => {
     mockApi({ "/api/apps": [PLAIN, IOS], "/api/projects": [] });
     renderAt("/uygulamalar");
-    await screen.findByText("Umre");
+    await screen.findAllByText("Umre");
     expect(screen.getByText(tr.apps.notMeasured)).toBeTruthy();
     expect(screen.getAllByText("Reddedildi").length).toBeGreaterThan(0);
     expect(screen.getByText(tr.apps.noAccount)).toBeTruthy();
@@ -102,14 +103,17 @@ describe("Uygulamalar", () => {
     const up = (x: string) => x.toLocaleUpperCase("tr-TR");
     mockApi({ "/api/apps": [PLAIN, IOS], "/api/projects": [] });
     renderAt("/uygulamalar");
-    await screen.findByText("Umre");
+    await screen.findAllByText("Umre");
     const counter = (t: keyof typeof h.tones) => screen.getByRole("button", { name: new RegExp(up(h.tones[t])) });
     expect(counter("none").textContent).toBe(`1${up(h.tones.none)}`);
     expect(counter("ok").textContent).toBe(`0${up(h.tones.ok)}`);
     expect(counter("bad").textContent).toBe(`1${up(h.tones.bad)}`);
     expect(screen.getByText(h.pillBad(1))).toBeTruthy();
     // ölçülen 0 indirme sıfır yazar; hiç yorum ölçülmediği için toplam "Henüz ölçülmedi"
-    expect(screen.getByText(h.measuredOf(1, 2))).toBeTruthy();
+    expect(screen.getAllByText(h.measuredOf(1, 2))).toHaveLength(2);
+    // kartta toplam öne çıkar, 7 günlük sayı altında küçük kalır
+    expect(screen.getByTitle(tr.apps.since("05.01.2026")).textContent).toBe("1.240");
+    expect(screen.getByText(h.weekShort(0))).toBeTruthy();
     expect(screen.getByText(tr.common.notMeasured)).toBeTruthy();
 
     fireEvent.click(counter("bad"));
@@ -121,6 +125,49 @@ describe("Uygulamalar", () => {
     fireEvent.click(screen.getByRole("button", { name: h.view.list }));
     expect(screen.getByText(tr.apps.columns.status)).toBeTruthy();
     expect(screen.getByText("com.ornekseyahat.app")).toBeTruthy();
+  });
+
+  it("ortak paneller: dikkat, eğilim, son hareketler; ilgili sekmeye bağlantı", async () => {
+    const f = tr.apps.hud.fleetPanels;
+    const app: AppSummary = {
+      ...IOS,
+      installs_trend: [null, 3, 4], installs_change: { current: 15, previous: 10, until: "2026-10-22" },
+      reviews: { total: 4, avg_rating: 3, new_7d: 1, low_7d: 1, low_unanswered: 2 },
+    };
+    const overview: AppsOverview = {
+      dates: ["2026-10-20", "2026-10-21", "2026-10-22"],
+      installs: {
+        ios: { values: [null, 3, 4], total: 7, until: "2026-10-22", apps_measured: 1, apps: 1 },
+        android: { values: [null, null, null], total: null, until: null, apps_measured: 0, apps: 1 },
+      },
+      events: [{ ...DETAIL.events[0]!, listing_id: 2, platform: "ios", app_name: "Umre" }],
+      reviews: [{
+        listing_id: 2, platform: "ios", app_name: "Umre", id: 5, rating: 1, title: "Açılmıyor", body: "Giriş yapamıyorum",
+        author: null, at: "2026-10-22T10:00:00Z", answered: false,
+      }],
+    };
+    const calls = mockApi({ "/api/apps": [PLAIN, app], "/api/apps/overview": overview, "/api/projects": [] });
+    renderAt("/uygulamalar");
+    await screen.findByText("Açılmıyor");
+    const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(href(f.why.release("2.0"))).toBe("/uygulamalar/2?sekme=releases");
+    expect(href(f.why.reviews(2))).toBe("/uygulamalar/2?sekme=reviews");
+    expect(href(f.why.sync)).toBe("/uygulamalar/2?sekme=sync");
+    expect(screen.getByText(f.attentionSub(1))).toBeTruthy(); // ölçülmemiş uygulama sorunlu sayılmaz
+    expect(screen.getByText("▲ %50 (+5)")).toBeTruthy();
+    expect(screen.getByText(f.measuredUntil(1, 1, "22.10.2026"))).toBeTruthy();
+    expect(screen.getByText(f.unanswered)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: f.days(90) }));
+    await waitFor(() => expect(calls.filter((c) => c === "GET /api/apps/overview")).toHaveLength(2));
+  });
+
+  it("eski sunucuda ortak paneller hata göstermeden gizlenir", async () => {
+    mockApi({ "/api/apps": [PLAIN], "/api/projects": [] });
+    renderAt("/uygulamalar");
+    await screen.findByText("com.ornekseyahat.app");
+    expect(screen.queryByText(tr.apps.hud.fleetPanels.trend)).toBeNull();
+    expect(screen.queryByText("yok")).toBeNull();
+    expect(screen.queryByText(tr.apps.hud.fleetPanels.attention)).toBeNull();
   });
 
   it("ayrıntı: durum, geçmiş ve hesap bağlıyken eşitle düğmesi", async () => {
@@ -176,7 +223,7 @@ describe("Uygulamalar", () => {
       "/api/projects": [],
     });
     renderAt("/uygulamalar");
-    await screen.findByText("Karayolu");
+    await screen.findAllByText("Karayolu");
     expect(screen.getByText(tr.apps.console.badge("Reddedildi"))).toBeTruthy();
     expect(screen.getByText(tr.apps.console.activeIssues(1))).toBeTruthy();
     cleanup();

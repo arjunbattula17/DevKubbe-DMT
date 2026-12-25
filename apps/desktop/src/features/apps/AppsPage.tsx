@@ -5,16 +5,18 @@
 import { Apple, ChevronRight, Plus, RefreshCw, Search, Smartphone } from "lucide-react";
 import { type CSSProperties, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useAddApp, useAppStoreAccounts, useApps, useProjects, useReadPlayConsole, useRemoteApps } from "@/api/hooks";
+import { ApiError } from "@/api/client";
+import { useAddApp, useAppsOverview, useAppStoreAccounts, useApps, useProjects, useReadPlayConsole, useRemoteApps } from "@/api/hooks";
 import type { AppStorePlatform, AppSummary } from "@/api/types";
 import { Badge, Button, Dialog, EmptyState, ErrorNote, Field, FieldGroup, Input, Segmented, Select, Spinner, Table, Td } from "@/components/ui";
 import { HudBackdrop } from "@/components/HudBackdrop";
 import { useCan } from "@/features/auth/context";
 import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
-import { once, sayi } from "@/lib/format";
+import { once, sayi, tarih } from "@/lib/format";
 import { useTabParam } from "@/lib/useTabParam";
 import { AccountsTab } from "./AccountsTab";
+import { ActivityPanels, AttentionPanel, TrendLine, TrendPanel, type TrendRange, WeekChange } from "./FleetPanels";
 import { AppStatus, CARD_TONES, type CardTone, cardTone, PlatformBadge, sumText } from "./shared";
 import "./apps-hud.css";
 import { LOCALE } from "@/i18n/lang";
@@ -179,6 +181,8 @@ function AppCard({ app, index }: { app: AppSummary; index: number }) {
         <span className="app-project">{app.project_name}</span>
         <span className="app-store">{s.platforms[app.platform]}</span>
         {app.account_label && <span className="app-store">{app.account_label}</span>}
+        {app.public?.version && <span className="app-store">{h.version(app.public.version)}</span>}
+        {app.public?.last_updated && <span className="app-store">{h.updated(tarih(app.public.last_updated))}</span>}
       </div>
       <div className="app-status"><AppStatus app={app} /></div>
       <div className="app-cells">
@@ -190,7 +194,10 @@ function AppCard({ app, index }: { app: AppSummary; index: number }) {
         </div>
         <div className="app-cell">
           <span>{h.cell.installs}</span>
-          <b data-off={!app.installs_7d}>{sumText(app.installs_7d)}</b>
+          <b data-off={!app.installs_total} title={app.installs_total ? s.since(tarih(app.installs_total.since)) : undefined}>
+            {sumText(app.installs_total)}
+          </b>
+          {app.installs_7d && <small>{h.weekShort(app.installs_7d.total)}</small>}
         </div>
         <div className="app-cell">
           <span>{h.cell.reviews}</span>
@@ -198,6 +205,7 @@ function AppCard({ app, index }: { app: AppSummary; index: number }) {
           {reviews && reviews.low_7d > 0 && <small data-tone="warn">{h.lowShort(reviews.low_7d)}</small>}
         </div>
       </div>
+      <TrendLine app={app} />
       <div className="app-foot" data-tone={syncTone(app)}>
         <i className="hud-dot" aria-hidden />
         <SyncText app={app} />
@@ -225,7 +233,11 @@ function AppRow({ app }: { app: AppSummary }) {
       <Td>{app.project_name}</Td>
       <Td><AppStatus app={app} /></Td>
       <Td className="tabular">{rating != null ? s.rating(rating.toFixed(1), sayi(app.public?.rating_count ?? 0)) : tr.common.dash}</Td>
-      <Td className="tabular text-right">{sumText(app.installs_7d)}</Td>
+      <Td className="tabular text-right">
+        <span title={app.installs_total ? s.since(tarih(app.installs_total.since)) : undefined}>{sumText(app.installs_total)}</span>
+        {app.installs_7d && <div className="text-xs text-muted">{h.weekShort(app.installs_7d.total)}</div>}
+        <WeekChange app={app} />
+      </Td>
       <Td className="tabular text-right">
         {app.reviews ? <span className={app.reviews.low_7d > 0 ? "text-warn" : undefined}>{sayi(app.reviews.new_7d)}</span> : tr.common.dash}
       </Td>
@@ -280,6 +292,10 @@ function FleetRing({ counts, total, focus }: { counts: Record<CardTone, number>;
 function AppsBoard({ onAdd }: { onAdd: () => void }) {
   const can = useCan();
   const apps = useApps();
+  const [days, setDays] = useState<TrendRange>(30);
+  const overview = useAppsOverview(days);
+  // Eski sunucuda bu uç yoktur ("overview" uygulama kimliği sanılır): paneller sessizce gizlenir.
+  const oldServer = overview.error instanceof ApiError && (overview.error.status === 404 || overview.error.status === 422);
   const [tone, setTone] = useState<CardTone | null>(null);
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [project, setProject] = useState<number | null>(null);
@@ -302,6 +318,7 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
       projects.set(a.project_id, p);
     }
     const measured = all.filter((a) => a.installs_7d);
+    const withTotal = all.filter((a) => a.installs_total);
     const withReviews = all.filter((a) => a.reviews);
     return {
       counts,
@@ -309,6 +326,8 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
       projects: [...projects.entries()].sort((x, y) => x[1].name.localeCompare(y[1].name, LOCALE)),
       measured: measured.length,
       installs: measured.reduce((n, a) => n + (a.installs_7d?.total ?? 0), 0),
+      withTotal: withTotal.length,
+      installsTotal: withTotal.reduce((n, a) => n + (a.installs_total?.total ?? 0), 0),
       withReviews: withReviews.length,
       newReviews: withReviews.reduce((n, a) => n + (a.reviews?.new_7d ?? 0), 0),
       lowReviews: withReviews.reduce((n, a) => n + (a.reviews?.low_7d ?? 0), 0),
@@ -322,7 +341,8 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
     const cmp: Record<SortKey, (x: AppSummary, y: AppSummary) => number> = {
       attention: (x, y) => order[cardTone(x)] - order[cardTone(y)] || byName(x, y),
       name: byName,
-      installs: (x, y) => (y.installs_7d?.total ?? -1) - (x.installs_7d?.total ?? -1) || byName(x, y),
+      installs: (x, y) => (y.installs_total?.total ?? -1) - (x.installs_total?.total ?? -1) || byName(x, y),
+      week: (x, y) => (y.installs_7d?.total ?? -1) - (x.installs_7d?.total ?? -1) || byName(x, y),
       rating: (x, y) => (y.public?.rating ?? -1) - (x.public?.rating ?? -1) || byName(x, y),
     };
     return all
@@ -374,6 +394,17 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
                 <span>{h.tones[t].toLocaleUpperCase(LOCALE)}</span>
               </button>
             ))}
+          </div>
+        </section>
+
+        <section className="hud-panel" aria-label={h.allTime}>
+          <h2 className="hud-h2"><span>{h.allTime}</span><small>{h.weekSub}</small></h2>
+          <div className="app-tele">
+            <div className="app-tele-row">
+              <span>{h.installs}</span>
+              <b data-off={stats.withTotal === 0}>{stats.withTotal ? sayi(stats.installsTotal) : tr.common.notMeasured}</b>
+              {stats.withTotal > 0 && <small>{h.measuredOf(stats.withTotal, all.length)}</small>}
+            </div>
           </div>
         </section>
 
@@ -439,6 +470,9 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
       </aside>
 
       <div className="hud-page-body">
+        <AttentionPanel apps={all} />
+        {overview.data && <TrendPanel data={overview.data} days={days} onDays={setDays} />}
+        {overview.error && !oldServer && <section className="hud-panel"><ErrorNote error={overview.error} /></section>}
         <section className="hud-panel" aria-label={h.board}>
           <h2 className="hud-h2"><span>{h.board}</span><small>{h.boardSub(rows.length, all.length)}</small></h2>
           <div className="app-tools">
@@ -475,6 +509,7 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
             </Table>
           </section>
         )}
+        {overview.data && <ActivityPanels data={overview.data} />}
       </div>
     </div>
   );

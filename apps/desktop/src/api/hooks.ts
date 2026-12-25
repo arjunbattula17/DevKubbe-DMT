@@ -26,6 +26,7 @@ import type {
   AppDetail,
   AppMetrics,
   AppReviews,
+  AppsOverview,
   AppStoreAccount,
   AppStoreListing,
   AppStorePlatform,
@@ -994,6 +995,14 @@ export const useCheckAppStoreListing = (projectId: number) =>
 
 export const useApps = (enabled = true) =>
   useQuery({ queryKey: ["apps", "list"], queryFn: ({ signal }) => get<AppSummary[]>("/api/apps", signal), enabled: useReady() && enabled });
+
+export const useAppsOverview = (days: number) =>
+  useQuery({
+    queryKey: ["apps", "overview", days],
+    queryFn: ({ signal }) => get<AppsOverview>(`/api/apps/overview?days=${days}`, signal),
+    placeholderData: keepPreviousData,
+    enabled: useReady(),
+  });
 
 export const useApp = (id: number) =>
   useQuery({ queryKey: ["apps", "detail", id], queryFn: ({ signal }) => get<AppDetail>(`/api/apps/${id}`, signal), enabled: useReady() && id > 0 });

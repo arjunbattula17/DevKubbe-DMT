@@ -5,11 +5,11 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from pcc.appstore.states import IOS_PLATFORM_TR, describe, track_tr
-from pcc.appstore.sync import NOT_STARTED, PREPARING, SECTIONS
+from pcc.appstore.sync import NOT_STARTED, PREPARING, SECTIONS, VITALS_THRESHOLDS
 from pcc.team.access import project_filter, visible_projects
 
 if TYPE_CHECKING:
@@ -18,10 +18,20 @@ if TYPE_CHECKING:
 METRICS = ("installs", "uninstalls", "updates", "redownloads", "active_devices", "store_visitors",
            "store_acquisitions", "impressions", "page_views", "taps", "crash_rate", "anr_rate", "user_crash_rate",
            "user_anr_rate", "daily_rating", "total_rating")
+TREND_DAYS = 30
+# Yanıt bekleyen düşük puanlı yorumda geriye bakılan süre: daha eskisi artık "ilgilenilecek iş" sayılmaz.
+LOW_REVIEW_DAYS = 90
+# Bundan eski kararlılık ölçümü güncel durum olarak gösterilmez.
+VITALS_FRESH_DAYS = 14
+OVERVIEW_EVENTS, OVERVIEW_REVIEWS, REVIEW_EXCERPT = 12, 8, 280
 
 
 def _days_ago(n: int) -> str:
     return (datetime.now(UTC).date() - timedelta(days=n)).isoformat()
+
+
+def _shift(day: str, n: int) -> str:
+    return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
 
 
 def _max_code(raw_json: str | None) -> int:
@@ -71,9 +81,49 @@ class Views:
             return None
         return {"total": row["total"], "days_measured": row["n"]}
 
+    def _total(self, listing_id: int, metric: str) -> dict[str, Any] | None:
+        """Ölçülen bütün günlerin toplamı; `since` = ilk ölçülen gün (mağaza daha eskisini vermeyebilir)."""
+        row = self.db.one("SELECT sum(value) AS total, count(*) AS n, min(day) AS since FROM app_store_metrics WHERE"
+                          " listing_id=? AND metric=?", (listing_id, metric))
+        if not row or not row["n"]:
+            return None
+        return {"total": row["total"], "days_measured": row["n"], "since": row["since"]}
+
     def _latest(self, listing_id: int, metric: str) -> dict[str, Any] | None:
         return self.db.one("SELECT day, value FROM app_store_metrics WHERE listing_id=? AND metric=? ORDER BY day"
                            " DESC LIMIT 1", (listing_id, metric))
+
+    def _trend(self, listing_id: int, days: int = TREND_DAYS) -> list[float | None] | None:
+        """Son günlerin indirmesi (dünden geriye, eskiden yeniye); ölçülmeyen gün None, hiç ölçüm yoksa None."""
+        got = {r["day"]: r["value"] for r in self.db.query(
+            "SELECT day, value FROM app_store_metrics WHERE listing_id=? AND metric='installs' AND day>=?",
+            (listing_id, _days_ago(days)))}
+        out = [got.get(_days_ago(n)) for n in range(days, 0, -1)]
+        return out if any(v is not None for v in out) else None
+
+    def _change(self, listing_id: int) -> dict[str, Any] | None:
+        """Son ölçülen günde biten 7 gün ile ondan önceki 7 gün. Rapor geç geldiğinde düşüş görünmesin diye
+        pencere bugüne değil son ölçülen güne bağlıdır; iki pencerenin de her günü ölçülmemişse None."""
+        last = self._latest(listing_id, "installs")
+        if last is None:
+            return None
+        until = last["day"]
+        row = self.db.one(
+            "SELECT sum(CASE WHEN day>=? THEN value END) AS cur, sum(CASE WHEN day<? THEN value END) AS prev,"
+            " count(*) AS n FROM app_store_metrics WHERE listing_id=? AND metric='installs' AND day>=? AND day<=?",
+            (_shift(until, -6), _shift(until, -6), listing_id, _shift(until, -13), until))
+        if not row or row["n"] != 14:
+            return None
+        return {"current": row["cur"], "previous": row["prev"], "until": until}
+
+    def _vitals(self, listing_id: int) -> dict[str, dict[str, Any]] | None:
+        """Son günlerde ölçülmüş çökme/ANR oranı ve Google'ın kötü davranış eşiğini aşıp aşmadığı."""
+        out = {}
+        for metric, limit in VITALS_THRESHOLDS.items():
+            row = self._latest(listing_id, metric)
+            if row and row["day"] >= _days_ago(VITALS_FRESH_DAYS):
+                out[metric] = {**row, "over": row["value"] > limit}
+        return out or None
 
     def _sync_sections(self, listing: dict[str, Any]) -> list[dict[str, Any]]:
         rows = {r["section"]: r for r in self.db.query(
@@ -96,8 +146,11 @@ class Views:
             if public["rating_count"] == 0:
                 public["rating"] = None  # puansız uygulamada mağazanın verdiği 0 ortalama ölçüm değildir
         rv = self.db.one("SELECT count(*) AS total, avg(rating) AS avg_rating, sum(first_seen_at>=?) AS new_7d,"
-                         " sum(rating<=2 AND first_seen_at>=?) AS low_7d FROM app_store_reviews WHERE listing_id=?",
-                         (_days_ago(7), _days_ago(7), l["id"]))
+                         " sum(rating<=2 AND first_seen_at>=?) AS low_7d,"
+                         " sum(rating<=2 AND present=1 AND reply_body IS NULL"
+                         " AND COALESCE(created_at, first_seen_at)>=?) AS low_unanswered"
+                         " FROM app_store_reviews WHERE listing_id=?",
+                         (_days_ago(7), _days_ago(7), _days_ago(LOW_REVIEW_DAYS), l["id"]))
         sections = self._sync_sections(l) if l["account_id"] else []
         oks = [s["last_ok_at"] for s in sections if s["last_ok_at"]]
         return {
@@ -106,10 +159,14 @@ class Views:
             "name": l["label"] or (public or {}).get("name") or l["store_id"], "enabled": bool(l["enabled"]),
             "account_id": l["account_id"], "account_label": l.get("account_label"), "remote_id": l["remote_id"],
             "public": public, "status": self.current_status(l),
+            "installs_total": self._total(l["id"], "installs"),
             "installs_7d": self._sum(l["id"], "installs", 7), "installs_28d": self._sum(l["id"], "installs", 28),
+            "installs_trend": self._trend(l["id"]), "installs_change": self._change(l["id"]),
+            "active_devices": self._latest(l["id"], "active_devices"), "vitals": self._vitals(l["id"]),
             "visitors_28d": self._sum(l["id"], "store_visitors" if l["platform"] == "android" else "page_views", 28),
             "reviews": {"total": rv["total"], "avg_rating": rv["avg_rating"], "new_7d": rv["new_7d"] or 0,
-                        "low_7d": rv["low_7d"] or 0} if rv and rv["total"] else None,
+                        "low_7d": rv["low_7d"] or 0,
+                        "low_unanswered": rv["low_unanswered"] or 0} if rv and rv["total"] else None,
             "sync": {"last_ok_at": max(oks) if oks else None,
                      "failing": [s["section"] for s in sections if s["failing"]]} if l["account_id"] else None,
             # Faz 48b: Play Console'dan okunan inceleme/ret ve politika durumu (iOS'ta None)
@@ -126,6 +183,73 @@ class Views:
         clause, params = project_filter("l.project_id", visible_projects(self.db), allow_null=False)
         return [self._summary(r) for r in self._listing_rows(f"AND {clause}" if clause else "", params)]
 
+    def _install_series(self, listings: list[dict[str, Any]], dates: list[str]) -> dict[str, Any]:
+        """Mağaza başına günlük toplam indirme. Raporu geç gelen uygulama toplamı düşmüş gibi göstermesin diye çizgi,
+        hâlâ ölçülen uygulamaların hepsinde verisi olan son günde biter; ölçülmeyen gün None."""
+        out: dict[str, Any] = {}
+        for platform in ("android", "ios"):
+            ids = [r["id"] for r in listings if r["platform"] == platform]
+            if not ids:
+                continue
+            marks = ",".join("?" * len(ids))
+            lasts = [r["d"] for r in self.db.query(
+                "SELECT max(day) AS d FROM app_store_metrics WHERE metric='installs'"  # noqa: S608
+                f" AND listing_id IN ({marks}) GROUP BY listing_id", ids)]
+            fresh = [d for d in lasts if d >= _days_ago(7)]
+            until = min(fresh) if fresh else max(lasts, default=None)
+            rows = self.db.query(
+                "SELECT day, sum(value) AS v FROM app_store_metrics WHERE metric='installs'"  # noqa: S608
+                f" AND listing_id IN ({marks}) AND day>=? AND day<=? GROUP BY day", (*ids, dates[0], until or ""))
+            got = {r["day"]: r["v"] for r in rows}
+            values = [got.get(d) for d in dates]
+            out[platform] = {"values": values, "total": sum(got.values()) if got else None, "until": until,
+                             "apps_measured": len(lasts), "apps": len(ids)}
+        return out
+
+    def overview(self, days: int = TREND_DAYS) -> dict[str, Any]:
+        """Uygulamalar ana sayfasının ortak panelleri: indirme eğilimi, son durum değişiklikleri, son yorumlar."""
+        days = max(7, min(days, 365))
+        clause, params = project_filter("l.project_id", visible_projects(self.db), allow_null=False)
+        listings = self._listing_rows(f"AND {clause}" if clause else "", params)
+        dates = [_days_ago(n) for n in range(days, 0, -1)]
+        out: dict[str, Any] = {"dates": dates, "installs": self._install_series(listings, dates), "events": [],
+                               "reviews": []}
+        if not listings:
+            return out
+        apps = {r["id"]: {"listing_id": r["id"], "platform": r["platform"], "app_name": self._name(r)}
+                for r in listings}
+        marks, ids = ",".join("?" * len(apps)), list(apps)
+        events = self.db.query(
+            "SELECT e.listing_id, e.at, e.from_state, e.to_state, r.kind, r.version, r.track"  # noqa: S608
+            " FROM app_store_release_events e JOIN app_store_releases r ON r.id=e.release_id"
+            f" WHERE e.listing_id IN ({marks}) ORDER BY e.at DESC, e.id DESC LIMIT ?", (*ids, OVERVIEW_EVENTS))
+        for e in events:
+            app = apps[e["listing_id"]]
+            out["events"].append({**app, **self._event_view(app["platform"], e)})
+        reviews = self.db.query(
+            "SELECT id, listing_id, rating, title, body, author, COALESCE(created_at, first_seen_at) AS at,"  # noqa: S608
+            f" reply_body IS NOT NULL AS answered FROM app_store_reviews WHERE present=1 AND listing_id IN ({marks})"
+            " ORDER BY COALESCE(created_at, first_seen_at) DESC, id DESC LIMIT ?", (*ids, OVERVIEW_REVIEWS))
+        for r in reviews:
+            body = r["body"] or ""
+            if len(body) > REVIEW_EXCERPT:
+                body = f"{body[:REVIEW_EXCERPT].rstrip()}…"
+            out["reviews"].append({**apps[r["listing_id"]], **r, "answered": bool(r["answered"]), "body": body})
+        return out
+
+    def _name(self, l: dict[str, Any]) -> str:  # noqa: E741
+        if l["label"]:
+            return str(l["label"])
+        row = self.db.one("SELECT name FROM app_store_snapshots WHERE listing_id=? ORDER BY id DESC LIMIT 1",
+                          (l["id"],))
+        return str((row or {}).get("name") or l["store_id"])
+
+    @staticmethod
+    def _event_view(platform: str, e: dict[str, Any]) -> dict[str, Any]:
+        return {**e, "to_tr": describe(platform, e["kind"], e["to_state"]),
+                "from_tr": describe(platform, e["kind"], e["from_state"])["state_tr"] if e["from_state"] else None,
+                "track_tr": _track_label(e["kind"], e["track"])}
+
     def detail(self, listing_id: int) -> dict[str, Any] | None:
         rows = self._listing_rows("AND l.id=?", [listing_id])
         if not rows:
@@ -139,10 +263,7 @@ class Views:
             "SELECT e.at, e.from_state, e.to_state, r.kind, r.version, r.track FROM app_store_release_events e"
             " JOIN app_store_releases r ON r.id=e.release_id WHERE e.listing_id=? ORDER BY e.at DESC, e.id DESC"
             " LIMIT 200", (listing_id,))
-        for e in events:
-            e["to_tr"] = describe(l["platform"], e["kind"], e["to_state"])
-            e["from_tr"] = describe(l["platform"], e["kind"], e["from_state"])["state_tr"] if e["from_state"] else None
-            e["track_tr"] = _track_label(e["kind"], e["track"])
+        events = [self._event_view(l["platform"], e) for e in events]
         sections = self._sync_sections(l) if l["account_id"] else []
         analytics = next((s for s in sections if s["section"] == "analytics"), None)
         latest = {m: self._latest(listing_id, m) for m in ("crash_rate", "anr_rate", "user_crash_rate",

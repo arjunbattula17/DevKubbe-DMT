@@ -85,7 +85,7 @@ export function AppStatus({ app }: { app: AppSummary }) {
   );
 }
 
-export const sumText = (v: AppSum | null) => (v ? sayi(v.total) : tr.common.dash);
+export const sumText = (v: AppSum | null | undefined) => (v ? sayi(v.total) : tr.common.dash);
 
 export const appTone = (app: AppSummary): AppTone | null => {
   const c = app.console;

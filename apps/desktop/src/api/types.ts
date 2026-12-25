@@ -1604,6 +1604,11 @@ export interface AppSum {
   days_measured: number;
 }
 
+/** Ölçülen bütün günlerin toplamı; `since` ilk ölçülen gün. */
+export interface AppTotal extends AppSum {
+  since: string;
+}
+
 export interface AppSyncSection {
   section: AppSection;
   last_attempt_at: string | null;
@@ -1626,10 +1631,20 @@ export interface AppSummary {
   remote_id: string | null;
   public: Omit<AppStoreSnapshot, "source" | "price" | "currency"> | null;
   status: AppRelease | null;
+  /** Eski sunucu bu alanı göndermez. */
+  installs_total?: AppTotal | null;
+  /** Son 30 gün (eskiden yeniye), ölçülmeyen gün null; hiç ölçüm yoksa null. Bu ve aşağıdaki isteğe bağlı alanları
+   *  eski sunucu göndermez. */
+  installs_trend?: (number | null)[] | null;
+  /** Son ölçülen günde biten 7 gün ile önceki 7 gün; bir günü bile eksikse null. */
+  installs_change?: { current: number; previous: number; until: string } | null;
+  active_devices?: { day: string; value: number } | null;
+  /** Son 14 günde ölçülen kararlılık; `over` = Google'ın kötü davranış eşiği aşıldı. */
+  vitals?: Partial<Record<"user_crash_rate" | "user_anr_rate", { day: string; value: number; over: boolean }>> | null;
   installs_7d: AppSum | null;
   installs_28d: AppSum | null;
   visitors_28d: AppSum | null;
-  reviews: { total: number; avg_rating: number | null; new_7d: number; low_7d: number } | null;
+  reviews: { total: number; avg_rating: number | null; new_7d: number; low_7d: number; low_unanswered?: number } | null;
   sync: { last_ok_at: string | null; failing: AppSection[] } | null;
   /** Faz 48b: Play Console'dan okunan inceleme/politika durumu (yalnız Android; iOS'ta null). */
   console: AppConsoleSummary | null;
@@ -1694,6 +1709,32 @@ export interface AppDetail extends AppSummary {
   latest: Record<string, { day: string; value: number } | null>;
   analytics_not_started: boolean;
   console: AppConsoleDetail | null;
+}
+
+/** Uygulamalar ana sayfasının ortak panelleri (`/api/apps/overview`); yalnız görülebilen projelerin uygulamaları. */
+export interface AppsOverview {
+  dates: string[];
+  installs: Partial<Record<AppStorePlatform, {
+    values: (number | null)[];
+    /** null = seçilen aralıkta ölçüm yok. */
+    total: number | null;
+    until: string | null;
+    apps_measured: number;
+    apps: number;
+  }>>;
+  events: (AppEvent & { listing_id: number; platform: AppStorePlatform; app_name: string })[];
+  reviews: {
+    listing_id: number;
+    platform: AppStorePlatform;
+    app_name: string;
+    id: number;
+    rating: number | null;
+    title: string | null;
+    body: string;
+    author: string | null;
+    at: string;
+    answered: boolean;
+  }[];
 }
 
 export interface AppMetrics {

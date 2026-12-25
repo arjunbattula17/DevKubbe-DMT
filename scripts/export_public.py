@@ -32,6 +32,9 @@ EXCLUDED_PREFIXES = (
 )
 EXCLUDED_FILES = {"CLAUDE.md"}
 LEGACY_MIGRATION = re.compile(r"^core/src/pcc/db/migrations/(\d{4})_[a-z0-9_]+\.sql$")
+# İlk açık sürümün (0.9.0) veritabanı numarası: sonrakiler baseline'a katlansa da açık depoda kalır, yoksa eski açık
+# kurulumlar güncellenemez.
+FIRST_PUBLIC_VERSION = 65
 PUBLIC_CLAUDE_MD = "# DevKubbe — instructions for AI coding agents\n\n@AGENTS.md\n"
 GITIGNORE_EXTRA = "\n# Local, never committed: personal agent rules and per-checkout calendar files\nCLAUDE.local.md\n.claude/\n"
 
@@ -90,7 +93,7 @@ def main() -> int:
     if out.exists() and any(out.iterdir()):
         print(f"HATA: çıktı klasörü boş değil: {out}")
         return 1
-    files = selected(tracked(), baseline_version())
+    files = selected(tracked(), min(baseline_version(), FIRST_PUBLIC_VERSION))
     for rel in files:
         src = ROOT / rel
         if not src.is_file():

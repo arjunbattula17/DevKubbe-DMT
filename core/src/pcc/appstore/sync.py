@@ -36,6 +36,8 @@ log = logging.getLogger("pcc.appstore.sync")
 SECTIONS = {"ios": ("status", "reviews", "installs", "analytics"),
             "android": ("status", "reviews", "installs", "vitals")}
 SALES_BACKFILL_DAYS = 30
+# İlk eşitlemede bir kez geriye doldurulan gün sayısı: Apple günlük satış raporunu yaklaşık bir yıl saklar.
+SALES_HISTORY_DAYS = 365
 # Google'ın "kötü davranış" eşikleri (kullanıcının fark ettiği oranlar): bunların üstü mağaza görünürlüğünü düşürür.
 VITALS_THRESHOLDS = {"user_crash_rate": 0.0109, "user_anr_rate": 0.0047}
 NOT_STARTED = "Analitik raporlar henüz başlatılmadı (uygulama sayfasında \"Analitik raporları başlat\")"
@@ -302,22 +304,31 @@ class Sync:
             raise SyncSkip("Vendor Number girilmemiş (Uygulamalar → Hesaplar); indirme sayısı okunamıyor")
         have = {r["day"] for r in self.db.query(
             "SELECT DISTINCT day FROM app_store_metrics WHERE listing_id=? AND metric='installs'", (listing["id"],))}
+        cursor = json.loads(self._state(listing["id"], "installs")["cursor_json"] or "{}")
         today = datetime.now(UTC).date()
-        days = [(today - timedelta(days=d)).isoformat() for d in range(1, SALES_BACKFILL_DAYS + 1)]
+        span = SALES_BACKFILL_DAYS if cursor.get("history") else SALES_HISTORY_DAYS
+        days = [(today - timedelta(days=d)).isoformat() for d in range(1, span + 1)]
+        recent = days[:SALES_BACKFILL_DAYS]
         written = missing = 0
         for day in days:
             if day in have:
                 continue
             key = (int(account["id"]), day)
             if key not in self._sales:
-                self._sales[key] = client.sales_day(vendor, day)
+                try:
+                    self._sales[key] = client.sales_day(vendor, day)
+                except AscError as exc:
+                    # Apple'ın artık vermediği eski gün ölçülmemiş sayılır; son günlerdeki hata gizlenmez.
+                    if day in recent or exc.status != 400:
+                        raise
+                    self._sales[key] = None
             report = self._sales[key]
             if report is None:
                 missing += 1
                 continue
             row = report.get(app_id) or {"installs": 0.0, "updates": 0.0, "redownloads": 0.0}
             written += self._write_metrics(listing["id"], {(day, m): v for m, v in row.items()}, "asc_sales")
-        return {"written": written, "not_ready": missing}
+        return {"written": written, "not_ready": missing, "_cursor": {**cursor, "history": True}}
 
     def _ios_analytics(self, listing: dict[str, Any], account: dict[str, Any], client: AscClient, *,
                        first: bool) -> dict[str, Any]:
@@ -372,11 +383,16 @@ class Sync:
         if not bucket:
             raise SyncSkip("Rapor kovası (Cloud Storage URI) girilmemiş (Uygulamalar → Hesaplar); kurulum sayısı "
                            "okunamıyor")
+        cursor = json.loads(self._state(listing["id"], "installs")["cursor_json"] or "{}")
         today = datetime.now(UTC).date()
         prev = (today.replace(day=1) - timedelta(days=1))
-        months = [prev.strftime("%Y%m"), today.strftime("%Y%m")]
+        # İlk okumada kovadaki bütün aylar alınır (toplam indirme); sonra yalnız değişebilecek son iki ay.
+        months = [prev.strftime("%Y%m"), today.strftime("%Y%m")] if cursor.get("history") else None
         values = client.stats(bucket, listing["store_id"], months)
-        return {"written": self._write_metrics(listing["id"], values, "play_stats")}
+        out: dict[str, Any] = {"written": self._write_metrics(listing["id"], values, "play_stats")}
+        if values:
+            out["_cursor"] = {**cursor, "history": True}
+        return out
 
     def _android_vitals(self, listing: dict[str, Any], account: dict[str, Any], client: PlayClient, *,
                         first: bool) -> dict[str, Any]:

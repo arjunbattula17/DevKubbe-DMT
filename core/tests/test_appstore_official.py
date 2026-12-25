@@ -9,7 +9,7 @@ import gzip
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import httpx2
 import pytest
@@ -117,6 +117,8 @@ class FakeStores:
         self.calls: list[tuple[str, str]] = []
         self.sales_days: dict[str, str] = {}
         self.no_sales: set[str] = set()
+        self.old_day_status = 404
+        self.play_files: dict[str, str] = {}
 
     @staticmethod
     def _ios_review(rid: str, rating: int, body: str) -> dict[str, Any]:
@@ -171,7 +173,9 @@ class FakeStores:
             if day in self.no_sales:
                 detail = "There were no sales for the date specified."
                 return httpx2.Response(404, json={"errors": [{"detail": detail}]})
-            return httpx2.Response(404, json={"errors": [{"detail": "Report is not available yet."}]})
+            old = (datetime.now(UTC).date() - timedelta(days=30)).isoformat()
+            status = self.old_day_status if day < old else 404
+            return httpx2.Response(status, json={"errors": [{"detail": "Report is not available yet."}]})
         if path == "/v1/apps/111/analyticsReportRequests":
             return httpx2.Response(200, json={"data": []})
         return httpx2.Response(404, json={"errors": [{"detail": f"yok: {path}"}]})
@@ -206,7 +210,11 @@ class FakeStores:
         if path.endswith("anrRateMetricSet:query"):
             return httpx2.Response(200, json={"rows": []})
         if path == "/storage/v1/b/pubsite_prod_rev_123/o" and request.method == "GET" and "alt" not in str(request.url):
-            return httpx2.Response(200, json={"items": []})
+            prefix = parse_qs(urlsplit(str(request.url)).query)["prefix"][0]
+            return httpx2.Response(200, json={"items": [{"name": n} for n in self.play_files if n.startswith(prefix)]})
+        name = unquote(path).removeprefix("/storage/v1/b/pubsite_prod_rev_123/o/")
+        if name in self.play_files:
+            return httpx2.Response(200, content=self.play_files[name].encode())
         return httpx2.Response(404, json={"error": {"message": f"yok: {path}"}})
 
 
@@ -328,6 +336,39 @@ def test_ios_satis_raporu_olculmeyen_gun_sifir_sayilmaz(svc: Services, fake: Fak
     assert summary["installs_7d"] == {"total": 12.0, "days_measured": 2}
 
 
+def test_ios_ilk_eslemede_eski_gunler_bir_kez_doldurulur(svc: Services, fake: FakeStores) -> None:
+    p = svc.projects.create({"name": "Umre"})
+    acc = _ios_account(svc)
+    listing = svc.appstore.add(p["id"], "ios", "com.ornek.umre", account_id=acc["id"])
+    assert svc.appstore.views.list_apps()[0]["installs_total"] is None  # ölçülmedi, 0 değil
+    today = datetime.now(UTC).date()
+    two, old = ((today - timedelta(days=d)).isoformat() for d in (2, 200))
+    fake.sales_days = {two: "12", old: "30"}
+    fake.old_day_status = 400  # Apple çok eski günü reddederse bölüm hataya düşmez
+    svc.appstore.sync.sync_listing(listing["id"], sections=("installs",))
+    app = svc.appstore.views.list_apps()[0]
+    assert app["installs_total"] == {"total": 42.0, "days_measured": 2, "since": old}
+    assert app["installs_7d"] == {"total": 12.0, "days_measured": 1}
+    assert app["sync"]["failing"] == []
+    # ikinci eşitleme yalnız son 30 günün eksiklerini sorar
+    fake.calls.clear()
+    svc.appstore.sync.sync_listing(listing["id"], sections=("installs",))
+    assert sum(path == "/v1/salesReports" for _, path in fake.calls) == 29
+
+
+def test_genel_bakis_yalniz_gorulebilen_projeyi_gosterir(svc: Services, fake: FakeStores,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    mine, other = (svc.projects.create({"name": n})["id"] for n in ("Umre", "Kurye"))
+    acc = _ios_account(svc)
+    hidden = svc.appstore.add(other, "ios", "com.ornek.umre", account_id=acc["id"])
+    svc.appstore.sync.sync_listing(hidden["id"], sections=("status", "reviews"))
+    full = svc.appstore.views.overview()
+    assert full["events"] and full["reviews"] and "ios" in full["installs"]
+    monkeypatch.setattr("pcc.appstore.views.visible_projects", lambda _db: frozenset({mine}))
+    out = svc.appstore.views.overview()
+    assert (out["installs"], out["events"], out["reviews"]) == ({}, [], [])
+
+
 def test_ios_vendor_yoksa_bolum_atlanir(svc: Services, fake: FakeStores) -> None:
     p = svc.projects.create({"name": "Umre"})
     acc = _ios_account(svc, vendor=None)
@@ -366,6 +407,23 @@ def test_android_yorum_7_gun_disina_cikinca_silinmez(svc: Services, fake: FakeSt
     assert svc.appstore.views.reviews(listing["id"])["total"] == 2
 
 
+def test_android_ilk_eslemede_butun_aylar_okunur(svc: Services, fake: FakeStores) -> None:
+    p = svc.projects.create({"name": "Umre"})
+    acc = _android_account(svc)
+    listing = svc.appstore.add(p["id"], "android", "com.ornek.umre", account_id=acc["id"])
+    today = datetime.now(UTC).date()
+    old_name = "stats/installs/installs_com.ornek.umre_202501_overview.csv"
+    new_name = f"stats/installs/installs_com.ornek.umre_{today:%Y%m}_overview.csv"
+    fake.play_files = {old_name: "Date,Daily User Installs\n2025-01-05,40\n",
+                       new_name: f"Date,Daily User Installs\n{today.isoformat()},2\n"}
+    svc.appstore.sync.sync_listing(listing["id"], sections=("installs",))
+    app = svc.appstore.views.list_apps()[0]
+    assert app["installs_total"] == {"total": 42.0, "days_measured": 2, "since": "2025-01-05"}
+    fake.calls.clear()
+    svc.appstore.sync.sync_listing(listing["id"], sections=("installs",))
+    assert not any("202501" in path for _, path in fake.calls)  # eski aylar yeniden indirilmez
+
+
 def test_android_kararlilik_esigi_alarm_acar(svc: Services, fake: FakeStores) -> None:
     p = svc.projects.create({"name": "Umre"})
     acc = _android_account(svc)
@@ -393,6 +451,69 @@ def test_kaldirma_arsivler_veri_korunur(svc: Services, fake: FakeStores) -> None
     assert svc.db.scalar("SELECT count(*) FROM app_store_reviews") == 1
     again = svc.appstore.add(p["id"], "android", "com.ornek.umre")
     assert again["id"] == listing["id"]
+
+
+# --- pano özeti -----------------------------------------------------------------------------------------------
+def _installs(svc: Services, listing_id: int, values: dict[int, float]) -> None:
+    today = datetime.now(UTC).date()
+    svc.appstore.sync._write_metrics(
+        listing_id, {((today - timedelta(days=n)).isoformat(), "installs"): v for n, v in values.items()}, "play_stats")
+
+
+def test_haftalik_degisim_yalniz_iki_tam_haftada(svc: Services) -> None:
+    p = svc.projects.create({"name": "Umre"})
+    a = svc.appstore.add(p["id"], "android", "com.ornek.umre")["id"]
+    app = svc.appstore.views.list_apps()[0]
+    assert app["installs_change"] is None and app["installs_trend"] is None  # ölçülmedi, 0 değil
+    assert app["active_devices"] is None and app["vitals"] is None
+    # rapor 3 gün geriden geliyor: pencere bugüne değil son ölçülen güne bağlı
+    _installs(svc, a, {n: 1.0 for n in range(10, 16)})
+    _installs(svc, a, {n: 2.0 for n in range(3, 10)})
+    assert svc.appstore.views.list_apps()[0]["installs_change"] is None  # önceki haftanın bir günü eksik
+    _installs(svc, a, {16: 1.0})
+    app = svc.appstore.views.list_apps()[0]
+    until = (datetime.now(UTC).date() - timedelta(days=3)).isoformat()
+    assert app["installs_change"] == {"current": 14.0, "previous": 7.0, "until": until}
+    assert len(app["installs_trend"]) == 30
+    assert app["installs_trend"][-3:] == [2.0, None, None]
+
+
+def test_pano_ozeti_gec_gelen_raporu_dusus_gostermez(svc: Services, client: Any) -> None:
+    p = svc.projects.create({"name": "Umre"})
+    a = svc.appstore.add(p["id"], "android", "com.ornek.bir")["id"]
+    b = svc.appstore.add(p["id"], "android", "com.ornek.iki")["id"]
+    svc.appstore.add(p["id"], "ios", "123456789")
+    _installs(svc, a, {1: 5.0, 2: 5.0, 3: 5.0})
+    _installs(svc, b, {3: 7.0, 4: 7.0})
+    r = client.get("/api/apps/overview?days=7")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert len(d["dates"]) == 7
+    assert d["installs"]["android"]["values"] == [None, None, None, 7.0, 12.0, None, None]
+    assert d["installs"]["android"]["total"] == 19.0
+    assert d["installs"]["ios"] == {"values": [None] * 7, "total": None, "until": None, "apps_measured": 0, "apps": 1}
+    assert d["events"] == [] and d["reviews"] == []
+
+
+def test_pano_ozeti_olay_yorum_ve_yanitsiz_dusuk_puan(svc: Services, fake: FakeStores) -> None:
+    assert svc.appstore.views.overview()["installs"] == {}
+    p = svc.projects.create({"name": "Umre"})
+    acc = _ios_account(svc)
+    listing = svc.appstore.add(p["id"], "ios", "com.ornek.umre", account_id=acc["id"])
+    svc.appstore.sync.sync_listing(listing["id"], sections=("status", "reviews"))
+    now = datetime.now(UTC).isoformat()
+    with svc.db.tx() as c:
+        c.execute("UPDATE app_store_reviews SET rating=1, reply_body=NULL, created_at=?, body=?", (now, "k" * 400))
+    out = svc.appstore.views.overview()
+    assert out["events"] and out["events"][0]["listing_id"] == listing["id"]
+    assert out["events"][0]["to_tr"]["state_tr"]
+    review = out["reviews"][0]
+    assert review["answered"] is False and review["rating"] == 1 and len(review["body"]) == 281
+    assert svc.appstore.views.list_apps()[0]["reviews"]["low_unanswered"] == 1
+    with svc.db.tx() as c:
+        c.execute("UPDATE app_store_reviews SET reply_body='Teşekkürler'")
+    assert svc.appstore.views.list_apps()[0]["reviews"]["low_unanswered"] == 0
+    assert svc.appstore.views.overview()["reviews"][0]["answered"] is True
 
 
 # --- API ve sunucu rolleri -------------------------------------------------------------------------------------
@@ -427,6 +548,7 @@ def test_sunucu_rol_tablosu() -> None:
     assert not _allowed("editor", "POST", "/api/apps/5/analytics/start")
     assert not _allowed("viewer", "POST", "/api/apps/5/sync")
     assert _allowed("viewer", "GET", "/api/apps/5")
+    assert _allowed("viewer", "GET", "/api/apps/overview")
 
 
 def test_play_403_turkish_only() -> None:
