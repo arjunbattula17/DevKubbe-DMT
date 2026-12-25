@@ -5,8 +5,8 @@
 - Yedek: `VACUUM INTO` ile tutarlı tek dosya, bütünlük denetiminden sonra zstd ile sıkıştırılır (`.db.zst`;
   düz yedekler büyük veritabanında diski doldurur); sha256 sıkıştırılmış dosyanındır.
   Eski düz `.db` yedekler aynen geri yüklenebilir.
-- Geri yükleme: yazılı onay ("GERİ YÜKLE") ister. Çalışan veritabanının üzerine canlı yazılmaz;
-  bir işaret dosyası bırakılır ve çekirdek yeniden başladığında, veritabanı açılmadan ÖNCE uygulanır.
+- Geri yükleme: yazılı onay ("GERİ YÜKLE", İngilizce arayüzde "RESTORE") ister. Çalışan veritabanının üzerine canlı
+  yazılmaz; bir işaret dosyası bırakılır ve çekirdek yeniden başladığında, veritabanı açılmadan ÖNCE uygulanır.
   Uygulamadan önce mevcut veritabanının "geri yükleme öncesi" yedeği alınır.
 - Saklama: zamanlanmış yedekler ayara göre (disk %15 boşun altına inerse en az 3 kalana dek) temizlenir;
   migration öncesi yedeklerin en yeni 3'ü kalır; elle alınanlar asla otomatik silinmez.
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("pcc.backup")
 
 RESTORE_CONFIRMATION = "GERİ YÜKLE"
+RESTORE_CONFIRMATIONS = (RESTORE_CONFIRMATION, "RESTORE")  # arayüz dili ne ise onun sözcüğü (i18n: restoreWord)
 DISK_MIN_FREE = 0.15
 DISK_MIN_KEEP = 3
 ZST_SUFFIX = ".zst"
@@ -130,7 +131,7 @@ class Backups:
         return rows
 
     def request_restore(self, backup_id: int, confirmation: str) -> dict[str, Any]:
-        if confirmation.strip() != RESTORE_CONFIRMATION:
+        if confirmation.strip() not in RESTORE_CONFIRMATIONS:
             raise BackupError(f"Onay için tam olarak '{RESTORE_CONFIRMATION}' yazılmalı")
         row = self.svc.db.one("SELECT * FROM backups WHERE id=? AND removed_at IS NULL", (backup_id,))
         if row is None:

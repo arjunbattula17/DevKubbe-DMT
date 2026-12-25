@@ -282,7 +282,7 @@ function CellChip({ cell, links, project, work, onClick }: { cell: SeoWorkCell |
   const body = (
     <>
       <StatusIcon status={status} />
-      {/* Tarihsiz hücre yalnız simge: 12 proje 1440 px pencereye sığar; durum adı üzerine gelince yazar. */}
+      {/* Tarihsiz hücre yalnız simge: çok projeli çizelge de pencereye sığar; durum adı üzerine gelince yazar. */}
       {cell?.work_date && <span className="whitespace-nowrap">{gun(cell.work_date)}</span>}
       {cell?.note && <span className="size-1.5 rounded-full bg-current opacity-60" />}
     </>

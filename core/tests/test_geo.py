@@ -8,16 +8,18 @@ hiçbir gerçek çağrı yapmaz."""
 from __future__ import annotations
 
 import json
+from itertools import pairwise
 
 import pytest
 
 from pcc.geo.aivisibility import REAL_AI_VISIBILITY_ENABLED, AiVisibilityError, FakeAiVisibilityClient
 from pcc.geo.botlogs import REAL_CLOUDFLARE_LOGS_ENABLED, LogParseError, parse_log_csv
-from pcc.geo.model import AI_BOTS
+from pcc.geo.model import AI_BOTS, bot_user_agent
 from pcc.geo.service import GeoServiceError
 from pcc.secaudit.probe import StubHttpFetcher
 from pcc.services import Services
 from pcc.timeutil import now_iso
+from test_polite import FakeTime
 
 _counter = [0]
 
@@ -243,14 +245,35 @@ def test_overview_counts_bots_blocked_by_response_status(svc: Services) -> None:
 
 
 def test_live_scan_waits_between_requests(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Gerçek istemcide aynı sunucuya istekler arasında beklenir (tarama bütçesi); sahte istemcide beklenmez."""
+    """Gerçek istemcide aynı sunucuya istekler sunucu bütçesinden geçer; beklerken veritabanı yazma kilidi tutulmaz."""
     import pcc.geo.service as geo_service
 
     pid, host = make_project(svc)
-    stub = StubHttpFetcher({f"https://{host}/": {"status": 200}, f"https://{host}/llms.txt": {"status": 404}})
-    sleeps: list[float] = []
+    time = FakeTime()
+    starts: list[float] = []
+
+    class Stub(StubHttpFetcher):
+        def get(self, url: str, *, headers: dict[str, str] | None = None):
+            assert not svc.db.conn().in_transaction
+            starts.append(time.t)
+            return super().get(url, headers=headers)
+
+    stub = Stub({f"https://{host}/": {"status": 200}, f"https://{host}/llms.txt": {"status": 404}})
     monkeypatch.setattr(geo_service, "default_http_fetcher", lambda hosts: stub)
-    monkeypatch.setattr(geo_service.time, "sleep", sleeps.append)
+    monkeypatch.setattr(geo_service, "shared_budgets", time.shared)
     svc.geo.scan(pid)
-    assert len(sleeps) == len(stub.requests) == len(AI_BOTS) + 1
-    assert min(sleeps) >= 1.0
+    assert len(starts) == len(AI_BOTS) + 1
+    assert all(b - a >= 1.0 for a, b in pairwise(starts))
+
+
+def test_bot_probe_identifies_itself(svc: Services) -> None:
+    """Başka firmanın bot adı tek başına kimlik olarak gönderilmez: ad sunucu kuralları için başta kalır, isteğin
+    DevKubbe'den geldiği aynı başlıkta yazar. Kayıtta yalnız bot adı durur."""
+    pid, host = make_project(svc)
+    http = StubHttpFetcher({f"https://{host}/": {"status": 200}, f"https://{host}/llms.txt": {"status": 404}})
+    result = svc.geo.scan(pid, http=http)
+    agents = [h["User-Agent"] for _, h in http.requests if "User-Agent" in h]
+    assert agents == [bot_user_agent(bot) for bot in AI_BOTS]
+    assert all(ua.startswith(f"{bot} (simulated by ProjectControlCenter/") for ua, bot in
+               zip(agents, AI_BOTS, strict=True))
+    assert {r["bot_name"] for r in result["bot_access"]} == set(AI_BOTS)

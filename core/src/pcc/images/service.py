@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from pcc.crawl.blobstore import BlobStore
 from pcc.crawl.fetcher import CrawlFetcher
-from pcc.crawl.polite import Budgets
+from pcc.crawl.polite import server_key, shared_budgets
 from pcc.images.model import (
     FILTER_DETAILS_TR,
     FILTER_TITLES_TR,
@@ -328,8 +328,8 @@ class Images:
             return {"project_id": project_id, "fetched": 0, "failed": 0, "checked": 0}
         own_client = client is None
         http_client = client or self._make_client()
-        budgets = Budgets(concurrency=2, min_interval_ms=1000)
-        fetcher = CrawlFetcher(http_client, budgets, trusted_hosts=trusted_hosts | hosts)
+        fetcher = CrawlFetcher(http_client, shared_budgets(self.svc.settings), trusted_hosts=trusted_hosts | hosts)
+        key = server_key(row, hosts)
         stop = threading.Event()
         fetched = failed = unchanged = 0
         try:
@@ -337,10 +337,9 @@ class Images:
                 if ctx is not None:
                     ctx.check_cancel()
                     ctx.progress((i + 1) / len(due), f"Görsel {i + 1}/{len(due)}")
-                server_key = (row.get("server_ref") or row.get("primary_domain") or "varsayilan").lower()
                 # Koşullu istek yalnız elde ölçüsü olan başarılı indirmede: 304 gelirse eski ölçü/hash geçerli kalır.
                 conditional = bool(img["sha256"] and img["last_status"] and 200 <= img["last_status"] < 300)
-                result = fetcher.get(img["url"], server_key=server_key, stop=stop, follow_hosts=hosts,
+                result = fetcher.get(img["url"], server_key=key, stop=stop, follow_hosts=hosts,
                                      etag=img["etag"] if conditional else None,
                                      last_modified=img["last_modified"] if conditional else None,
                                      accept=_ACCEPT, want_body="any", max_bytes=MAX_DOWNLOAD_BYTES)

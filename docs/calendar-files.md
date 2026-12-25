@@ -1,6 +1,7 @@
 # Project files DevKubbe reads: calendar, radar log, article strategy
 
-Your project repositories can carry small files that DevKubbe **reads but never writes**. Typically a Claude Code
+Your project repositories can carry small files that DevKubbe reads. It never writes the `.claude/*.json` files
+(`MAKALE-STRATEJISI.md` can also be edited inside DevKubbe, after a confirmation). Typically a Claude Code
 session working in the repository writes them; you push them, and DevKubbe picks them up (desktop: from the local
 working copy; server: from a snapshot of the default branch, so only pushed changes count).
 
@@ -58,7 +59,7 @@ Maximum 512 KB.
 | `durum` | status | `bekliyor` waiting (default) · `yapildi` done · `iptal` cancelled |
 | `eklendi` / `kapandi` | added / closed | dates |
 | `sonuc` | result | short text when closed |
-| `claude` | who executes | `kod` Claude edits repository files · `kontrol` Claude checks the live site with web/browser tools, no file edits · `yok` needs a human decision, password, external panel or measurement data |
+| `claude` | who executes | `kod` Claude edits repository files · `kontrol` Claude checks the live site with web/browser tools, no file edits · `panel` Claude works in web panels (Search Console, Bing, Coolify…) through your browser MCP server and may click; needs **Settings › General › Experimental features** · `yok` needs a human decision, password or measurement data |
 | `istem` | prompt | extra instructions for the Claude session started by **Run task** |
 | `kullanici_adimi` | user step | ≤500 chars; one plain sentence telling the human what to do; remove it when done |
 | `kod` | legacy | `true` = `claude: "kod"`; `false` only excludes code work |
@@ -72,6 +73,10 @@ Maximum 512 KB.
   zone. One "due" notification per open item per day, and an "upcoming" notification the day before.
 - Decisions made in DevKubbe (done, postpone, cancel, reopen, manual items) live only in DevKubbe's database. If the
   file closes an item (`yapildi`/`iptal`), **the file wins**.
+- **Panel work is recognised by its wording.** An item marked `yok` or `kontrol` whose title or user step clearly describes
+  panel work ("Search Console'da …", "Coolify'da …", "dizine ekle") is treated as `panel`. Decisions, passwords and pushes
+  stay with the user. The mode can be changed on the item in DevKubbe.
+- **Run automatically** (off by default) starts due Claude items once a day at the time you choose, for all projects.
 - **Owner** (tabs "Your tasks", "Claude's tasks", "Measurements"):
   1. `kullanici_adimi` present, or Claude reported that the user must act → **you**;
   2. else mode `kod`/`kontrol` → **Claude**;

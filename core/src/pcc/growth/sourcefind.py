@@ -2,17 +2,16 @@
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 """Faz 80: blog biçimini DevKubbe'nin tanımadığı (`crawl_only`) sitelerde yazının kaynak dosyasını depoda bulur.
 
-Bu siteler yazılarını yine dosyada tutabilir: statik HTML (`blog/<kısa-ad>.html`, ornekkurye), Markdown
-(`content/articles/<kısa-ad>.md`, ornekziyaret) ya da birçok yazının ortak TS dosyası (`src/content/articles/*.ts`,
-ornekrehber / ornek360). Yazı gerçekten veritabanındaysa (ornekgezi'nin Türkçe yazıları) dosya bulunmaz ve sayfa aday
-olmaz.
+Bu siteler yazılarını yine dosyada tutabilir: statik HTML (`blog/<kısa-ad>.html`), Markdown
+(`content/articles/<kısa-ad>.md`) ya da birçok yazının ortak TS dosyası (`src/content/articles/*.ts`). Yazı gerçekten
+veritabanındaysa dosya bulunmaz ve sayfa aday olmaz.
 
 Eşleme sırası: (1) dosya adı yazının kısa adı (ya da `<kısa-ad>/index.*`) ve tek dosya; (2) Markdown ön bilgisindeki
 `slug:` satırı ya da veri dosyasındaki kayıt (`slug: 'x'`); (3) içerikte kısa adın tırnaklı geçtiği tek dosya. Birden
 çok dosya eşleşirse belirsizdir, yazı atlanır — tahminle dosya seçilmez.
 
-Faz 81 — çok dilli siteler: aynı kısa ad her dilin kendi dosyasındadır (ornekgezi:
-`src/lib/semrush/articles-ar/ar-<ad>.md`, `articles-en/en-<ad>.md`; adres `/blog/<ad>` Arapça, `/en/blog/<ad>`
+Faz 81 — çok dilli siteler: aynı kısa ad her dilin kendi dosyasındadır (ör. varsayılan dili Arapça olan sitede
+`content/articles-ar/ar-<ad>.md`, `content/articles-en/en-<ad>.md`; adres `/blog/<ad>` Arapça, `/en/blog/<ad>`
 İngilizce). Sayfanın dili adres önekinden, dosyanın dili klasör/dosya adındaki dil işaretinden (`articles-en`, `en/`,
 `x.en.md`) okunur; başka dilin dosyası seçilmez. Öneksiz adres (varsayılan dil) sitede önek olarak kullanılan
 dillerin dosyasıyla eşlenmez.
@@ -29,10 +28,10 @@ from pathlib import Path
 EXTS = {".md", ".mdx", ".html", ".htm", ".ts", ".tsx", ".js", ".jsx", ".json", ".yaml", ".yml"}
 SKIP_DIRS = {"node_modules", ".git", ".next", "dist", "build", "out", "coverage", "docs", ".claude",
              "scratch", "graphify-out", "__tests__", "tests", "test", ".turbo", ".vercel", ".cache", "admin",
-             # Plan, rapor, taslak ve araç klasörleri yazının kaynağı değildir (ör. `plans/editoryal-kayit/*.md`).
+             # Plan, rapor, taslak ve araç klasörleri yazının kaynağı değildir (ör. `plans/*.md`).
              "plans", "plan", "reports", "rapor", "raporlar", "notes", "notlar", "taslak", "taslaklar", "drafts",
              "backup", "backups", "yedek", "archive", "arsiv", "tmp", "temp", "scripts", "tools", "seed", "fixtures"}
-# Yalnız depo kökünde atlanır: kökteki `semrush/` araştırma verisidir, yazılar ise `src/lib/semrush/`'tedir.
+# Yalnız depo kökünde atlanır: kökteki `semrush/` araştırma verisidir; alt klasördeki aynı ad yazı barındırabilir.
 ROOT_SKIP_DIRS = {"semrush"}
 DATA_EXTS = {".ts", ".tsx", ".js", ".jsx", ".json", ".yaml", ".yml"}
 MAX_FILES = 20_000
@@ -74,8 +73,8 @@ def clear_cache() -> None:
 
 
 BODY_EXTS = {".md", ".mdx", ".html", ".htm"}
-# Aynı adlı birden çok dosyada yazının kaynağını gösteren klasör adları (ör. bir sitede yazı
-# `src/data/blog-content/` altında, aynı adlı görsel istemi `seoicerik/gorsel-promptlari/` altında).
+# Aynı adlı birden çok dosyada yazının kaynağını gösteren klasör adları (ör. yazı `src/data/posts/` altında, aynı
+# adlı görsel istemi `gorsel-istemleri/` altında).
 CONTENT_HINTS = ("content", "blog", "posts", "articles", "makale", "yazilar")
 
 

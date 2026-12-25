@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""Yayın yerleri (Faz 56b): bağlantı adresinin denetimi ve backlink botunun `takip.csv` dosyasının okunması.
+"""Yayın yerleri (Faz 56b): bağlantı adresinin denetimi ve yayın yerleri CSV dosyasının okunması.
 
-Saf fonksiyonlar; veritabanına yazmaz. Bot dosyasında yalnız "Published URL" alanı dolu (yayına çıkmış) satırlar
-yayın yeridir; planlanan/atlanan platformlar alınmaz.
+Saf fonksiyonlar; veritabanına yazmaz. Dosyada yalnız "Published URL" alanı dolu (yayına çıkmış) satırlar yayın
+yeridir; planlanan/atlanan platformlar alınmaz.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def _cut(value: str | None, limit: int) -> str | None:
 
 
 def parse_bot_csv(text: str) -> dict[str, Any]:
-    """Backlink botunun takip.csv'si → {"links": [...], "skipped": n, "problems": [...]}.
+    """Yayın yerleri CSV'si → {"links": [...], "skipped": n, "problems": [...]}.
 
     Durum: VERIFIED → doğrulandı, PUBLISHED → yayında; adresi olup başka durumda olan (noindex, hedef bağlantı yok,
     giriş bekliyor) → sorunlu. Aynı adres iki kez geçerse ilki alınır."""
@@ -83,7 +83,7 @@ def parse_bot_csv(text: str) -> dict[str, Any]:
     fields = reader.fieldnames or []
     missing = [f for f in _REQUIRED if f not in fields]
     if missing:
-        raise LinkInputError("Backlink botunun takip.csv dosyası tanınmadı (eksik sütun: " + ", ".join(missing) + ")")
+        raise LinkInputError("CSV dosyası tanınmadı (eksik sütun: " + ", ".join(missing) + ")")
     links: list[dict[str, Any]] = []
     seen: set[str] = set()
     skipped = 0

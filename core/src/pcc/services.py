@@ -8,7 +8,9 @@ import logging
 import os
 import shutil
 import sys
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -82,6 +84,7 @@ from pcc.notifications import Notifications, daily_summary_job
 from pcc.paths import AppPaths
 from pcc.performance.jobs import measure_job as performance_measure_job
 from pcc.performance.service import Performance
+from pcc.proclock import DataDirLock
 from pcc.profile import load as load_profile
 from pcc.projectlogo import ProjectLogos
 from pcc.projects import Projects
@@ -124,6 +127,8 @@ log = logging.getLogger("pcc.services")
 
 # Trafik ilk açılış işlerinin sürümü (bkz. Services._ensure_traffic_catchup); artırılınca bir kez daha çalışır.
 TRAFFIC_CATCHUP = "2"
+# Veri klasörünü başka bir süreç hazırlarken (ilk kurulum, migration) en çok beklenen süre.
+INIT_LOCK_WAIT_S = 120.0
 
 
 @dataclass
@@ -152,6 +157,33 @@ class RuntimeConfig:
     @property
     def server(self) -> bool:
         return self.mode == "server"
+
+
+class StorageBusyError(RuntimeError):
+    """Veri klasörünü başka bir süreç hazırlıyor ve bekleme süresinde bitirmedi."""
+
+
+@contextmanager
+def init_lock(paths: AppPaths, wait_s: float | None = None) -> Iterator[None]:
+    """Veri klasörünü hazırlama kilidi. Sunucu açılırken komut satırı da çalıştırılırsa (`up -d`, hemen ardından
+    `user add`) aynı boş veritabanı iki süreçte birden kurulmaya başlar; ikinci süreç burada ilkini bekler. Çekirdeğin
+    çalıştığı sürece tuttuğu kilitten (`paths.core_lock`) ayrıdır. İç içe alınmaz."""
+    lock = DataDirLock(paths.data / "hazirlik.lock")
+    wait_s = INIT_LOCK_WAIT_S if wait_s is None else wait_s
+    deadline = time.monotonic() + wait_s
+    waiting = False
+    while not lock.acquire():
+        if time.monotonic() >= deadline:
+            raise StorageBusyError(f"Veri klasörünü başka bir DevKubbe süreci hazırlıyor ve {round(wait_s)} saniyede "
+                                   f"bitirmedi: {paths.root}. Biraz sonra yeniden deneyin.")
+        if not waiting:
+            waiting = True
+            log.info("Veri klasörünü başka bir DevKubbe süreci hazırlıyor; bekleniyor")
+        time.sleep(0.1)
+    try:
+        yield
+    finally:
+        lock.release()
 
 
 def _secret_box(paths: AppPaths, cfg: RuntimeConfig) -> SecretBox:
@@ -291,11 +323,12 @@ class Services:
     # --- kurulum -------------------------------------------------------------------------------
     def init_storage(self) -> list[str]:
         self.paths.ensure()
-        self.db.init()
-        applied = migrate(self.db, self.paths.backups)
-        self.settings.apply_timezone()
-        self._register_jobs()
-        self.strategies.ensure_builtins()
+        with init_lock(self.paths):
+            self.db.init()
+            applied = migrate(self.db, self.paths.backups)
+            self.settings.apply_timezone()
+            self._register_jobs()
+            self.strategies.ensure_builtins()
         return applied
 
     def _register_jobs(self) -> None:
@@ -382,7 +415,7 @@ class Services:
                     requires_network=True, resource="indexing-send", manual=False, max_attempts=1,
                     idempotent=False, agent_needs=_chrome_needs),
             # Görsel Merkezi (Faz 10): yalnızca izlenen projenin kendi herkese açık görsellerine salt-okunur
-            # erişim (Faz 4'ün nezaket/bütçe altyapısıyla); taramadan ayrı iş, sunucu bütçesini paylaşmaz.
+            # erişim (Faz 4'ün nezaket/bütçe altyapısıyla); taramadan ayrı iş, aynı sunucu bütçesi.
             JobSpec("images.fetch", "Görsel indirme (ölçü/biçim/küçük önizleme)", images_fetch_job,
                     requires_network=True, resource="images", manual=True, max_attempts=2),
             # Performans (Faz 11): bu sürümde gerçek PSI/CrUX çağrısı kapalı (bkz. pcc.performance.client).

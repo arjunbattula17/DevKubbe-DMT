@@ -10,4 +10,4 @@ variable. Precedence: a value saved in Settings > profile > built-in defaults.
   pack and Gündem Radarı presets.
 
 Copy one, rename it to `profile.yaml` and edit. A broken profile never stops the app: it is ignored and the error is
-shown in Settings > System status.
+written to the log (`logs\core.jsonl` in the data folder; on a server also `docker compose logs`).

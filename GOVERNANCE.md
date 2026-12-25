@@ -8,6 +8,7 @@ maintainers with review and merge rights; this file will list them.
 
 - Decisions are made in public issues, discussions and pull requests. Larger design changes start as a discussion
   or an ADR in `docs/adr/`.
-- Pull requests need one maintainer approval and green CI.
-- Releases are tagged by a maintainer (`v<version>`); the release workflow builds and publishes them.
+- Outside contributions come through pull requests. A maintainer reads the whole change and merges it once CI is green.
+- Collaborators with write access may also push directly to `main`; the same CI runs after the push.
+- Releases are tagged by a maintainer (`v<version>`); the release workflow builds, signs and publishes them.
 - The maintainer works primarily in Turkish; English and Turkish are both welcome everywhere.

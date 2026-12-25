@@ -8,7 +8,10 @@ import struct
 from typing import Any
 
 import httpx2
+import pytest
 
+from pcc.crawl.polite import Budgets
+from pcc.images import service as images_service
 from pcc.images.probe import probe
 from pcc.services import Services
 from pcc.timeutil import now_iso
@@ -16,6 +19,11 @@ from pcc.timeutil import now_iso
 HOST = "www.gorsel.test"
 BASE = f"https://{HOST}"
 _counter = [0]
+
+
+@pytest.fixture(autouse=True)
+def _no_real_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(images_service, "shared_budgets", lambda settings: Budgets(min_interval_ms=0))
 
 
 def make_project(svc: Services) -> int:

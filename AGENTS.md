@@ -46,10 +46,11 @@ way. When in doubt, ask in the issue or PR instead of guessing.
 
 ## Crawler politeness (do not raise without maintainer approval)
 
-- GET only, `robots.txt` respected, honest User-Agent.
-- At most 2 concurrent requests per host, at least 1000 ms between requests to the same host; projects on the same
-  host share one budget.
-- Full crawls only in the night window; daytime is limited to availability, SSL and explicitly requested pages.
+- The page crawler: GET only, `robots.txt` respected, honest User-Agent.
+- At most 2 concurrent requests per host, at least 1000 ms between request starts to the same host. This holds for every
+  module that visits user sites (crawler, verification, images, security check, AI crawler check): use the crawler's budget.
+- Scheduled full crawls only in the night window. The exceptions are listed in `docs/security-model.md`; a new kind of
+  visit is added to that list in the same change.
 - Outbound connections to internal networks are blocked by `pcc.egress` (SSRF protection).
 
 ## Server mode and permissions
@@ -72,7 +73,7 @@ flag. In tests always use the fake requester; never connect to a real Chrome.
 
 - DevKubbe never commits, pushes, deletes files or switches branches through Claude sessions. Tool restrictions live in
   `core/src/pcc/claude/runner.py`; `--dangerously-skip-permissions` is never used.
-- Automations start only on a user click or when enabled per project.
+- Automations start only on a user click or after the user switched them on.
 
 ## UI (React + TypeScript, `apps/desktop/`)
 
@@ -90,6 +91,12 @@ flag. In tests always use the fake requester; never connect to a real Chrome.
   Bump it for every package that changes the UI or shell, otherwise installed apps will not see the update.
 - Version pins are intentional: TypeScript `~6.0`, ESLint `^9`, Python 3.13. Check compatibility before upgrading.
 - If the API changes in a way that breaks older clients, raise `pcc.compat.MIN_CLIENT_VERSION`.
+
+## Trying your change
+
+`scripts/demo_data.py <empty folder>` creates an invented portfolio (sites, findings, traffic, apps, repositories); open it
+with `scripts\dev-web.ps1 -DataDir <folder>`. Screenshots for the README come only from this data
+(`apps/desktop/tests/e2e/readme-shots.mjs`). Never use a real data folder for screenshots, tests or examples.
 
 ## Tests
 

@@ -4,234 +4,205 @@
 
 # DevKubbe
 
-**Site ve uygulama portföyünüz için görev merkezi — kendi sunucunuzda, bakımı yapay zekâ destekli.**
+**Bütün siteleriniz ve uygulamalarınız için tek, sakin bir kontrol odası — kendi bilgisayarınızda ya da kendi sunucunuzda.**
 
 [![Lisans: MIT](https://img.shields.io/github/license/kubilaytinmaz/DevKubbe-DMT)](LICENSE)
 [![Son sürüm](https://img.shields.io/github/v/release/kubilaytinmaz/DevKubbe-DMT?include_prereleases&sort=semver)](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/kubilaytinmaz/DevKubbe-DMT/ci.yml?branch=main&label=CI)](https://github.com/kubilaytinmaz/DevKubbe-DMT/actions/workflows/ci.yml)
-[![GitHub yıldızları](https://img.shields.io/github/stars/kubilaytinmaz/DevKubbe-DMT?style=flat)](https://github.com/kubilaytinmaz/DevKubbe-DMT/stargazers)
+[![Katkıya açık](https://img.shields.io/badge/katk%C4%B1ya-a%C3%A7%C4%B1k-2dd4bf)](#katki)
 
-[Belgeler](docs/getting-started.md) · [Hızlı başlangıç](#hizli-baslangic) · [Yol haritası](#yol-haritasi) · [Katkı](CONTRIBUTING.md) · [English](README.md)
+[Ekran görüntüleri](#ekranlar) · [Deneyin](#deneyin) · [Özellikler](#ozellikler) · [Katkı verin](#katki) · [Belgeler](docs/getting-started.md) · [English](README.md)
+
+<img src="docs/assets/tr/map.webp" width="900" alt="DevKubbe ana sayfası: ülkelere göre ziyaretçi haritası, sitelerin tıklama payı ve canlı durum panelleri">
+
+<sub>Görüntülerdeki bütün adlar ve sayılar uydurma örnek veridir.</sub>
 
 </div>
 
-<!-- screenshot: docs/assets/screenshot-dashboard.png (to be added) -->
+## 👋 Bu nedir?
 
-> **Durum:** **beta** (0.9.x). Bugün Windows masaüstü uygulaması + Linux Docker sunucusu;
-> macOS ve Linux masaüstü sürümleri planlanıyor.
+Birden çok siteye ya da uygulamaya bakıyorsanız bilirsiniz: bir sekmede Search Console, birinde mağaza paneli, birinde
+yayına alma ekranı, bir yerde de "iki hafta sonra tekrar bak" notu durur.
 
-## 💡 Neden DevKubbe
-
-Çok sayıda site ve uygulama yönetmek; çok sayıda panel, çok sayıda depo ve sessizce bozulan bir sürü küçük şey demek.
-DevKubbe hepsini tek yerden izler: sitelerinizi tanımladığınız strateji ve kurallara göre tarar, eksikleri bulgu ve
-göreve dönüştürür, isteğiniz üzerine bir yapay zekâ asistanına (Claude Code) düzeltme hazırlatır — ve ardından
-düzeltmenin gerçekten yerine oturduğunu **yeniden kontrol eder**.
+DevKubbe hepsini bir araya getirir ve **bugün sizi neyin beklediğini** söyler. Kendi sitelerinizi gezer, seçtiğiniz
+kurallara göre denetler, sorunları göreve çevirir, isterseniz düzeltmeyi yapay zekâ yardımcısına hazırlatır ve sonra
+**düzeltmenin gerçekten yerine ulaşıp ulaşmadığına yeniden bakar**.
 
 ```
-STRATEJİ → KURAL → TARAMA → BULGU → GÖREV → İŞLEM → TEKRAR KONTROL → DOĞRULAMA → ETKİ → GEÇMİŞ
+TARA → BULGU → GÖREV → DÜZELTME → SİZİN ONAYINIZ → YENİDEN KONTROL → İŞE YARADI MI?
 ```
 
-**DevKubbe**, isteğe bağlı olarak kendi barındırdığınız bir ekip sunucusuyla (Linux, Docker) çalışan bir Windows
-masaüstü uygulamasıdır. Verileriniz kendi bilgisayarınızda ya da kendi sunucunuzda kalır. **Bir SaaS değildir**,
-kiralık tarayıcı da değildir — yalnızca sizin eklediğiniz siteleri tarar ve bilerek nazik davranır:
+Ücretsizdir, açık kaynaktır (MIT) ve **sizin** bilgisayarınızda çalışır. DevKubbe hesabı açılmaz, kullanım verisi toplanmaz.
 
-- yalnızca `GET` isteği gönderir, kendini açık bir User-Agent ile tanıtır; `robots.txt` kurallarına uyar;
-- **sunucu başına en çok 2 eşzamanlı istek**, aynı sunucuya istekler arasında en az **1 saniye** (aynı sunucudaki
-  projeler tek bütçeyi paylaşır);
-- tam tarama gece penceresinde yapılır; gündüz yalnızca ana sayfa erişilebilirliği, SSL ve sizin istediğiniz sayfalar
-  kontrol edilir.
+> **Durum:** beta (0.9.x). Bugün Windows masaüstü uygulaması ve Linux Docker sunucusu var; macOS ve Linux masaüstü sürümleri
+> katkı bekliyor.
 
-## ✨ Özellikler
+<a id="ekranlar"></a>
 
-### 🧭 Günlük işler
-- **Günlük brifing** — ana sayfanın varsayılan görünümü: zamanı gelen işler, alarmlar, onay bekleyenler, push bekleyen
-  depolar, 7 günlük tıklama değişimi, okunmamış bildirimler. Ölçülemeyen kaynak "okunamadı" görünür, asla "her şey
-  yolunda" değil.
-- **Kontrol takvimi** — her projenin `.claude/takvim.json` dosyasından okunan tarihli takip işleri (ölçümler, deploy
-  sonrası kontroller, hatırlatmalar); "senin işlerin", "Claude'un işleri" ve ölçümler olarak ayrılır.
-- **Bildirimler** ve **Gelen mesajlar** (sitelerinizden toplanan mesajlar).
+## 📸 Ekran görüntüleri
 
-### 📝 Blog ve içerik
-- **Blog Merkezi** — depolarınızdaki taslak ve yayındaki yazılar, yayın kontrol listesi, kapak görselleri, kırık
-  bağlantılar için canlı kontrol.
-- **Gündem Radarı** — seçtiğiniz kaynakları okur (yalnızca GET, `robots.txt`'e uyarak) ve her sitenin makale
-  stratejisine göre kalıcı rehber yazıları ya da mevcut yazılara güncelleme önerir.
-- **Görseller** — sitelerinizdeki görsellerin denetimi.
+| | |
+|---|---|
+| <img src="docs/assets/tr/home.webp" alt="Günlük brifing: sizin işleriniz, uyarılar, push bekleyen depolar ve trafik değişimi"><br>**Günlük brifing.** Sabah açın: sizin işleriniz, bozulan ne var, gönderilmeyi bekleyen ne var. | <img src="docs/assets/tr/traffic.webp" alt="Trafik sayfası: tıklama, gösterim, oran, sıra ve arama motorlarından sitelere akış şeması"><br>**Trafik.** Bütün sitelerin Google ve Bing tıklamaları, önceki dönemle karşılaştırmalı. |
+| <img src="docs/assets/tr/findings.webp" alt="Bulgular sayfası: çok kısa başlık gibi sorun kümeleri"><br>**Bulgular.** Sorunlar nedenine göre toplanır; tek değişiklikle kırk sayfa düzelir. | <img src="docs/assets/tr/calendar.webp" alt="Kontrol takvimi: geciken ve bugünkü işler; sizin işleriniz, Claude'un işleri ve ölçümler ayrı"><br>**Kontrol takvimi.** "Buna ayın 15'inde yine bak": sizin işleriniz, yardımcının işleri ve ölçümler ayrı ayrı. |
+| <img src="docs/assets/tr/apps.webp" alt="Uygulamalar sayfası: mağaza durumu, dikkat isteyenler ve indirme eğilimi"><br>**Uygulamalar.** Google Play ve App Store yan yana: yorumlar, reddedilen sürümler, indirmeler. | <img src="docs/assets/tr/release.webp" alt="Commit, push ve deploy sayfası: son yayınlar ve bilgisayardan canlı siteye yayın hattı"><br>**Commit & Push & Deploy.** Değişikliğim nerede takıldı: bilgisayarda mı, GitHub'da mı, sunucuda mı? |
+| <img src="docs/assets/tr/blog.webp" alt="Blog merkezi: yayın hattı, siteler ve yazı listesi"><br>**Blog merkezi.** Her sitenin taslakları ve yayındaki yazıları, yayın öncesi kontrol listesiyle. | <img src="docs/assets/tr/indexing.webp" alt="İndeksleme sayfası: sitemap'teki sayfalardan dizindeki sayfalara huni"><br>**İndeksleme.** Google hangi sayfaları biliyor, hangilerini dışarıda bırakmış, neden? |
 
-### 🚀 Yayın ve dizine ekleme
-- **Yayın Merkezi** — yerel Git depoları, bekleyen push'lar ve Coolify deploy'ları (salt okunur; yöneticiler için
-  ayrıca açık onaylı "yeniden dağıt").
-- **İndeksleme** — Google Search Console, Bing ve Yandex dizin durumu, site haritaları ve IndexNow.
-- **Uygulama mağazası izleme** — Google Play ve App Store Connect uygulamaları, durumları ve yorumları.
+<a id="deneyin"></a>
 
-### 📈 Trafik ve SEO
-- **Trafik** — site ve sayfa bazında Search Console performansı.
-- **Büyüme deneyleri** — etkisi site geneli bir kontrol grubuna göre ölçülen tek değişkenli denemeler (başlık + meta
-  açıklama ya da gövde). Beklenen kazanç tahmin olarak etiketlenir.
-- **SEO çalışmaları**, **değişiklikler** (ham HTML'e değil anlamlı sayfa alanlarına bakan değişim algılama) ve
-  **raporlar**.
-- **Kontroller** — güvenlik, performans, GEO ve arayüz testleri tek sayfada.
+## 🚀 Deneyin
 
-### ✅ Bulgular ve kontrol
-- **Bulgular ve görevler** — stratejilerden (YAML) kural motoruyla üretilir; dedektör kataloğu kendi kendini test eder.
-- **Kontrol kuyruğu** — koyu/açık × mobil/tablet/masaüstü olarak bakılacak sayfalar; hiçbir şey kendiliğinden "tamam"
-  olmaz.
+### 1. Kurun (Windows 10/11)
 
-### 🖥️ Terminaller
-- Yapay zekâ komut satırı araçları (Claude Code, Codex, Gemini, OpenCode, Qwen Code, GitHub Copilot, Amp, Aider) ve
-  kabuklar (PowerShell, Komut İstemi, Git Bash, WSL) için sekmeli, bölünebilir yerleşik terminal. Oturumlar DevKubbe'ye
-  bağlıdır ve onunla birlikte kapanır; yazılan tuşlar ve çıktı asla kaydedilmez. Yalnızca masaüstünde.
+Kurulum dosyasını [**Releases**](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases/latest) sayfasından indirip
+çalıştırın. Yönetici izni gerekmez. İlk açılış ne için kullanacağınızı sorar ve sizi adım adım götürür.
 
-### 👥 Ekip
-- Ekip sunucusunda: kullanıcılar, roller (yönetici / düzenleyici / izleyici), proje üyeliği, 2FA.
+> Kurulum dosyası henüz kod imzalı değil; bu yüzden Windows SmartScreen uyarı gösterir ("Ek bilgi" → "Yine de çalıştır").
+> Güncellemeler uygulamanın içinden gelir ve imzalıdır; imzası tutmayan paketi uygulama reddeder.
 
-### ⚙️ Sistem
-- **Kurulum** — adım adım başlangıç: klasörden proje ekleme (DevKubbe klasöre hiçbir şey yazmaz), hızlı kurallar,
-  Search Console, hosting (Coolify, cPanel/WHM, Plesk, DirectAdmin — salt okunur), ekip sunucusu, araçlar,
-  güncellemeler.
-- **Sistem durumu**, **işler**, **ayarlar**, **yedekler** (geçici kopyada haftalık geri yükleme denemesiyle) ve her
-  kullanıcı ve sistem işleminin tutulduğu eksiksiz **denetim kaydı**.
+### 2. Örnek verilerle gezin (site de Rust da gerekmez)
 
-<a id="hizli-baslangic"></a>
+[uv](https://docs.astral.sh/uv/), Node.js 24 ve pnpm 10 yeterli. Aşağıdaki komutlar boş bir klasörü yukarıda gördüğünüz
+uydurma sitelerle doldurur ve DevKubbe'yi tarayıcınızda <http://127.0.0.1:1420> adresinde açar:
 
-## 🚀 Hızlı başlangıç
+```powershell
+git clone https://github.com/kubilaytinmaz/DevKubbe-DMT.git C:\src\devkubbe
+cd C:\src\devkubbe
+pnpm install
+uv run --project core python scripts/demo_data.py C:\src\devkubbe-demo --lang tr
+scripts\dev-web.ps1 -DataDir C:\src\devkubbe-demo
+```
 
-### Masaüstü (Windows)
-
-Kurulum dosyasını [GitHub Releases](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases) sayfasından indirin.
-Kullanıcı başına kurulur, yönetici izni gerekmez.
-
-> Kurulum dosyası henüz kod imzalı değildir; bu yüzden Windows SmartScreen bir uyarı gösterir ("Ek bilgi" → "Yine de
-> çalıştır"). Kod imzalama eklenince bu uyarı kalkacaktır.
-
-Sonraki sürümler uygulama içinden, GitHub Releases üzerinden gelir. Güncelleme paketleri imzalıdır; uygulama imzası
-tutmayan paketi kurmaz.
-
-### Ekip sunucusu (Docker)
+### 3. Ekip sunucusu kurun (Docker)
 
 ```bash
-docker compose -f docker-compose.quickstart.yml up -d
+curl -fsSLO https://raw.githubusercontent.com/kubilaytinmaz/DevKubbe-DMT/main/docker-compose.quickstart.yml
+docker compose -f docker-compose.quickstart.yml up -d --wait
 docker compose -f docker-compose.quickstart.yml exec devkubbe pcc-core user add admin --role admin
 ```
 
-Ardından masaüstü uygulamasını `http://localhost:8080` adresine bağlayın (**Ayarlar > DevKubbe sunucusu**). Sunucu
-anahtarı ilk açılışta veri biriminin içinde (`secret.key`) üretilir — bu dosyayı verilerinizden **ayrı** yedekleyin; o
-olmadan saklanan gizli değerler çözülemez. HTTPS arkasındaki gerçek bir sunucu için `docker-compose.yml` dosyasını
-kullanın ve [docs/self-hosting.md](docs/self-hosting.md) kılavuzunu izleyin. Sunucu imajları GHCR'de yayımlanır.
+Sonra masaüstü uygulamasını **Ayarlar › Sunucu ve ajan** ekranından `http://localhost:8080` adresine bağlayın. Sunucu
+anahtarı ilk açılışta veri biriminde oluşur (`secret.key`): verinizden **ayrı** bir yerde yedekleyin, o olmadan saklanan
+gizli bilgiler çözülemez. HTTPS arkasındaki gerçek bir sunucu için [docs/self-hosting.md](docs/self-hosting.md) belgesini
+izleyin. Komut satırını Türkçe kullanmak için `PCC_LANG=tr` verin.
+
+<a id="ozellikler"></a>
+
+## ✨ Özellikler
+
+| Alan | Neler var |
+|---|---|
+| 🧭 **Her gün** | Günlük brifing, kontrol takvimi, bildirimler, sitelerinizden gelen mesajlar, ziyaretçi haritası |
+| 🔎 **Site sağlığı** | Kendi kurallarınızla (YAML) tarama, bulgular ve görevler, değişiklik takibi, erişilebilirlik ve SSL uyarıları, güvenlik ve yapay zekâ tarayıcısı kontrolleri, görsel denetimi |
+| 📈 **Arama** | Google Search Console, Bing ve Yandex: trafik, dizin durumu, sitemap'ler, kontrol grubuyla ölçülen büyüme deneyleri |
+| 📝 **İçerik** | Blog merkezi, yayın kontrol listesi, kapak görselleri, seçtiğiniz kaynaklardan konu öneren gündem radarı |
+| 🚀 **Yayın** | Depolarınızda bekleyen değişiklikler. Commit ve push'u yalnız *siz* düğmeye basınca yapar; Coolify yayınları izlenir, onayınızla yeniden dağıtılır |
+| 📱 **Uygulamalar** | Google Play ve App Store Connect: sürümler, yorumlar, indirmeler, çökme oranları |
+| 🖥️ **Terminaller** | Claude Code, Codex, Gemini, OpenCode, Qwen Code, Copilot, Amp, Aider, PowerShell, Git Bash ve WSL için sekmeli, bölünebilir ekran. Yazdıklarınız ve çıktılar kaydedilmez |
+| 👥 **Ekip** | İsteğe bağlı sunucu: kullanıcılar, roller (yönetici, düzenleyici, izleyici), proje üyeliği, zorunlu iki adımlı giriş |
+| 🛟 **Güvence** | Her hafta deneme amaçlı geri yüklenen otomatik yedekler, tam işlem kaydı |
+
+Planlanan ve bu sürümde kapalı olanlar: IndexNow bildirimi gönderme ve PageSpeed ölçümü.
+
+## 🤝 Güvenebileceğiniz şeyler
+
+- **Tahmin yürütmez.** Ölçülmemiş değer "ölçülmedi" diye görünür; 0 ya da "her şey yolunda" denmez.
+- **Karar sizde kalır.** Yapay zekâ oturumları kısıtlı araçlarla çalışır, commit ve push yapmalarına izin verilmez. Proje
+  eklemek klasöre hiçbir şey yazmaz. Commit ve push yalnız siz düğmeye basınca olur.
+- **Nazik bir ziyaretçidir.** Yalnız eklediğiniz siteleri gezer: sunucu başına aynı anda en çok **2 istek**, istekler arasında
+  en az **1 saniye**; tarayıcı `robots.txt`'e uyar ve kendini tanıtır. Zamanlanmış tam taramalar gece çalışır; yeni eklenen
+  sitenin ilk taraması ve sizin başlattıklarınız hemen başlar. İstisnalar (haftalık küçük güvenlik kontrolü ve yapay zekâ
+  tarayıcısı denemesi) [güvenlik modelinde](docs/security-model.md#crawler-politeness) yazılıdır.
+- **Veriniz sizde kalır.** Gizli bilgiler şifrelenir (Windows DPAPI ya da AES-256-GCM). DevKubbe'nin kendiliğinden bağlandığı
+  adresler [Network connections](docs/security-model.md#network-connections) bölümünde listelidir.
+
+<a id="katki"></a>
+
+## 💚 Birlikte geliştirelim
+
+DevKubbe küçük bir ekibin kendi aracı olarak başladı. Bir ekibin tek başına yapabileceğinden daha iyi olsun diye herkese
+açtık. **Uzman olmanız da kod yazmanız da gerekmez.** Bir yazım hatası, anlaşılmayan bir cümle ya da iyi bir soru da
+katkıdır. Türkçe ve İngilizce yazabilirsiniz.
+
+| Şunu yapmak istiyorum… | Buradan başlayın |
+|---|---|
+| 🌱 küçük bir ilk katkı | [İlk katkıya uygun konular](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) |
+| 🐞 çalışmayan bir şeyi bildirmek | [Hata bildirimi](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/new?template=bug_report.yml) |
+| 💡 fikir önermek | [Özellik isteği](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/new?template=feature_request.yml) ya da [Discussions](https://github.com/kubilaytinmaz/DevKubbe-DMT/discussions) |
+| 🌍 çeviriyi ya da belgeleri iyileştirmek | [Çeviriler](CONTRIBUTING.md#translations) |
+| 🍎 🐧 masaüstü uygulamasını macOS'a ya da Linux'a taşımak | [macOS sürümü](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/34) · [Linux sürümü](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/35) |
+| 🧩 kural, hosting paneli ya da blog biçimi eklemek | [DevKubbe'yi genişletmek](docs/extending.md) — her biri için kısa tarif |
+| 🤖 yapay zekâ yardımcısıyla katkı vermek | Claude Code, Codex ya da Gemini'ye yapıştırılacak [hazır istem](CONTRIBUTING.md#ai-prompt) |
+
+**İlk katkınıza kısa yol**
+
+1. Örnek verili DevKubbe'yi açın ([Deneyin, 2. adım](#deneyin)) ve daha iyi olmasını istediğiniz bir şey bulun.
+2. İlgili konuya bir selam yazın ya da yeni konu açın; böylece aynı işi iki kişi yapmaz.
+3. Depoyu çatallayın, dal açın, değiştirin, `scripts\check.ps1` çalıştırın. Aynı denetimler GitHub'da da çalışır.
+4. Commit'i onay satırıyla atın (`git commit -s`) ve pull request açın. Biz inceleriz, sorularınızı seve seve yanıtlarız.
+
+Ayrıntı: [CONTRIBUTING.md](CONTRIBUTING.md) · [Davranış kuralları](CODE_OF_CONDUCT.md) · [Yönetim](GOVERNANCE.md)
+
+## 🧱 Nasıl kuruldu?
+
+| Yol | İçinde ne var |
+|---|---|
+| `core/` | Python 3.13: API (FastAPI), tarayıcı, kural motoru, işler, SQLite veritabanı |
+| `apps/desktop/` | React + TypeScript arayüzü ve Tauri (Rust) masaüstü kabuğu |
+| `update-server/` | Kendi güncelleme kanalınız için isteğe bağlı küçük sunucu |
+| `scripts/` | Derleme, denetim ve bakım betikleri, örnek veri |
+| `docs/` | Belgeler ve mimari kararlar (İngilizce) |
+| `profiles/` | Kurulum profili örnekleri |
+
+Parçaların birlikte nasıl çalıştığı [mimari belgesinde](docs/architecture.md) anlatılır. Kod üzerinde çalışan insanların ve
+yapay zekâ yardımcılarının uyduğu kurallar [AGENTS.md](AGENTS.md) dosyasındadır.
 
 ## 📚 Belgeler
 
-Belgeler İngilizcedir.
+[Başlangıç](docs/getting-started.md) · [Masaüstü uygulaması](docs/desktop.md) · [Kendi sunucunuz](docs/self-hosting.md) ·
+[Bağlantılar](docs/integrations/README.md) · [Yapay zekâ yardımcıları](docs/integrations/ai-assistants.md) ·
+[Terminaller](docs/terminals.md) · [Takvim dosyaları](docs/calendar-files.md) · [Mimari](docs/architecture.md) ·
+[Genişletme](docs/extending.md) · [Güvenlik modeli](docs/security-model.md) · [Güncelleme sunucusu](docs/update-server.md) ·
+[Sürüm notları](CHANGELOG.md)
 
-| Konu | Bağlantı |
-|---|---|
-| Başlangıç | [docs/getting-started.md](docs/getting-started.md) |
-| Ekip sunucusunu kendiniz barındırma | [docs/self-hosting.md](docs/self-hosting.md) |
-| Masaüstü uygulaması | [docs/desktop.md](docs/desktop.md) |
-| Entegrasyonlar (Search Console, Bing/Yandex, Coolify, GitHub, hosting panelleri, uygulama mağazaları) | [docs/integrations/README.md](docs/integrations/README.md) |
-| Yapay zekâ asistanları | [docs/integrations/ai-assistants.md](docs/integrations/ai-assistants.md) |
-| Terminaller | [docs/terminals.md](docs/terminals.md) |
-| Takvim dosyaları | [docs/calendar-files.md](docs/calendar-files.md) |
-| Mimari | [docs/architecture.md](docs/architecture.md) |
-| DevKubbe'yi genişletme | [docs/extending.md](docs/extending.md) |
-| Güvenlik modeli | [docs/security-model.md](docs/security-model.md) |
-| Güncelleme sunucusu | [docs/update-server.md](docs/update-server.md) |
-| Kurulum profilleri | [profiles/README.md](profiles/README.md) |
-| Değişiklik günlüğü | [CHANGELOG.md](CHANGELOG.md) |
+Belgeler İngilizcedir; Türkçeye çevirmek isterseniz bir konu açmanız yeterli.
 
-## 🧪 Deneysel özellikler
+## 🤖 Yapay zekâ ve deneysel bölümler
 
-Google, Search Console ve Play Console'daki bazı işlemler ("Dizine eklenmesini iste", "Düzeltmeyi doğrula", bazı Play
-Console sayfalarını okuma) için API sunmaz. DevKubbe bunları bir Chrome profilini yöneterek yapabilir; ancak bu tür
-arayüz otomasyonu Google'ın kullanım koşullarına aykırı sayılabilir. Bu yüzden **varsayılan olarak kapalıdır**.
-Sorumluluk size ait olmak üzere **Ayarlar > Genel > Deneysel özellikler** bölümünden açabilirsiniz.
+- DevKubbe yapay zekâ modeli içermez, anahtar tutmaz. [Claude Code](https://docs.claude.com/en/docs/claude-code) gibi, sizin
+  kurup giriş yaptığınız araçları başlatır; yerel [Ollama](https://ollama.com/) modeli isteğe bağlıdır. Yapay zekâ işleri siz
+  düğmeye basınca ya da bir otomasyonu açınca başlar.
+- Google, Search Console ve Play Console'daki birkaç işlem için API sunmuyor. DevKubbe bunları bir Chrome penceresiyle
+  yapabilir, ama bu Google'ın koşullarına aykırı olabilir. Bu yüzden **başta kapalıdır** (**Ayarlar › Genel › Deneysel
+  özellikler**); açmak sizin sorumluluğunuzdadır.
 
-## 🤖 Yapay zekâ asistanları
+## 🗺️ Yol haritası
 
-- DevKubbe bir yapay zekâ modeliyle birlikte gelmez. [Claude Code](https://docs.claude.com/en/docs/claude-code) komut
-  satırı aracını kendiniz kurar ve oturum açarsınız; isteğe bağlı olarak başlık çevirisi gibi küçük işler için yerel bir
-  [Ollama](https://ollama.com/) modeli kullanılır.
-- Otomasyonlar yalnızca bir düğmeye bastığınızda ya da proje bazında açtığınızda çalışır.
-- Claude oturumları kısıtlı araçlarla çalışır. **DevKubbe sizin adınıza asla commit ya da push yapmaz** — farkı
-  inceler ve push'u kendiniz yaparsınız (Yayın Merkezi'nden ya da kendi Git istemcinizden).
-
-## 🌍 Diller
-
-Arayüz **İngilizce** ve **Türkçe** olarak kullanılabilir. İlk açılışta sistem dilinizi izler; Ayarlar'dan
-değiştirebilirsiniz. Sunucu iletileri ve yapay zekâ yanıtları da seçilen dili izler.
-
-<a id="yol-haritasi"></a>
-
-## 🗺️ Platformlar ve yol haritası
-
-- [x] Windows masaüstü uygulaması (kullanıcı başına kurulum, imzalı uygulama içi güncelleme)
-- [x] Linux Docker ekip sunucusu (imajlar GHCR'de)
+- [x] İmzalı uygulama içi güncellemeyle Windows masaüstü uygulaması
+- [x] Linux Docker sunucusu, imajlar GHCR'de
 - [x] İngilizce ve Türkçe arayüz
-- [x] Deneysel anahtar arkasında Chrome otomasyonu (varsayılan kapalı)
 - [ ] Kod imzalı Windows kurulum dosyası
-- [ ] macOS masaüstü sürümü — yardımınızı bekliyoruz
-- [ ] Linux masaüstü sürümü — yardımınızı bekliyoruz
+- [ ] macOS masaüstü sürümü — [yardım bekliyor](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/34)
+- [ ] Linux masaüstü sürümü — [yardım bekliyor](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/35)
 
-Her sürümde nelerin değiştiği için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
+## 💬 Sorular ve güvenlik
 
-## 🛠️ Geliştirme
+Sorular ve fikirler: [Discussions](https://github.com/kubilaytinmaz/DevKubbe-DMT/discussions). Hatalar:
+[Issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues). Güvenlik açığını lütfen herkese açık konu açmadan,
+[SECURITY.md](SECURITY.md) dosyasındaki gibi **gizli** bildirin.
 
-Gerekenler: [uv](https://docs.astral.sh/uv/) ile Python 3.13, Node.js 24 ve pnpm 10, Rust (stable).
+## 📄 Lisans ve ad
 
-Tüm kontrolleri (ruff + pytest, tsc + eslint + vitest, cargo check + test, sürüm ve migration denetimleri) tek komutla
-çalıştırın:
-
-```powershell
-scripts\check.ps1
-```
-
-| Yol | İçerik |
-|---|---|
-| `core/` | Python çekirdeği (`pcc`): API, tarayıcı, kural motoru, işler, veritabanı |
-| `apps/desktop/` | React + TypeScript arayüzü ve Tauri (Rust) masaüstü kabuğu |
-| `update-server/` | Küçük, ayrı, herkese açık güncelleme sunucusu |
-| `scripts/` | Derleme, kontrol ve bakım betikleri |
-| `docs/` | Belgeler ve mimari kararlar |
-| `profiles/` | Kurulum profili şablonları |
-
-Bu depoda çalışan insanlar ve yapay zekâ kodlama ajanları için kurallar [AGENTS.md](AGENTS.md) dosyasındadır.
-
-## 🤝 Katkı
-
-Katkılarınızı bekliyoruz — [CONTRIBUTING.md](CONTRIBUTING.md) dosyasıyla ve
-[ilk katkı için uygun konularla](https://github.com/kubilaytinmaz/DevKubbe-DMT/labels/good%20first%20issue) başlayın.
-Her commit'te DCO onayı gerekir (`git commit -s`). Yapay zekâ yardımcısıyla mı çalışıyorsunuz?
-[Hazır istem](CONTRIBUTING.md#ai-prompt) var. Lütfen [Davranış Kuralları](CODE_OF_CONDUCT.md)'na uyun; proje
-rolleri [GOVERNANCE.md](GOVERNANCE.md) dosyasında anlatılır. Çatal mı açacaksınız? [FORKING.md](FORKING.md) dosyasını
-okuyun.
-
-## 💬 Topluluk ve destek
-
-- **Sorular ve fikirler:** [GitHub Discussions](https://github.com/kubilaytinmaz/DevKubbe-DMT/discussions)
-- **Hatalar ve özellik istekleri:** [GitHub Issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues)
-- **Güvenlik açıkları:** [SECURITY.md](SECURITY.md) dosyasında anlatıldığı gibi gizli olarak bildirin — lütfen herkese
-  açık issue açmayın.
-
-## 🏛️ Hakkında
-
-DevKubbe, **DMT — Dijitalde Müslümanlar Topluluğu** tarafından geliştirilir; bakımını Kubilay Tınmaz
+[MIT](LICENSE) — Telif hakkı © DMT — Dijitalde Müslümanlar Topluluğu ve katkı verenler. Telif ve lisans bildirimi her kopyada
+durduğu sürece kullanabilir, değiştirebilir ve paylaşabilirsiniz. DevKubbe'yi DMT geliştirir; bakımını Kubilay Tınmaz
 ([@kubilaytinmaz](https://github.com/kubilaytinmaz)) yapar.
 
-## 📄 Lisans
+"DevKubbe" adı ve logosu MIT lisansına dahil değildir: çatallar ve değiştirilmiş sürümler kendi adını ve logosunu kullanır
+([TRADEMARKS.md](TRADEMARKS.md), [FORKING.md](FORKING.md)). DevKubbe birçok açık kaynak projenin omuzlarında yükselir;
+liste [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasında. Teşekkürler!
 
-DevKubbe [MIT Lisansı](LICENSE) ile lisanslanmıştır — Telif © DMT — Dijitalde Müslümanlar Topluluğu. Telif ve lisans
-notu her kopyada kaldığı sürece serbestçe kullanılabilir, değiştirilebilir ve paylaşılabilir. Bkz. [NOTICE](NOTICE).
+<div align="center">
 
-**Ticari marka:** "DevKubbe" adı ve logosu MIT lisansının kapsamında **değildir**. Çatallar ve değiştirilmiş sürümler
-başka bir ad ve logo kullanmak zorundadır. Bkz. [TRADEMARKS.md](TRADEMARKS.md).
+**DevKubbe işinize yaradıysa bir ⭐ başkalarının da bulmasını sağlar.**
 
-## 🙏 Teşekkürler
-
-DevKubbe pek çok açık kaynak projenin ve tasarım çalışmasının üzerine kuruludur. Lisanslarıyla birlikte tam liste
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasındadır.
-
-## ⭐ Yıldız geçmişi
-
-<a href="https://star-history.com/#kubilaytinmaz/DevKubbe-DMT&Date">
-  <img src="https://api.star-history.com/svg?repos=kubilaytinmaz/DevKubbe-DMT&type=Date" alt="Yıldız geçmişi grafiği" width="600">
-</a>
+</div>

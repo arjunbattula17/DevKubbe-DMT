@@ -1,4 +1,6 @@
-# Continuous checks: the CI counterpart of scripts\check.ps1. Pull requests are merged only when this is green.
+# Continuous checks: the CI counterpart of scripts\check.ps1.
+# - Collaborators may push directly to main (checked here after the push); outside contributions come through pull
+#   requests and are merged only after this is green.
 # - It deploys nothing and uses no secrets, so it is safe to run on pull requests from forks.
 # - Tests never reach the network, GitHub or Chrome.
 name: CI
@@ -20,10 +22,11 @@ jobs:
     name: Sürüm senkronu ve migration denetimi
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
       - name: Sürüm numaraları aynı mı (bütün dosyalar)
@@ -50,10 +53,11 @@ jobs:
     name: Gizli değer taraması (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -62,17 +66,23 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/desktop/src-tauri
       - name: pytest (Windows'a özel yollar dahil)
         working-directory: core
         env:
           PYTHONIOENCODING: utf-8
-        run: uv sync --python 3.13 --extra speech && uv run --extra speech pytest -q -p no:cacheprovider
+        run: >-
+          uv sync --locked --python 3.13 --extra speech &&
+          uv run --locked --extra speech pytest -q -p no:cacheprovider
       - name: cargo test
         working-directory: apps/desktop/src-tauri
         shell: bash
@@ -80,14 +90,16 @@ jobs:
         # to exist for unit tests.
         run: |
           mkdir -p binaries/pcc-core && touch binaries/pcc-core/.placeholder
-          cargo test --lib --quiet
+          cargo test --locked --lib --quiet
 
   cekirdek:
     name: Çekirdek (ruff + pytest, Linux sunucu imajı)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Test imajı
         run: docker build --target test -t pcc-test .
       - name: ruff
@@ -100,9 +112,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: pnpm
@@ -122,7 +136,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Test imajı
         run: docker build --target test -t devkubbe-guncelleme-test update-server
       - name: ruff

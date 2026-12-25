@@ -371,7 +371,8 @@ class Health:
         plans = _plans(svc)
         from pcc.jobs.scheduler import SETTING_SCHEDULES
 
-        # Ayarlardan yönetilen planlar (gece taraması, günlük özet) kullanıcı tercihidir; uyarı sayılmaz.
+        # Ayarlardan yönetilen planlar (gece taraması, günlük özet, Play Console okuma) kullanıcı tercihidir ya da
+        # varsayılan kapalıdır; "elle kapatıldı" uyarısı sayılmaz.
         manual_off = [p["title_tr"] for k, p in sorted(plans.items())
                       if not p["enabled"] and k not in SETTING_SCHEDULES]
         if s_age is None or s_age >= svc.scheduler.tick_seconds * 4:
@@ -427,7 +428,12 @@ class Health:
 
         last_backup = svc.db.one("SELECT ts FROM backups WHERE removed_at IS NULL ORDER BY id DESC LIMIT 1")
         if last_backup is None:
-            backup = _check("backup", "Yedekleme", "warning", "Henüz yedek alınmadı")
+            # Yeni kurulum: ilk zamanlanmış yedeğin sırası gelmeden uyarı verilmez (yeşil de gösterilmez). Plan bir kez
+            # çalıştığı hâlde yedek yoksa ya da sırası geçtiyse uyarıdır.
+            first = svc.db.scalar("SELECT 1 FROM schedules WHERE key='backup.scheduled' AND enabled=1"
+                                  " AND last_run_at IS NULL AND next_run_at > ?", (iso(utcnow()),))
+            backup = (_check("backup", "Yedekleme", "not_configured", "İlk yedek açılıştan kısa süre sonra alınacak")
+                      if first else _check("backup", "Yedekleme", "warning", "Henüz yedek alınmadı"))
         else:
             age = utcnow() - parse_iso(last_backup["ts"])
             backup = _check("backup", "Yedekleme", "ok" if age < timedelta(hours=48) else "warning",

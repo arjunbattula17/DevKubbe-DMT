@@ -33,6 +33,7 @@ SETTING_SCHEDULES: dict[str, str] = {
     "radar.evaluate": "radar.enabled",
     "radar.digest": "radar.enabled",
     "calendar.auto_run": "calendar.auto_run",
+    "appstore.console": "appstore.console_enabled",
 }
 
 # Bu ayarlardan biri değişince planlar yeniden eşitlenir (PATCH /api/settings → ensure_defaults): aralık, saat ve

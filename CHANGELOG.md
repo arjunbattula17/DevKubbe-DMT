@@ -7,16 +7,38 @@ The section of a version becomes its GitHub Release notes (`scripts/release_mani
 ## [0.9.8] - 2026-12-25
 
 ### Added
+- Try DevKubbe without any site of your own: `scripts/demo_data.py` fills an empty folder with invented sites. The README
+  now shows screenshots made from it.
+- The server command line speaks English and Turkish (`PCC_LANG`).
+- Docker: `PCC_ALLOWED_HOSTS`, `PCC_WEB_DIR`, `PCC_EGRESS_ALLOW`, `PCC_SECRET_KEY_FILE` and `PCC_UPDATES_DIR` can be set in the
+  environment of the shipped compose file.
 - Apps: a "Downloads per app" table with Android and iOS side by side and the total of both stores. The Android and iOS
   entries of one app share a row (same store ID, or a matching name in the same project); an entry without a clear match
   keeps its own row and says so.
 
 ### Changed
+- English interface: rule names, recommendations, finding messages, health texts and country names are now translated.
+- All visits to your sites (crawler, home page and SSL checks, images, security check, AI crawler check, verification) share
+  one limit per server: at most 2 requests at a time and at least 1 second between them.
+- The AI crawler check says in its User-Agent that DevKubbe is simulating the crawler.
+- Calendar items that work in web panels start only when "Experimental features" is on.
+- A fresh install no longer shows a health warning for things nobody has set up yet.
 - Apps: every download number says which store it comes from. Cards carry an Android or iOS band, the summary lists
   Android, iOS and both together, and the two stores have clearly different colors everywhere, including the charts.
 - Apps: the weekly number shows how many days were measured ("2 in 3 days") while a store report is late.
 - Apps: in the default order and by name, the Android and iOS cards of one app are next to each other. The search finds
   store names such as "ios" or "Google Play".
+
+### Fixed
+- Restoring a backup from the English interface: the confirmation word "RESTORE" was rejected.
+- Two processes starting on an empty data folder at the same moment could break the first start.
+- Blog center: the post list no longer runs out of the window to the right.
+- After importing a transfer package the server now says that every password has to be reset.
+
+### Security
+- Dependencies with known vulnerabilities updated (Vite, React Router, zip, cookie and development tools).
+- Claude sessions: more ways of writing `git` commands are blocked.
+- Releases: the installer is built without access to the signing key; the key is used only in a separate signing step.
 
 ## [0.9.7] - 2026-12-24
 

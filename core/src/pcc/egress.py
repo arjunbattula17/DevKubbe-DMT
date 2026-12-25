@@ -3,9 +3,9 @@
 """Sunucu kipi çıkış koruması (SSRF): iç ağ adreslerine giden TCP bağlantıları engellenir.
 
 Tarayıcı, kural laboratuvarı, izleme, görseller… kullanıcının girdiği adreslere istek atar. Sunucuda bu adres
-Hetzner meta veri servisine (169.254.169.254), Coolify paneline ya da Docker iç ağına çözülürse sunucu kendi iç
-ağını yoklamaya dönerdi. Denetim adı değil, bağlanma anındaki gerçek IP'yi görür (Python `socket.connect` denetim
-kancası): yönlendirmeler, DNS yeniden bağlama (rebinding) ve tüm HTTP kitaplıkları aynı noktadan geçer.
+bulut sağlayıcısının meta veri servisine (169.254.169.254), Coolify paneline ya da Docker iç ağına çözülürse sunucu
+kendi iç ağını yoklamaya dönerdi. Denetim adı değil, bağlanma anındaki gerçek IP'yi görür (Python `socket.connect`
+denetim kancası): yönlendirmeler, DNS yeniden bağlama (rebinding) ve tüm HTTP kitaplıkları aynı noktadan geçer.
 
 Masaüstü kipinde kurulmaz (yerel Ollama, yerel ağdaki siteler). İstisna gerekirse `PCC_EGRESS_ALLOW` (CIDR listesi).
 """

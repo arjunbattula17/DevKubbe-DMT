@@ -445,7 +445,7 @@ class SeoWorks:
 
     def import_links(self, work_id: int, project_id: int, text: str, *, confirm: bool,
                      actor: str = "kullanici") -> dict[str, Any]:
-        """Backlink botunun takip.csv'si → yayın yerleri. Adres eşleşirse güncellenir; dosyada olmayan kayda
+        """Yayın yerleri CSV'si → yayın yerleri. Adres eşleşirse güncellenir; dosyada olmayan kayda
         dokunulmaz (silinmez). Önizlemede (confirm=False) hiçbir şey yazılmaz."""
         work, project = self._writable(work_id, project_id)
         try:
@@ -460,7 +460,7 @@ class SeoWorks:
             if old is None:
                 new.append(link)
                 continue
-            # Elle yazılmış not korunur; botun notu (sorun özeti) yalnız botun kendi kaydında yenilenir.
+            # Elle yazılmış not korunur; CSV'deki not (sorun özeti) yalnız CSV'den gelen kayıtta yenilenir.
             # Elle "kaldırıldı" denen kayıt eski bir dosyayla yeniden açılmaz.
             fields = [*self._IMPORT_FIELDS, *(["note"] if old["source"] == "backlink_bot" or not old["note"] else [])]
             if old["status"] == "kaldirildi":
@@ -487,9 +487,9 @@ class SeoWorks:
                 c.execute(f"UPDATE seo_work_links SET {', '.join(f'{k}=?' for k in diff)}, updated_at=?, updated_by=?"  # noqa: S608
                           " WHERE id=?", [*diff.values(), now, who, link_id])
             c.execute(_HISTORY_NOTE,
-                      (work_id, project_id, f"takip.csv içe aktarıldı: {len(new)} yeni, {len(updates)} güncellendi",
+                      (work_id, project_id, f"CSV içe aktarıldı: {len(new)} yeni, {len(updates)} güncellendi",
                        who, now))
-        self.svc.audit.record("seowork.import", f"{project['name']}: {work['title']} — takip.csv içe aktarıldı "
+        self.svc.audit.record("seowork.import", f"{project['name']}: {work['title']} — CSV içe aktarıldı "
                               f"({len(new)} yeni, {len(updates)} güncellendi)", actor_type="user", actor=actor,
                               entity_type="seo_work", entity_id=work_id, project_id=project_id,
                               details={"new": len(new), "updated": len(updates), "skipped": parsed["skipped"]})

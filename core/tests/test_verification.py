@@ -5,11 +5,15 @@
 from __future__ import annotations
 
 import httpx2
+import pytest
 
 from pcc.crawl.blobstore import BlobStore
+from pcc.crawl.polite import Budgets
 from pcc.services import Services
 from pcc.timeutil import now_iso
 from pcc.verification import model
+from pcc.verification import service as verification_service
+from test_polite import FakeTime
 
 HOST = "ornek.test"
 URL = f"https://{HOST}/blog/a"
@@ -32,6 +36,11 @@ rules:
     detector: {type: text_length, params: {source: title, unit: chars, pass: [10, 65], warn: [5, 80], on_missing: FAIL}}
     recommendation: Title ekleyin.
 """
+
+
+@pytest.fixture(autouse=True)
+def _no_real_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(verification_service, "shared_budgets", lambda settings: Budgets(min_interval_ms=0))
 
 
 def _project(svc: Services) -> int:
@@ -177,6 +186,27 @@ def test_manual_retrigger(svc: Services) -> None:
     svc.verification.retrigger(task_id)
     after = svc.db.scalar("SELECT count(*) FROM jobs WHERE kind='task.verify'")
     assert after == before + 1
+
+
+def test_live_check_uses_the_crawl_budget(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Doğrulama istekleri de sunucu bütçesinden geçer: başlangıçlar arası en az 1000 ms."""
+    time = FakeTime()
+    monkeypatch.setattr(verification_service, "shared_budgets", time.shared)
+    project_id, _page_id, _finding_id = _setup_failing_finding(svc)
+    _page(svc, project_id, "/blog/b", "Kısa")
+    svc.findings.run_project(project_id)
+    findings = svc.db.query("SELECT id, page_id, rule_key, rule_version_id FROM findings WHERE project_id=?",
+                            (project_id,))
+    starts: list[float] = []
+
+    class Site(FixedSite):
+        def handler(self, request: httpx2.Request) -> httpx2.Response:
+            starts.append(time.t)
+            return super().handler(request)
+
+    svc.verification.http_client_factory = _client_factory(Site())
+    results, *_ = svc.verification._check_pages(findings, "tek")
+    assert results == [True, True] and starts == [0.0, 1.0]
 
 
 def test_decide_pure_logic() -> None:

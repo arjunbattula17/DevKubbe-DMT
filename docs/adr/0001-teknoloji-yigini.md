@@ -5,7 +5,7 @@
 ## Bağlam
 - Mevcut GSC kodu Python (gsc-panel). Tarama, HTML, görsel, rapor ekosistemi Python'da güçlü.
 - Kullanıcı küçük, hızlı, profesyonel bir EXE istiyor; gereksiz ağır Electron istemiyor.
-- Yerel bir başka proje (`signals`) aynı mimarinin çalışan bir örneği (Tauri 2 + Python FastAPI sidecar).
+- Aynı mimari (Tauri 2 + Python FastAPI sidecar) önceki bir projede denendi; kabuğun süreç yönetimi oradan uyarlandı.
 - Başlangıçta Rust yarım kuruluydu ve Windows SDK x64 eksikti.
 
 ## Karar

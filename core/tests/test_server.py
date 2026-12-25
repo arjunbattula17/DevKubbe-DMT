@@ -35,6 +35,12 @@ PASSWORD = "Uzun-ve-Guclu-Parola-2026"
 CSRF = {"X-PCC-Request": "1"}
 
 
+@pytest.fixture(autouse=True)
+def _turkish_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Komut satırı Türkçe metinlerle denenir; dil seçimi ve İngilizcesi test_cli_lang.py'de."""
+    monkeypatch.setenv("PCC_LANG", "tr")
+
+
 def server_services(paths: AppPaths, *, web_dir: Path | None = None, key: bytes = KEY,
                     browser: bool = True) -> Services:
     s = Services(paths, RuntimeConfig(boot_id="sunucu000001", token="kullanilmayan-0123456789", mode="server",

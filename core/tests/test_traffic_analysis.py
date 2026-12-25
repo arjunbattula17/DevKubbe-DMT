@@ -213,7 +213,7 @@ def test_timeline_computes_before_after_when_data_exists(svc: Services, alfa: in
     ingest_site_totals(svc.db, alfa, ALFA, [{"date": d, "clicks": 3, "impressions": 30, "ctr": 0.1, "position": 8.0}
                                             for d in before_days + after_days + [deploy_day.isoformat()]])
     add_commit(svc, alfa, "cafef00d", f"{deploy_day.isoformat()}T09:00:00+03:00")
-    # Pencere bugünden geriye sayılır; sabit tarihli veri her gün geride kalır (2026-12-10'da 60 gün yetmedi).
+    # Pencere bugünden geriye sayılır; sabit tarihli veri her gün geride kalır.
     out = analysis.timeline(svc, alfa, days=(date.today() - deploy_day).days + 30)
     impact = out["deploy_impact"][0]
     assert impact["pending"] is False

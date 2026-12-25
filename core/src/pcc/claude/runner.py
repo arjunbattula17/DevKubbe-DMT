@@ -15,7 +15,7 @@ Güvenlik üç katmanlıdır (hepsi birlikte):
 3. Oturum varsayılan izin kipinde (`--permission-mode default`) açılır: listede olmayan her araç
    kullanımını Claude CLI kendi penceresinde kullanıcıya sorar, kullanıcı kendi gözüyle görüp onaylar/
    reddeder — `--dangerously-skip-permissions` KULLANILMAZ, otomatik kabul de yoktur.
-   İstisna (2026-11-02, kullanıcı kararı): Kontrol Takvimi oturumları (`auto=True`) `--permission-mode auto` ile
+   İstisna (kullanıcı kararı): Kontrol Takvimi oturumları (`auto=True`) `--permission-mode auto` ile
    açılır — listede olmayan araçlara Claude'un güvenlik sınıflandırıcısı karar verir; yasak liste (1. ve 2.
    katman) aynen geçerlidir, `bypassPermissions` yine kullanılmaz. Bu oturumlar yeni bir oturum kimliğiyle
    (`--session-id`, önceki konuşma taşınmaz) başlar ve Claude turu son satırda `DONE_MARKER` ile bitirince PCC
@@ -62,11 +62,13 @@ DISALLOWED_TOOLS: tuple[str, ...] = (
     "Bash(git commit:*)", "Bash(git push:*)", "Bash(git reset:*)", "Bash(git checkout:*)",
     "Bash(git switch:*)", "Bash(git restore:*)", "Bash(git stash:*)", "Bash(git branch:*)",
     "Bash(git rebase:*)", "Bash(git merge:*)", "Bash(git clean:*)", "Bash(git tag:*)",
+    # Alt komuttan önce gelen genel seçenekler yukarıdaki kalıpları atlatır (`git -C . push`).
+    "Bash(git -C:*)", "Bash(git -c:*)", "Bash(git --git-dir:*)", "Bash(git --work-tree:*)",
     "Bash(rm:*)", "Bash(rd:*)", "Bash(del:*)", "Bash(Remove-Item:*)",
 )
 # ToolSearch her listede olmalı: `--tools` ToolSearch'ü dışlarsa Claude CLI bağlı tüm MCP araçlarının (claude.ai
-# bağlayıcıları dahil) tanımını her çağrıda bağlama yükler. ElevenLabs bağlayıcısıyla bu 2026-10-27'de ~517K token
-# oldu; bağlam sıkıştırılamadı ("Autocompact is thrashing"), 6 dakikada 23 $ harcandı. ToolSearch yalnız araç
+# bağlayıcıları dahil) tanımını her çağrıda bağlama yükler. Çok araçlı tek bir bağlayıcı bile bağlamı doldurur; bağlam
+# sıkıştırılamaz ("Autocompact is thrashing") ve oturum iş yapmadan maliyet üretir. ToolSearch yalnız araç
 # tanımı arar; izin listesinde olmayan MCP aracı yine sorulur (-p kipinde reddedilir).
 TOOLS: tuple[str, ...] = ("Read", "Edit", "Write", "Glob", "Grep", "Bash", "ToolSearch")
 
@@ -138,8 +140,8 @@ def build_command(claude_exe: str, prompt: str) -> list[str]:
 def build_ask_command(claude_exe: str, *, model: str, system_prompt: str) -> list[str]:
     """Faz 69 (Gündem Radarı): araçsız, tek turluk değerlendirme. İstem stdin'den gider (Windows komut satırı 32K
     karakterle sınırlı). `--tools ""` hiçbir araç açmaz; `--strict-mcp-config` hiçbir MCP sunucusunu yüklemez — bu
-    yüzden ToolSearch kuralının (bkz. TOOLS) gerekçesi burada yoktur: araç tanımı bağlama hiç girmez (2026-11-09
-    denemesi: ~14K token sabit yük). `--setting-sources project` kullanıcının hook'larını (SessionStart vb.)
+    yüzden ToolSearch kuralının (bkz. TOOLS) gerekçesi burada yoktur: araç tanımı bağlama hiç girmez (sabit
+    yük küçük kalır). `--setting-sources project` kullanıcının hook'larını (SessionStart vb.)
     çalıştırmaz; çalışma klasörü boş bir klasördür (proje ayarı da yok). Varsayılan sistem istemi yerine kısa bir
     editör istemi verilir; oturum diske yazılmaz."""
     return [claude_exe, "-p", "--output-format", "json", "--model", model, "--tools", "", "--strict-mcp-config",
@@ -168,7 +170,7 @@ def _settings_error(path: Path) -> str | None:
 
 def setting_sources(repo_path: Path) -> str | None:
     """Bozuk ayar dosyasında Claude CLI açılışta "Settings Error" sorusunu sorar ve cevap bekler; takvim oturumu
-    orada asılı kalır, sıradakiler açılmaz (2026-12-22). Yerel dosya (`settings.local.json`) bozuksa
+    orada asılı kalır, sıradakiler açılmaz. Yerel dosya (`settings.local.json`) bozuksa
     dönen `--setting-sources` değeri onu atlar ("Continue without these settings" ile aynı sonuç). Depodaki
     `settings.json` bozuksa atlanmaz, hata verilir: `project` kaynağı çıkarılırsa projenin CLAUDE.md'si de yüklenmez."""
     folder = repo_path / ".claude"
@@ -330,8 +332,7 @@ class CliClaudeRunner:
         if proc.returncode and not closed_by_pcc and not final_text:
             # Pencere stdin/stdout'u PIPE'lanmadığı için (gerçek TTY olması gerekiyor) burada stderr/stdout
             # yakalanamıyor; en azından sıfır olmayan çıkış kodunu gizlemeden hata say (önceden burada hiç
-            # kontrol yoktu — pencere anında kapanıp görev sessizce "başarılı" sayılıyordu, kullanıcı
-            # "hiçbir şey olmuyor" diye bildirdi, 2026-10-19).
+            # kontrol yoktu — pencere anında kapanıp görev sessizce "başarılı" sayılıyordu).
             raise ClaudeRunError(
                 f"Claude CLI penceresi {duration_ms} ms içinde çıkış kodu {proc.returncode} ile kapandı;"
                 " oturum gerçekleşmemiş olabilir (ilk kullanımda depo güven onayı istenmiş ve"
@@ -345,7 +346,7 @@ class _StopHookListener:
     """Claude CLI'nin HTTP Stop hook'unu (`--settings` ile oturuma eklenir) yalnız 127.0.0.1'de, rastgele portta
     ve tahmin edilemez bir yolda dinler. Claude her turu bitirdiğinde CLI buraya oturum kimliği ve son asistan
     mesajını (`last_assistant_message`) POST eder. Oturum kaydı (jsonl) izlenmez: CLI 2.1.280'de etkileşimli
-    oturumun kaydı diske yazılmadı (2026-11-02 denemesi), hook her sürümde aynı sözleşmeyle gelir ve kabuktan/
+    oturumun kaydı diske yazılmıyor, hook her sürümde aynı sözleşmeyle gelir ve kabuktan/
     Python kurulumundan bağımsızdır (diğer bilgisayarlardaki ajanlar dahil).
     `done()`: son tur `DONE_MARKER` ile bitti ve `grace_s` geçti. İşaretsiz biten tur (Claude bir şey sordu)
     beklemeye döndürür; pencere kullanıcıya açık kalır. `final_text`: işaret çıkarılmış son mesaj."""

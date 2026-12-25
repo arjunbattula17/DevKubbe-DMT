@@ -45,9 +45,10 @@ def main(target: Path) -> None:
                                                 build="b2").encode())
     crawl(svc, site, pid)
 
-    SiteAlerts(svc).open(pid, "tls_expiry", "warning", "SSL sertifikası 12 gün içinde bitiyor", target=HOST,
-                         detail_tr="Bitiş: 13.10.2026 · Let's Encrypt")
     now = utcnow()
+    expires = now + timedelta(days=12, hours=3)   # uyarı metni ile sertifika kaydı aynı tarihi göstersin
+    SiteAlerts(svc).open(pid, "tls_expiry", "warning", "SSL sertifikası 12 gün içinde bitiyor", target=HOST,
+                         detail_tr=f"Bitiş: {expires:%d.%m.%Y} · Let's Encrypt")
     with svc.db.tx() as c:
         for i in range(24):
             at = now - timedelta(minutes=5 * i)
@@ -56,7 +57,7 @@ def main(target: Path) -> None:
                       " VALUES (?, ?, ?, ?, ?, ?, ?)", (pid, iso(at), f"{BASE}/", 200 if ok else 503, 1 if ok else 0,
                                                         310 + (i * 17) % 90, None))
         c.execute("INSERT INTO tls_status(project_id, host, checked_at, not_after, issuer, error) VALUES"
-                  " (?, ?, ?, ?, ?, NULL)", (pid, HOST, iso(now), iso(now + timedelta(days=12, hours=3)),
+                  " (?, ?, ?, ?, ?, NULL)", (pid, HOST, iso(now), iso(expires),
                                              "Let's Encrypt, R11"))
         c.execute("INSERT INTO project_connections(project_id, kind, config_json, created_at, updated_at)"
                   " VALUES (?, 'repo', ?, ?, ?) ON CONFLICT DO NOTHING",

@@ -2,7 +2,8 @@
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 """Security servisi: taşıma/başlık/cookie/CORS/TLS pasif problama, açıkta kalan dosya taraması,
 repo bağımlılık/gizli anahtar taraması (bkz. pcc.secaudit.repoaudit — bu sürümde her zaman
-'kontrol edilmedi'). Aktif saldırı/kaba kuvvet/yük testi YOK; her prob tek seferlik ve salt-okunur.
+'kontrol edilmedi'). Aktif saldırı/kaba kuvvet/yük testi YOK; her prob tek seferlik ve salt-okunur, aynı sunucuya
+en az 1 saniye arayla gider (bkz. pcc.crawl.polite.shared_budgets).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pcc.claude.clone import clone_root
+from pcc.crawl.polite import server_key, shared_budgets
 from pcc.secaudit.model import (
     ADMIN_PANEL_PATHS,
     EXPOSED_FILE_PATHS,
@@ -18,7 +20,14 @@ from pcc.secaudit.model import (
     RATE_LIMIT_HEADERS,
     SECURITY_HEADERS,
 )
-from pcc.secaudit.probe import HttpFetcher, LiveHttpFetcher, LiveTlsProbe, TlsProbe
+from pcc.secaudit.probe import (
+    HttpFetcher,
+    LiveHttpFetcher,
+    LiveTlsProbe,
+    PoliteHttpFetcher,
+    PoliteTlsProbe,
+    TlsProbe,
+)
 from pcc.secaudit.repoaudit import RepoAuditError, audit_dependencies, scan_secrets
 from pcc.timeutil import now_iso
 
@@ -57,13 +66,15 @@ class Security:
     # --- tarama --------------------------------------------------------------------------------
     def scan(self, project_id: int, *, ctx: JobContext | None = None, http: HttpFetcher | None = None,
              tls: TlsProbe | None = None) -> dict[str, Any]:
-        self.svc.projects.get(project_id)
+        project = self.svc.projects.get(project_id)
         hosts = self._hosts(project_id)
         if not hosts:
             raise SecurityServiceError("Projede tanımlı host yok; önce bir alan adı ekleyin")
         trusted = set(hosts)
-        http = http or default_http_fetcher(trusted)
-        tls = tls or default_tls_probe(trusted)
+        # Verilen istemci (testler) olduğu gibi kullanılır; gerçek problar sunucu bütçesinden geçer.
+        budgets, key = shared_budgets(self.svc.settings), server_key(project, hosts)
+        http = http or PoliteHttpFetcher(default_http_fetcher(trusted), budgets, key)
+        tls = tls or PoliteTlsProbe(default_tls_probe(trusted), budgets, key)
         now = now_iso()
         with self.db.tx() as c:
             scan_id = c.execute(
@@ -132,10 +143,11 @@ class Security:
         targets: list[tuple[str, str]] = [(f"https://{host}{p}", p) for p in EXPOSED_FILE_PATHS]
         targets += [(f"https://{host}{p}", p) for p in ADMIN_PANEL_PATHS if not p.startswith(":")]
         targets += [(f"http://{host}{p}/", p) for p in ADMIN_PANEL_PATHS if p.startswith(":")]
+        # Önce istekler, sonra tek yazma işlemi: bütçe beklenirken veritabanının yazma kilidi tutulmaz.
+        responses = [(path, http.get(url)) for url, path in targets]
         with self.db.tx() as c:
-            for url, path in targets:
+            for path, resp in responses:
                 kind = "panel" if path in ADMIN_PANEL_PATHS else "dosya"
-                resp = http.get(url)
                 exposed = resp.status == 200
                 c.execute(
                     "INSERT INTO security_exposed_results(scan_id, project_id, host, path, kind, status,"

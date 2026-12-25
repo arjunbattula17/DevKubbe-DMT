@@ -5,6 +5,9 @@
   "license": "MIT",
   "description": "DevKubbe — SEO • GEO • GSC • CONTENT • SECURITY • PERFORMANCE • UI • AUTOMATION",
   "packageManager": "pnpm@10.29.3",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "pnpm --filter desktop tauri dev",
     "web": "pnpm --filter desktop dev",

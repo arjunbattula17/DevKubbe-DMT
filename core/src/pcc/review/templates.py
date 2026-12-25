@@ -2,10 +2,10 @@
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 """Kontrol Kuyruğu şablon grupları (Faz 74): aynı klasördeki sayfalar aynı tasarımı paylaşır.
 
-Örnek: bir kurye sitesinin 17 ilçe sayfası (`/hizmet-bolgeleri/<ilce>-vip-kurye`) üst bilgi, menü, alt bilgi ve CSS'i
-tek kaynaktan alır; ama ana içerik her sayfada elle yazılmıştır (kiminde tablo yok, kiminde iki tablo, kiminde SSS
-kutusu). Bu yüzden "birine bakmak hepsine bakmaktır" yalnız aynı içerik türündeki sayfalar için doğrudur: her içerik
-türünden bir temsilci kontrol edilir, diğer sayfalar kendi UI testi temizse kullanıcının onayıyla kapanır.
+Örnek: bir sitenin bölge sayfaları (`/bolgeler/<bolge>`) üst bilgi, menü, alt bilgi ve CSS'i tek kaynaktan alır;
+ama ana içerik her sayfada elle yazılmıştır (kiminde tablo yok, kiminde iki tablo, kiminde SSS kutusu). Bu yüzden
+"birine bakmak hepsine bakmaktır" yalnız aynı içerik türündeki sayfalar için doğrudur: her içerik türünden bir
+temsilci kontrol edilir, diğer sayfalar kendi UI testi temizse kullanıcının onayıyla kapanır.
 
 Bu modül saf fonksiyonlardır (veritabanı yok); kuyruk mantığı `service.ReviewQueue.templates`'tedir.
 """
@@ -31,9 +31,8 @@ UNKNOWN_TR = "içerik okunamadı"
 
 
 def template_key(url: str) -> str | None:
-    """Sayfanın şablon anahtarı: üst klasörü (`/hizmet-bolgeleri/nilufer` → `/hizmet-bolgeleri/`). Kök düzeydeki
-    sayfalar (`/hakkimizda`, `/`) ve klasörün kendi sayfası (`/hizmet-bolgeleri/`) gruba girmez: tasarımları
-    farklıdır."""
+    """Sayfanın şablon anahtarı: üst klasörü (`/bolgeler/bolge-1` → `/bolgeler/`). Kök düzeydeki sayfalar
+    (`/hakkimizda`, `/`) ve klasörün kendi sayfası (`/bolgeler/`) gruba girmez: tasarımları farklıdır."""
     path = urlsplit(url).path or "/"
     if path.endswith("/"):
         path = path[:-1]

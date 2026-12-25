@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""Yakalanmamış hata CORS başlıklı JSON 500 döner (2026-11-19).
+"""Yakalanmamış hata CORS başlıklı JSON 500 döner.
 
 Sunucuda süreç sınırı dolunca (zombi git) iş parçacığı açılamadı; FastAPI'nin genel 500'ü koruma katmanının dışında
 üretildiği için CORS başlığı taşımıyordu ve masaüstü uygulaması "DevKubbe sunucusuna ulaşılamadı" gösteriyordu.

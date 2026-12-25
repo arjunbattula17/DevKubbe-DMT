@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("pcc.indexing.reasons")
 
 # Search Console örnek tablosundaki simge düğmelerinin yazı tipi glifleri (Unicode özel kullanım alanı) adres
-# hücresinin metnine karışıyordu (2026-12-17: 7.307 adresin 6.839'u U+E14D U+E89E U+E8B6 ile bitiyordu).
+# hücresinin metnine karışıyor (adres U+E14D U+E89E U+E8B6 gibi görünmez karakterlerle bitiyor).
 _PRIVATE_USE = re.compile(r"[\uE000-\uF8FF]")
 
 
@@ -74,7 +74,7 @@ class GscReasons:
                 "SELECT id, task_id, pcc_state, in_report FROM gsc_index_reasons WHERE project_id=? AND"
                 " reason_key=?", (project_id, key))
             if not existing and entry:
-                # Katalog sonradan güncellenip bu metni artık tanıyorsa (bkz. reasons.py 2026-10-19), eski
+                # Katalog sonradan güncellenip bu metni artık tanıyorsa (bkz. reasons.py), eski
                 # "bilinmiyor:<normalize edilmiş metin>" satırını yeniden anahtarla — yoksa her katalog
                 # güncellemesinde eski satır çöp "düzeldi" kaydı olarak kalır, yenisi sıfırdan açılır.
                 stale_key = f"bilinmiyor:{catalog.normalize_reason_text(text)}"
@@ -272,7 +272,7 @@ class GscReasons:
                                                                                             "live_check"))
             if needs_task and not self._present_url_count(reason["id"]):
                 # Görev ve Claude çalışması yalnız okunmuş örnek adres varken anlamlı: "Adresler (0 adet)" ile
-                # açılan görev Claude'a boş liste gönderiyordu (2026-10-20, bir sitede).
+                # açılan görev Claude'a boş liste gönderir.
                 no_urls += 1
                 self._finish_action(action_id, "tamam", NO_PAGES_TR if not reason["page_count"] else NO_URLS_TR)
                 continue
@@ -443,8 +443,8 @@ class GscReasons:
         account = accounts.get(reason["property"], 0)
         requester = self.svc.indexing._requester()
         try:
-            # item_key bilinmiyorsa Chrome rapordaki neden satırından öğrenir (2026-10-20, bir sitede: 5 nedende
-            # item_key yoktu ve hiçbiri Search Console'a gitmeden "desteklenmiyor" düşüyordu).
+            # item_key bilinmiyorsa Chrome rapordaki neden satırından öğrenir (yoksa istek Search
+            # Console'a hiç gitmeden "desteklenmiyor" düşer).
             result = requester.validate_fix(reason["property"], reason["item_key"], account, reason["reason_tr"])
         except AgentUnavailable:
             raise  # Faz 45: Chrome'lu ajan çevrimdışı — işlem "bekliyor" kalır, iş ajanı bekler

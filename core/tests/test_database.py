@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""Bağlantı ömrü: biten thread'in bağlantısı açık kalmaz (sunucuda bellek sızıntısı, 2026-12-22)."""
+"""Bağlantı ömrü: biten thread'in bağlantısı açık kalmaz (sunucuda bellek sızıntısı olurdu)."""
 
 from __future__ import annotations
 

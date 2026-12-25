@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""Faz 80 ek (2026-11-23, kullanıcı isteği "sıra düşmesin, gerçekten fayda sağlasın"): aday seçimini ve kararı
-gerçek arama sonuç sayfasına göre düzelten korumalar.
+"""Faz 80 ek: denenen sayfanın sırası düşmesin ve deney gerçekten işe yarasın diye aday seçimini ve kararı gerçek
+arama sonuç sayfasına göre düzelten korumalar.
 
 1. **Siteye özel tıklama eğrisi** (`site_curve`): sektör ortalaması eğri, Google'ın yapay zekâ özeti / öne çıkan
    snippet gösterdiği sorgularda tıklamayı olduğundan yüksek bekler. Sitenin kendi Search Console verisinden "bu

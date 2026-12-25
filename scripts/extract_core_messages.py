@@ -43,7 +43,7 @@ ASCII_WORDS = re.compile(r"\b(" + "|".join("""
 """.split()) + r")\b", re.I)
 # Kullanıcıya gösterilmeyen Türkçe dizeler: ekran metni eşleştiren ayrıştırıcılar, dosya/klasör adları, istem parçaları.
 ASCII_SKIP = {"appstore/console_parse.py", "blog/staging.py", "claude/package.py", "growth/sourcefind.py", "gsc/history.py",
-              "crawl/selftest.py", "cli.py"}
+              "crawl/selftest.py"}
 NOT_TEXT = re.compile(r"[A-Za-z0-9_.:/*%{}+-]+|.*(\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE|VALUES|WHERE)\b|\bIN \(|motor='|https?://|\(\?|\\).*"
                       r"|({} )?(Mozilla|PCC|ProjectControlCenter)/.*|\('.*", re.S)
 YAML_KEYS = {"name", "description", "recommendation", "note", "changelog"}

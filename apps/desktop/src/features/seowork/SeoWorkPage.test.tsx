@@ -58,9 +58,9 @@ afterEach(() => {
 
 const counts = (done: number, missing: number) => ({ yapilmadi: missing, planlandi: 0, suruyor: 0, yapildi: done, gerekmez: 0, total: 3, applicable: 3 });
 const work = (id: number, title: string, category: "backlink" | "hiz", done: number, missing: number) => ({
-  id, title, category, category_tr: "", description: id === 1 ? "Bot ile uçtan uca" : null, reference: null, sort_order: id,
-  archived_at: null, archived_by: null, created_at: "2026-11-04T00:00:00Z", created_by: "içe aktarma",
-  updated_at: "2026-11-04T00:00:00Z", updated_by: null, counts: counts(done, missing),
+  id, title, category, category_tr: "", description: id === 1 ? "Örnek çalışma açıklaması" : null, reference: null, sort_order: id,
+  archived_at: null, archived_by: null, created_at: "2026-01-10T00:00:00Z", created_by: "içe aktarma",
+  updated_at: "2026-01-10T00:00:00Z", updated_by: null, counts: counts(done, missing),
   links: id === 1 ? { active: 3, hosts: 2 } : { active: 0, hosts: 0 },
 });
 
@@ -72,8 +72,8 @@ const board: SeoWorkBoard = {
     { id: 6, slug: "ornekgezi", name: "Örnek Gezi", status: "active", primary_domain: "ornekgezi.example.com" },
   ],
   cells: [
-    { work_id: 1, project_id: 12, status: "yapildi", status_tr: "Yapıldı", work_date: "2026-10-28", note: "29 bağlantı", evidence: null, updated_at: "2026-11-04T00:00:00Z", updated_by: "içe aktarma" },
-    { work_id: 1, project_id: 6, status: "yapildi", status_tr: "Yapıldı", work_date: "2026-11-03", note: null, evidence: null, updated_at: "2026-11-04T00:00:00Z", updated_by: "içe aktarma" },
+    { work_id: 1, project_id: 12, status: "yapildi", status_tr: "Yapıldı", work_date: "2026-01-05", note: "Örnek not", evidence: null, updated_at: "2026-01-10T00:00:00Z", updated_by: "içe aktarma" },
+    { work_id: 1, project_id: 6, status: "yapildi", status_tr: "Yapıldı", work_date: "2026-01-02", note: null, evidence: null, updated_at: "2026-01-10T00:00:00Z", updated_by: "içe aktarma" },
   ],
   link_counts: [
     { work_id: 1, project_id: 12, active: 2, followed: 2, verified: 2 },
@@ -83,18 +83,18 @@ const board: SeoWorkBoard = {
 
 const link = (id: number, projectId: number, url: string, platform: string, status: SeoWorkLink["status"] = "dogrulandi"): SeoWorkLink => ({
   id, work_id: 1, project_id: projectId, url, host: new URL(url).hostname, platform, kind: "yazi", title: null, target_url: null, anchor: null,
-  rel: "takipli", status, published_on: "2026-10-28", verified_on: null, note: null, source: "backlink_bot", kind_tr: "", status_tr: "",
-  rel_tr: "", source_tr: "", created_at: "2026-11-04T00:00:00Z", created_by: "içe aktarma", updated_at: "2026-11-04T00:00:00Z", updated_by: "içe aktarma",
+  rel: "takipli", status, published_on: "2026-01-05", verified_on: null, note: null, source: "backlink_bot", kind_tr: "", status_tr: "",
+  rel_tr: "", source_tr: "", created_at: "2026-01-10T00:00:00Z", created_by: "içe aktarma", updated_at: "2026-01-10T00:00:00Z", updated_by: "içe aktarma",
 });
 const links: SeoWorkLink[] = [
-  link(1, 12, "https://ornekbagis.wordpress.com/2026/10/28/a/", "WordPress.com"),
-  link(2, 6, "https://ornekgeziotravel.wordpress.com/2026/11/03/b/", "WordPress.com"),
+  link(1, 12, "https://ornekbagis.wordpress.com/2026/01/05/a/", "WordPress.com"),
+  link(2, 6, "https://ornekgezi.wordpress.com/2026/01/02/b/", "WordPress.com"),
   link(3, 12, "https://about.me/ornekbagis", "About.me"),
   link(4, 6, "https://eski.test/x", "Eski", "kaldirildi"),
 ];
 const detail: SeoWorkDetail = {
   work: board.works[0]!, projects: board.projects, cells: board.cells, links,
-  history: [{ id: 1, project_id: 12, project_name: "ornekbagis", from_status: null, to_status: "yapildi", from_status_tr: null, to_status_tr: "Yapıldı", work_date: "2026-10-28", note: "Backlink botu kayıtlarından içe aktarıldı", actor: "içe aktarma", created_at: "2026-11-04T00:00:00Z" }],
+  history: [{ id: 1, project_id: 12, project_name: "ornekbagis", from_status: null, to_status: "yapildi", from_status_tr: null, to_status_tr: "Yapıldı", work_date: "2026-01-05", note: "Örnek geçmiş notu", actor: "içe aktarma", created_at: "2026-01-10T00:00:00Z" }],
 };
 
 describe("SEO Çalışmaları", () => {
@@ -114,11 +114,11 @@ describe("SEO Çalışmaları", () => {
     const cell = within(row).getByTitle(/^Örnek Seyahat · Backlink çalışması: Yapılmadı/);
     fireEvent.click(cell);
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByPlaceholderText(/Bu projede ne yapıldı/), { target: { value: "  12 bağlantı  " } });
+    fireEvent.change(within(dialog).getByPlaceholderText(/Bu projede ne yapıldı/), { target: { value: "  örnek not  " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }));
     await waitFor(() => expect(fetchFn.mock.calls.some(([u, i]) => String(u).endsWith("/api/seo-works/1/projects/4") && i?.method === "POST")).toBe(true));
     const call = fetchFn.mock.calls.find(([u, i]) => String(u).endsWith("/api/seo-works/1/projects/4") && i?.method === "POST")!;
-    expect(JSON.parse(String(call[1]!.body))).toEqual({ status: "yapildi", work_date: null, note: "12 bağlantı", evidence: null });
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ status: "yapildi", work_date: null, note: "örnek not", evidence: null });
   });
 
   it("tür süzgeci", async () => {
@@ -138,8 +138,8 @@ describe("SEO Çalışmaları", () => {
     });
     renderPage("/seo-calismalari?calisma=1");
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("Bot ile uçtan uca")).toBeTruthy();
-    expect(within(dialog).getByText(/Yapıldı · 28 Eki 2026 · Backlink botu/)).toBeTruthy();
+    expect(await within(dialog).findByText("Örnek çalışma açıklaması")).toBeTruthy();
+    expect(within(dialog).getByText(/Yapıldı · 5 Oca 2026 · Örnek geçmiş notu/)).toBeTruthy();
     expect(within(dialog).getAllByText("Yapılmadı").length).toBe(1); // Örnek Seyahat
   });
 
@@ -154,7 +154,7 @@ describe("SEO Çalışmaları", () => {
     expect(await within(dialog).findByText("3 yayın yeri · 2 farklı site · 2 projede")).toBeTruthy();
     const wp = within(dialog).getByText("WordPress.com").closest("tr")!;
     expect(within(wp).getByText("2 / 3 projede")).toBeTruthy();
-    expect(within(wp).getByRole("link", { name: "Örnek Gezi" }).getAttribute("href")).toBe("https://ornekgeziotravel.wordpress.com/2026/11/03/b/");
+    expect(within(wp).getByRole("link", { name: "Örnek Gezi" }).getAttribute("href")).toBe("https://ornekgezi.wordpress.com/2026/01/02/b/");
     expect(within(dialog).queryByText("Eski")).toBeNull();
     fireEvent.click(within(dialog).getByRole("radio", { name: "Tüm bağlantılar" }));
     expect(within(dialog).getByText("Eski")).toBeTruthy(); // tüm listede kaldırılan da görünür
@@ -170,20 +170,20 @@ describe("SEO Çalışmaları", () => {
     renderPage();
     const row = (await screen.findByRole("button", { name: "Backlink çalışması" })).closest("tr")!;
     expect(within(row).getByText("3 yayın yeri · 2 site")).toBeTruthy();
-    fireEvent.click(within(row).getByTitle(/^ornekbagis · Backlink çalışması: Yapıldı · 28 Eki 2026 · 2 yayın yeri/));
+    fireEvent.click(within(row).getByTitle(/^ornekbagis · Backlink çalışması: Yapıldı · 5 Oca 2026 · 2 yayın yeri/));
     const cellDialog = await screen.findByRole("dialog");
     expect(await within(cellDialog).findByText("About.me")).toBeTruthy();
     expect(within(cellDialog).queryByText("Eski")).toBeNull(); // başka projenin kaydı
     fireEvent.click(within(cellDialog).getByRole("button", { name: "Yayın yeri ekle" }));
     const linkDialog = (await screen.findAllByRole("dialog")).at(-1)!;
-    fireEvent.change(within(linkDialog).getByPlaceholderText("https://"), { target: { value: " https://haber.test/kurban " } });
+    fireEvent.change(within(linkDialog).getByPlaceholderText("https://"), { target: { value: " https://haber.test/ornek " } });
     fireEvent.change(within(linkDialog).getByPlaceholderText(/Blogger, WordPress/), { target: { value: "Haber Sitesi" } });
     fireEvent.change(within(linkDialog).getByDisplayValue("Yazı"), { target: { value: "tanitim" } });
     fireEvent.click(within(linkDialog).getByRole("button", { name: "Kaydet" }));
     await waitFor(() => expect(fetchFn.mock.calls.some(([u, i]) => String(u).endsWith("/api/seo-works/1/projects/12/links") && i?.method === "POST")).toBe(true));
     const call = fetchFn.mock.calls.find(([u, i]) => String(u).endsWith("/api/seo-works/1/projects/12/links") && i?.method === "POST")!;
     expect(JSON.parse(String(call[1]!.body))).toMatchObject({
-      url: "https://haber.test/kurban", platform: "Haber Sitesi", kind: "tanitim", status: "yayinda", rel: "bilinmiyor", target_url: "https://ornekbagis.com",
+      url: "https://haber.test/ornek", platform: "Haber Sitesi", kind: "tanitim", status: "yayinda", rel: "bilinmiyor", target_url: "https://ornekbagis.com",
     });
   });
 });

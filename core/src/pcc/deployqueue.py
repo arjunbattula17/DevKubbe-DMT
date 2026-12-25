@@ -10,7 +10,7 @@ hemen push edilir.
 
 Sıra her değişiklikte `app_meta`'ya (`deploy_queue.state`) yazılır ve açılışta kaldığı yerden sürdürülür (`resume`):
 listede DevKubbe'nin kendi deposu (pcc) da varsa onun push'u sunucuyu yeniden dağıtır; sıra yalnız bellekte olunca
-sıradaki projeler sessizce kayboluyordu (2026-11-10/19/22). Push'u yarıda kalan proje yeniden denenir (commit + push
+sıradaki projeler sessizce kaybolurdu. Push'u yarıda kalan proje yeniden denenir (commit + push
 tekrarlanabilir: bekleyen değişiklik yoksa hiçbir şey yapılmaz). `RESUME_MAX`'tan eski kayıt sürdürülmez. Bir deploy
 üst sınırda bitmezse sunucu sıkışmış olabilir; sıra durur, kalanlar push edilmez (bildirim açılır)."""
 

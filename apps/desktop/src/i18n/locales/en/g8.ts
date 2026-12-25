@@ -293,7 +293,7 @@ export const g8: Pick<Messages, "errors" | "calendar" | "seoWork" | "radar" | "t
       none: "No placements recorded yet.",
       noneInProject: "No placements recorded in this project yet.",
       add: "Add placement",
-      import: "Import takip.csv",
+      import: "Import CSV",
       byHost: "By site",
       all: "All links",
       allProjects: "All projects",
@@ -321,7 +321,7 @@ export const g8: Pick<Messages, "errors" | "calendar" | "seoWork" | "radar" | "t
       },
       rels: { takipli: "Dofollow", takipsiz: "Nofollow", bilinmiyor: "Unknown" },
       relHint: { takipli: "dofollow: the page has at least one followed link", takipsiz: "nofollow / ugc / sponsored", bilinmiyor: "Follow status not checked" },
-      sources: { elle: "Manual", backlink_bot: "Backlink bot", web_arama: "Web search" },
+      sources: { elle: "Manual", backlink_bot: "CSV", web_arama: "Web search" },
       form: {
         createTitle: (project: string) => `${project} · add placement`,
         editTitle: (project: string) => `${project} · placement`,
@@ -343,8 +343,8 @@ export const g8: Pick<Messages, "errors" | "calendar" | "seoWork" | "radar" | "t
         source: (source: string, who: string, when: string) => `Source: ${source} · Last change: ${who} · ${when}`,
       },
       importDialog: {
-        title: (project: string) => `${project} · import takip.csv`,
-        hint: "Select the backlink bot's siteler\\<site>\\takip.csv file. Only published rows (Published URL filled in) are imported. Existing URLs are updated; records not in the file are left untouched, and nothing is deleted.",
+        title: (project: string) => `${project} · import CSV`,
+        hint: "Select the CSV file that lists the placements. Only rows with the Published URL column filled in are imported. Existing URLs are updated; records not in the file are left untouched, and nothing is deleted.",
         choose: "Choose file",
         chosen: (name: string) => `Selected: ${name}`,
         preview: (n: number, u: number, same: number, skipped: number) =>

@@ -480,12 +480,12 @@ def set_html(svc: Services, page_id: int, html: str, words: int) -> None:
 def test_template_key_and_blocks() -> None:
     from pcc.review import templates
 
-    assert templates.template_key("https://x.com/hizmet-bolgeleri/nilufer-vip-kurye") == "/hizmet-bolgeleri/"
+    assert templates.template_key("https://x.com/bolgeler/bolge-1") == "/bolgeler/"
     assert templates.template_key("https://x.com/a/b/c/") == "/a/b/"
     assert templates.template_key("https://x.com/hakkimizda") is None
-    assert templates.template_key("https://x.com/hizmet-bolgeleri/") is None
+    assert templates.template_key("https://x.com/bolgeler/") is None
     assert templates.template_key("https://x.com/") is None
-    html = ("<header><form id='teklif'></form></header><main><h1>Gemlik</h1><div class='table-wrap'><TABLE>"
+    html = ("<header><form id='teklif'></form></header><main><h1>Bölge 1</h1><div class='table-wrap'><TABLE>"
             "</TABLE></div><details><summary>SSS</summary></details></main>")
     assert templates.blocks_of(html) == frozenset({"table", "details"})       # üst bilgideki form sayılmaz
     assert templates.blocks_of("<body><table></table><form></form></body>") == frozenset({"table", "form"})
@@ -496,8 +496,8 @@ def test_template_key_and_blocks() -> None:
 
 def test_template_group_representatives_and_complete(svc: Services) -> None:
     pid = make_project(svc)
-    plain = "<main><h1>İlçe</h1><p>Metin</p></main>"
-    table = "<main><h1>İlçe</h1><div class='table-wrap'><table><tr><td>km</td></tr></table></div></main>"
+    plain = "<main><h1>Bölge</h1><p>Metin</p></main>"
+    table = "<main><h1>Bölge</h1><div class='table-wrap'><table><tr><td>km</td></tr></table></div></main>"
     pages: dict[str, int] = {}
     for name, html, words in (("a", plain, 900), ("b", plain, 1200), ("c", plain, 800), ("d", table, 1000),
                               ("e", table, 1300), ("f", None, 0)):

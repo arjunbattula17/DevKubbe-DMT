@@ -376,7 +376,7 @@ function DashboardHome({ view, onViewChange }: { view: HomeView; onViewChange: (
         }
       />
       <div ref={stageRef} className="hud-stage hud-stage-solo" style={stageStyle}>
-        {/* Renk açıklaması (sol üst) ve görünüm düğmeleri (sağ üst), Atalay's Terminal'deki harita gibi. */}
+        {/* Renk açıklaması (sol üst) ve görünüm düğmeleri (sağ üst). */}
         <div className="hud-legend" aria-label={h.legendTitle}>
           {(["ok", "warn", "bad", "idle"] as const).map((t) => (
             <span key={t} className={`hud-tone-${t}`}>

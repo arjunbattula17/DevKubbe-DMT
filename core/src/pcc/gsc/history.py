@@ -202,7 +202,7 @@ def _index_reports(svc: Services, conn: sqlite3.Connection, tables: dict[str, se
                     rows).rowcount)
     latest = tables.get("dizin_rapor")
     if latest and {"motor", "site", "rapor_tarihi", "indekste", "disinda", "nedenler"} <= latest:
-        # Son raporun nedenleri (ör. "Yönlendirmeli sayfa: 1.502") o günün satırına eklenir. PCC'nin kendi
+        # Son raporun nedenleri (ör. "Yönlendirmeli sayfa: 100") o günün satırına eklenir. PCC'nin kendi
         # satırına dokunulmaz; gsc-panel'den gelen satır her kopyada güncellenir.
         with svc.db.tx() as c:
             for r in conn.execute("SELECT * FROM dizin_rapor WHERE rapor_tarihi IS NOT NULL"):

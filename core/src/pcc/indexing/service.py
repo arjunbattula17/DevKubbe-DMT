@@ -3,12 +3,11 @@
 """İndeksleme servisi (Faz 19): bağlantılar, gsc-panel'den aktarma, motor eşitlemesi, URL Denetimi, aday
 seçimi ve gönderim partileri.
 
-Kullanıcı kararları (2026-10-15, Faz 26/27'de güncellendi — 2026-10-16; Faz 30 — 2026-10-17):
+Kullanıcı kararları (Faz 19; Faz 26, 27 ve 30'da güncellendi):
 - PCC artık günlük partileri varsayılan olarak kendi onaylıyor (`indexing.auto_approve`, Faz 26); kapatılırsa
-  eski onay-bekleyen akışa döner. 2026-10-17'de kullanıcı gsc-panel'i devreden çıkardı (kısayolları yedeğe
-  alındı, süreci durduruldu); bütün işler PCC'de. Google'ın "Dizine eklenmesini iste" kotası Google hesabı
-  başınadır (~10/gün); gsc-panel yeniden açılırsa iki araç arasında PAYLAŞILIR: PCC kendi hakkını hesaplarken
-  gsc-panel'in aynı gün gönderdiğini düşer (bu koruma yerinde kalır).
+  eski onay-bekleyen akışa döner. gsc-panel devreden çıktı, bütün işler PCC'de (Faz 30). Google'ın "Dizine
+  eklenmesini iste" kotası Google hesabı başınadır (~10/gün); gsc-panel yeniden açılırsa iki araç arasında
+  PAYLAŞILIR: PCC kendi hakkını hesaplarken gsc-panel'in aynı gün gönderdiğini düşer (bu koruma yerinde kalır).
 - Google yetkisi: okuma + sitemap gönderme (`webmasters`).
 - Bing/Yandex'e yalnızca resmî API ile gönderilir; IndexNow kullanılmaz (siteye anahtar dosyası konmaz).
 """
@@ -160,8 +159,8 @@ class Indexing:
 
     def property_for(self, project_id: int) -> str | None:
         """Projenin Search Console mülkü (elle bağlanan, yoksa eşitlemede alan adıyla eşleşen). Faz 29: GSC
-        senkronu, özet ve tek sayfa da bunu kullanır — ornekbagis/ornekajans gibi elle bağlanmamış ama Google
-        hesabında doğrulanmış projeler artık senkrondan düşmez."""
+        senkronu, özet ve tek sayfa da bunu kullanır — elle bağlanmamış ama Google hesabında doğrulanmış projeler
+        artık senkrondan düşmez."""
         prop = self._property(project_id)
         return str(prop) if prop else None
 
@@ -192,7 +191,7 @@ class Indexing:
 
     def primary_sites(self, engine: str) -> dict[int, str]:
         """Proje başına motordaki ASIL site (Faz 29). Bir projenin aynı motorda birden çok sitesi olabilir
-        (ör. Bing'de https://ornekseyahat.com/ ve https://www.ornekseyahat.com/); sitemap, dizin sayısı, trafik ve
+        (ör. Bing'de https://ornek.com/ ve https://www.ornek.com/); sitemap, dizin sayısı, trafik ve
         gönderim bu siteden okunur — yoksa iki site eşitlemede birbirinin kaydının üzerine yazar. Seçim: projenin
         ana alan adıyla birebir eşleşen site → www farkıyla eşleşen → alfabetik ilk."""
         rows = self.db.query(
@@ -529,9 +528,9 @@ class Indexing:
             return False
 
     # ==== Google günlük gönderim düzeni (Faz 63) ===========================================================
-    # Faz 49'un kota deneyi (26 Ekim–5 Kasım 2026) şunu ölçtü: "Dizine eklenmesini iste" hakkı Google HESABI
-    # başınadır (mülk başına değil — kotadan sonra başka mülkte yapılan 9 denemenin 8'inde o da hemen "kota"
-    # dedi), günde ~11'dir; kotadan sonra gün içinde geri gelmez, yaklaşık 24 saat sonra açılır. Deney kaldırıldı:
+    # Faz 49'un kota deneyi şunu ölçtü: "Dizine eklenmesini iste" hakkı Google HESABI başınadır (mülk başına
+    # değil — kotadan sonra başka mülkte yapılan deneme de çoğunlukla hemen "kota" der), günde ~11'dir; kotadan
+    # sonra gün içinde geri gelmez, yaklaşık 24 saat sonra açılır. Deney kaldırıldı:
     # sabit günlük sınır (`indexing.google_daily_limit`) kadar gönderilir, ilk "kota"da bütün parti durur.
     # Deneyin tabloları (google_quota_probe, google_quota_retry) geçmiş olarak durur, artık yazılmaz (kural 2).
 
@@ -883,8 +882,8 @@ class Indexing:
         # Faz 35: özet okunduktan sonra, ayarlıysa her nedenin ayrıntısı (ilk tespit, doğrulama durumu, örnek
         # adresler) da okunur. Özet okuması başarısız olan mülkler burada atlanır. Google'ın raporu günde en
         # fazla bir kez güncellendiği için aynı Türkiye takvim gününde zaten tam okunmuş (item_key bulunmuş,
-        # doğrulama "başladı" durumunda olmayan) nedenler Chrome'a hiç gidilmeden atlanır (2026-10-20: "çok
-        # yavaş" şikâyeti — her tetiklemede onlarca neden yeniden okunuyordu). "Başladı" durumundaki doğrulamalar
+        # doğrulama "başladı" durumunda olmayan) nedenler Chrome'a hiç gidilmeden atlanır (yoksa her
+        # tetiklemede onlarca neden yeniden okunur, iş çok yavaşlar). "Başladı" durumundaki doğrulamalar
         # sonuçlanıp sonuçlanmadığını görmek için her zaman yeniden okunur.
         if self._setting("indexing.google_report_details") and read:
             examples_max = int(self._setting("indexing.reason_examples_max") or 1000)

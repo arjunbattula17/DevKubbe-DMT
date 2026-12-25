@@ -31,17 +31,17 @@ const devOrigin = "http://127.0.0.1:1420";
 const WIDTH = 1440;
 const HEIGHT = 900;
 
-// name, address, text that must be visible before the picture is taken (optional), extra wait
+// name, address, extra wait in ms (optional)
 const PAGES = [
-  ["home", "/#/?gorunum=brifing"],
-  ["map", "/#/?gorunum=harita", 3500],
+  ["home", "/#/?gorunum=brifing", 6000],
+  ["map", "/#/?gorunum=harita", 5000],
   ["traffic", "/#/trafik"],
   ["findings", "/#/bulgular"],
   ["indexing", "/#/indeksleme"],
   ["apps", "/#/uygulamalar"],
   ["calendar", "/#/takvim"],
   ["blog", "/#/blog"],
-  ["release", "/#/yayin"],
+  ["release", "/#/yayin", 9000],
   ["setup", "/#/kurulum"],
 ].filter(([name]) => !only || only.split(",").includes(name));
 
@@ -87,7 +87,7 @@ try {
     localStorage.setItem("pcc.karsilama.goruldu", "1");
     sessionStorage.setItem("pcc.hud.giris", "1");
   }, lang);
-  await context.route((u) => u.port === String(port), (r) => r.continue({ headers: { ...r.request().headers(), origin: devOrigin } }));
+  await context.route((u) => u.port === String(port), (r) => r.continue({ headers: { ...r.request().headers(), origin: devOrigin, "accept-language": lang } }));
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   for (const [name, path, wait = 1800] of PAGES) {

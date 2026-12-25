@@ -186,7 +186,7 @@ function indexTitle(s: TrafficSite, e: TrafficEngine): string {
   return t.table.engineIndex(t.engines[e]);
 }
 
-/** Dizin hücresi: motorun dizindeki sayfa sayısı; altında sitenin sitemap'teki sayfa sayısı ("1.482 sayfada"). */
+/** Dizin hücresi: motorun dizindeki sayfa sayısı; altında sitenin sitemap'teki sayfa sayısı ("1.000 sayfada"). */
 function IndexCell({ s, single }: { s: TrafficSite; single: TrafficEngine | null }) {
   const p = s.site_pages;
   const onPages = p ? t.table.onPages(sayi(p.total)) : null;

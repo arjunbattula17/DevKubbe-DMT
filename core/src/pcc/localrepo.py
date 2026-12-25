@@ -69,7 +69,7 @@ SECRET_NAME_PATTERNS = (
 _ENV_SAMPLES = (".env.example", ".env.sample", ".env.ornek", ".env.template")
 # Yalnız gerçek anahtar bloğu: başlıktan sonra anahtar gövdesi (≥40 base64 karakter) ya da kapanış satırı gelir.
 # Başlığın düz metinde anılması (ör. takvim notunda "'-----BEGIN PRIVATE KEY-----' satırı girilmiş") gizli sayılmaz:
-# 2026-11-15'ten beri bir sitenin takvim.json'u bu yüzden engellendi, depo hiç push edilemedi.
+# sayılsaydı böyle bir not içeren dosya her seferinde engellenir, depo hiç push edilemezdi.
 _SECRET_CONTENT = re.compile(
     rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{40}"
     rb"|(?:\\[rn]|[\sA-Za-z0-9+/=:,-])*?-----END [A-Z0-9 ]*PRIVATE KEY-----)")

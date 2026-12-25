@@ -132,6 +132,14 @@ def read_manifest(package: Path) -> dict[str, Any]:
     return manifest
 
 
+def users_notice(count: int) -> str:
+    """Kullanıcı içeren paket alınınca gösterilir: parola özetleri ve 2FA anahtarları pakete hiç girmez
+    (`export_package`), hesaplar parola sıfırlanmadan kullanılamaz."""
+    return (f"Pakette {count} kullanıcı hesabı var ama parolaları ve 2FA'ları yok: paket uygulandıktan sonra her "
+            "kullanıcıya pcc-core user reset-password <ad> ile geçici parola verin. Kullanıcı ilk girişte parolasını "
+            "değiştirir ve 2FA'yı yeniden kurar.")
+
+
 def _basename(path: str) -> str:
     # Paket Windows'ta oluşturulmuş olabilir (C:\...\gsc-....db); Linux sunucuda da doğru ad alınsın.
     return PureWindowsPath(path).name
@@ -283,5 +291,6 @@ def record_import(svc: Services, result: dict[str, Any]) -> None:
     svc.audit.record("transfer.import", f"Taşıma paketi içe alındı: {info.get('package')}" if ok else
                      "Taşıma paketi içe alınamadı", actor_type="system", risk="C", result="ok" if ok else "error",
                      entity_type="transfer", entity_id=info.get("package"), details=result)
+    body = users_notice(info["users"]) if ok and info.get("users") else result.get("error")
     svc.notifications.create("transfer.import", "Taşıma paketi içe alındı" if ok else "Taşıma paketi içe alınamadı",
-                             severity="success" if ok else "error", body_tr=result.get("error"))
+                             severity="success" if ok else "error", body_tr=body)

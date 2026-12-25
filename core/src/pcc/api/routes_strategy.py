@@ -9,6 +9,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from pcc.i18n import translate
 from pcc.services import Services
 from pcc.strategy.pagetypes import DEFAULT_SLOTS, KNOWN_KEYS
 from pcc.strategy.schema import CATEGORIES, DETECTORS, FIX_SCOPES, RISKS, SEVERITIES
@@ -64,7 +65,8 @@ def catalog() -> dict[str, Any]:
     return {
         "detectors": [{"type": k, "description_tr": v[0], "phase": v[1]} for k, v in DETECTORS.items()],
         "severities": list(SEVERITIES), "risks": list(RISKS), "categories": list(CATEGORIES),
-        "fix_scopes": list(FIX_SCOPES), "page_type_keys": KNOWN_KEYS, "default_slots": DEFAULT_SLOTS,
+        "fix_scopes": list(FIX_SCOPES), "page_type_keys": {k: translate(v) for k, v in KNOWN_KEYS.items()},
+        "default_slots": DEFAULT_SLOTS,
     }
 
 

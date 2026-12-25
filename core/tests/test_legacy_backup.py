@@ -106,6 +106,22 @@ def test_yedek_ve_geri_yukleme(svc: Services) -> None:
     assert json.loads(svc.paths.restore_result.read_text(encoding="utf-8"))["ok"] is True
 
 
+@pytest.mark.parametrize("word", ["GERİ YÜKLE", " GERİ YÜKLE ", "RESTORE", " RESTORE\n"])
+def test_geri_yukleme_onayi_iki_dilde(svc: Services, word: str) -> None:
+    """Arayüz seçili dilin sözcüğünü gönderir (tr: GERİ YÜKLE, en: RESTORE); ikisi de geçerlidir."""
+    info = svc.backups.create("manual")
+    assert svc.backups.request_restore(info["id"], word)["scheduled"] is True
+    assert svc.paths.restore_marker.is_file()
+
+
+@pytest.mark.parametrize("word", ["", "evet", "restore", "RESTORE!", "geri yükle", "RESTORE GERİ YÜKLE"])
+def test_geri_yukleme_onayi_tam_yazilmali(svc: Services, word: str) -> None:
+    info = svc.backups.create("manual")
+    with pytest.raises(BackupError, match="tam olarak"):
+        svc.backups.request_restore(info["id"], word)
+    assert not svc.paths.restore_marker.exists()
+
+
 def test_degismis_yedek_geri_yuklenmez(svc: Services) -> None:
     info = svc.backups.create("manual")
     with Path(info["path"]).open("ab") as f:
@@ -126,7 +142,7 @@ def test_zamanlanmis_yedek_saklama_elle_alinanlara_dokunmaz(svc: Services, monke
 
 
 def test_disk_dolarken_eski_zamanlanmis_yedekler_silinir(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
-    """2026-11-23: sunucu diski yedeklerle doldu, aynı diskteki Coolify deploy'u build ortasında öldü."""
+    """Yedekler sunucu diskini doldurursa aynı diskteki Coolify deploy'ları da derleme ortasında ölür."""
     svc.settings.update({"backup.retention": 14})
     monkeypatch.setattr(svc.backups, "_disk_low", lambda: False)
     manual = svc.backups.create("manual")
@@ -185,7 +201,7 @@ def test_ozet_bing_satirlarini_karistirmaz(svc: Services, tmp_path: Path) -> Non
 
 
 def test_yedek_sikistirilir_eski_duz_yedek_de_geri_yuklenir(svc: Services) -> None:
-    """2026-12-06: 3,6 GB'lık düz yedekler sunucu diskini dolduruyordu; yeni yedekler zstd ile sıkıştırılır."""
+    """Düz yedekler sunucu diskini hızla doldurur; yeni yedekler zstd ile sıkıştırılır, eskisi de geri yüklenir."""
     svc.projects.create({"name": "Düz Yedekten Önce"})
     info = svc.backups.create("manual")
     path = Path(info["path"])

@@ -120,13 +120,13 @@ describe("Trafik", () => {
   });
 
   it("Siteler tablosu: dizin 'X sayfada Y dizinde'; sütunlar ve sıralama tablonun üstünden seçilir ve saklanır", async () => {
-    const alfa = trafficSite(1, "Alfa", { site_pages: { total: 1482, inspected: 1482, indexed: 1307, source: "pcc" } });
+    const alfa = trafficSite(1, "Alfa", { site_pages: { total: 1500, inspected: 1500, indexed: 1200, source: "pcc" } });
     mockApi({ "/api/gsc/panel": trafficOverview([alfa, BETA]), "/api/gsc/events": [] });
     renderAt("/trafik");
 
     // Google dizini: sitemap sayfalarının URL Denetimi sonucu, altında sayfa sayısı ve oranı.
-    expect(await screen.findByText("1.307")).toBeTruthy();
-    expect(screen.getByText("1.482 sitemap sayfasında · %88,2")).toBeTruthy();
+    expect(await screen.findByText("1.200")).toBeTruthy();
+    expect(screen.getByText("1.500 sitemap sayfasında · %80")).toBeTruthy();
     const headers = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers()).toEqual(["Site", "Tıklama↓", "Gösterim", "TO", "Ort. pozisyon", "Eğilim", "İndekste", "Gösterim alan sayfa", "Sitemap", "Uyarılar"]);
 
@@ -180,7 +180,7 @@ describe("Trafik", () => {
   it("Site ayrıntısı > Dizin (Faz 55): üç dizin sayısı yan yana, kapsamıyla ve tarihiyle; ölçülmeyen küme sıfır değil", async () => {
     const at = "2026-10-14T08:00:00Z";
     const site = trafficSite(1, "Alfa", {
-      site_pages: { total: 6055, inspected: 6000, indexed: 3323, unknown: 100, last_inspected_at: at, source: "pcc" },
+      site_pages: { total: 5050, inspected: 5000, indexed: 3000, unknown: 100, last_inspected_at: at, source: "pcc" },
     });
     const detail = siteDetail(site, {
       index: {
@@ -200,9 +200,9 @@ describe("Trafik", () => {
     const box = async (label: string) => (await screen.findByText(label)).closest("section") as HTMLElement;
     const official = await box("Sitemap'teki sayfalar · URL Denetimi");
     expect(within(official).getByText("resmî")).toBeTruthy();
-    expect(within(official).getByText("3.323")).toBeTruthy();
-    expect(within(official).getByText("2.577")).toBeTruthy(); // 6.000 denetlenen − 3.323 dizinde − 100 Google bilmiyor
-    expect(within(official).getByText("Google bilmiyor: 100 · Denetlenmedi: 55 · toplam 6.055")).toBeTruthy();
+    expect(within(official).getByText("3.000")).toBeTruthy();
+    expect(within(official).getByText("1.900")).toBeTruthy(); // 5.000 denetlenen − 3.000 dizinde − 100 Google bilmiyor
+    expect(within(official).getByText("Google bilmiyor: 100 · Denetlenmedi: 50 · toplam 5.050")).toBeTruthy();
     expect(within(official).getByText(/^son denetim: /)).toBeTruthy();
 
     const known = await box("Bilinen tüm adresler (sitemap + trafik) · URL Denetimi");

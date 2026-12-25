@@ -69,7 +69,7 @@ const base: CalendarItem = {
   claude_verdict: null, claude_note: null, claude_next: null, claude_at: null, claude_waiting: false,
 };
 const ITEMS: CalendarItem[] = [
-  { ...base, id: 1, ext_id: "kod", title: "Makkah Towers yazısını güncelle" },
+  { ...base, id: 1, ext_id: "kod", title: "Örnek Otel yazısını güncelle" },
   { ...base, id: 2, ext_id: "olcum", title: "28 günlük GSC ölçümü", kind: "olcum", mode: "yok", claude_ready: false },
   { ...base, id: 3, ext_id: "ileri", title: "Başlıkları 2027'ye çevir", due: "2026-11-20", due_date: "2026-11-20", late: false, group: "later", claude_ready: false },
   { ...base, id: 4, ext_id: "canli", title: "Deploy sonrası canlı kontrol", mode: "kontrol", mode_source: "file" },
@@ -105,7 +105,7 @@ describe("Kontrol Takvimi: Görevi yap", () => {
     renderUi(<CalendarPage />);
     await showAll();
 
-    const codeRow = (await screen.findByText("Makkah Towers yazısını güncelle")).closest("li") as HTMLElement;
+    const codeRow = (await screen.findByText("Örnek Otel yazısını güncelle")).closest("li") as HTMLElement;
     const button = within(codeRow).getByRole("button", { name: "Görevi yap" });
     expect((within(codeRow).getByRole("combobox", { name: "Claude bu maddeyi nasıl yapar" }) as HTMLSelectElement).value).toBe("kod");
     expect(within(codeRow).getByText("başlıktan tahmin")).toBeTruthy();
@@ -129,7 +129,7 @@ describe("Kontrol Takvimi: Görevi yap", () => {
     calendarApi();
     renderUi(<CalendarPage />, { server: true, status: null, me: { id: 2, username: "deniz", role: "viewer" } as Me });
     await showAll();
-    const codeRow = (await screen.findByText("Makkah Towers yazısını güncelle")).closest("li") as HTMLElement;
+    const codeRow = (await screen.findByText("Örnek Otel yazısını güncelle")).closest("li") as HTMLElement;
     for (const name of [tr.calendar.claude.run, tr.calendar.done, tr.calendar.postpone, tr.calendar.cancel])
       expect(within(codeRow).queryByRole("button", { name }), name).toBeNull();
     expect(screen.queryByRole("button", { name: tr.calendar.rescan })).toBeNull();
@@ -244,7 +244,7 @@ describe("Kontrol Takvimi: kimin işi (Faz 86)", () => {
     expect(screen.getByRole("radio", { name: "Ölçümler (1)" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Claude'un işleri (5)" })).toBeTruthy();
     expect(screen.queryByText("28 günlük GSC ölçümü"), "ölçüm sizin işiniz değil").toBeNull();
-    expect(screen.queryByText("Makkah Towers yazısını güncelle"), "Claude işi ayrı sekmede").toBeNull();
+    expect(screen.queryByText("Örnek Otel yazısını güncelle"), "Claude işi ayrı sekmede").toBeNull();
 
     const row = screen.getByText("Apple anahtarını gir").closest("li") as HTMLElement;
     expect(within(row).getByText("Coolify'da APPLE_PRIVATE_KEY değişkenini .p8 dosyasının içeriğiyle ekle.")).toBeTruthy();

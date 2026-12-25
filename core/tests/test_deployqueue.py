@@ -206,7 +206,7 @@ def test_api_sira_ve_iptal(svc: Services, dq: DeployQueue, pushes: list[int], cl
     assert svc.db.scalar("SELECT count(*) FROM audit_logs WHERE action='localrepo.deploy_queue_cancel'") == 1
 
 
-# ==== kalıcılık: DevKubbe/sunucu yeniden başlarsa sıra kaldığı yerden sürer (2026-11-22) ===========================
+# ==== kalıcılık: DevKubbe/sunucu yeniden başlarsa sıra kaldığı yerden sürer ===========================
 def test_yeniden_baslamada_sira_surer(svc: Services, dq: DeployQueue, pushes: list[int],
                                       monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(deployqueue, "RESUME_DELAY", 0.0)

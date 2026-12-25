@@ -147,7 +147,7 @@
 .hud-blog-sites-foot { display: grid; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hud-edge-soft); }
 
 /* ---- seçilen site ---- */
-.hud-blog-view { display: grid; min-width: 0; gap: 12px; }
+.hud-blog-view { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; }
 .hud-blog-title { font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 10px rgb(25 240 255 / 0.5); }
 .hud-blog [role="tablist"] button { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
 .hud-blog [role="tab"][aria-selected="true"] { color: var(--hud-cyan); border-color: var(--hud-cyan); text-shadow: 0 0 8px rgb(25 240 255 / 0.5); }

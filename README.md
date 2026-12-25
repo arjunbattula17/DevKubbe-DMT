@@ -4,225 +4,202 @@
 
 # DevKubbe
 
-**Mission control for your portfolio of sites and apps — self-hosted, AI-maintained.**
+**One calm control room for all your websites and apps — on your own computer or your own server.**
 
 [![License: MIT](https://img.shields.io/github/license/kubilaytinmaz/DevKubbe-DMT)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/kubilaytinmaz/DevKubbe-DMT?include_prereleases&sort=semver)](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/kubilaytinmaz/DevKubbe-DMT/ci.yml?branch=main&label=CI)](https://github.com/kubilaytinmaz/DevKubbe-DMT/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/kubilaytinmaz/DevKubbe-DMT?style=flat)](https://github.com/kubilaytinmaz/DevKubbe-DMT/stargazers)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-2dd4bf)](#contribute)
 
-[Docs](docs/getting-started.md) · [Quick start](#quick-start) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Türkçe](README.tr.md)
+[Screenshots](#screenshots) · [Try it](#try-it) · [Features](#features) · [Contribute](#contribute) · [Docs](docs/getting-started.md) · [Türkçe](README.tr.md)
+
+<img src="docs/assets/en/map.webp" width="900" alt="DevKubbe home page: visitor map with countries, click share per site and live status panels">
+
+<sub>All names and numbers in the screenshots are invented demo data.</sub>
 
 </div>
 
-<!-- screenshot: docs/assets/screenshot-dashboard.png (to be added) -->
+## 👋 What is it?
 
-> **Status:** **beta** (0.9.x). Windows desktop app + Linux Docker server today; macOS and Linux
-> desktop builds are planned.
+If you look after more than one website or app, you know the routine: Search Console in one tab, the store console in
+another, deploys in a third, and a note somewhere saying "check this again in two weeks".
 
-## 💡 Why DevKubbe
-
-Running many websites and apps means many dashboards, many repositories and many small things that quietly break.
-DevKubbe watches all of them from one place: it crawls your sites against the strategies and rules you define, turns
-gaps into findings and tasks, lets an AI assistant (Claude Code) prepare fixes on request — and then **re-checks** that
-the fix actually landed.
+DevKubbe brings all of that together and tells you **what needs you today**. It visits your own sites, checks them
+against rules you choose, turns problems into tasks, can ask an AI assistant to prepare the fix, and then **looks again
+to see whether the fix really arrived**.
 
 ```
-STRATEGY → RULE → CRAWL → FINDING → TASK → ACTION → RE-CHECK → VERIFICATION → IMPACT → HISTORY
+CRAWL → FINDING → TASK → FIX → YOU APPROVE → RE-CHECK → DID IT HELP?
 ```
 
-**It is** a Windows desktop app with an optional self-hosted team server (Linux, Docker). Your data stays on your
-machine or your own server. **It is not** a SaaS and not a crawler-for-hire — it only crawls the sites you add, and it
-is deliberately polite:
+It is free, open source (MIT) and runs on **your** machine. There is no DevKubbe account and no telemetry.
 
-- only `GET` requests, with a clear User-Agent; `robots.txt` is respected;
-- at most **2 concurrent requests per host**, at least **1 second** between requests to the same host (projects on the
-  same host share one budget);
-- full crawls run in a night window; during the day only home-page availability, SSL and pages you ask for are checked.
+> **Status:** beta (0.9.x). Windows desktop app and Linux Docker server today; macOS and Linux desktop builds are open
+> for contributors.
 
-## ✨ Features
+<a id="screenshots"></a>
 
-### 🧭 Daily operations
-- **Daily briefing** — the default home view: due tasks, alerts, items waiting for approval, repositories waiting for a
-  push, 7-day click change, unread notifications. Unmeasured sources show "could not be read", never "all good".
-- **Check calendar** — dated follow-ups (measurements, post-deploy checks, reminders) read from each project's
-  `.claude/takvim.json`, split into "your tasks", "Claude's tasks" and measurements.
-- **Notifications** and **Inbox** (messages collected from your sites).
+## 📸 Screenshots
 
-### 📝 Blog & content
-- **Blog center** — drafts and published posts across your repositories, publishing checklist, cover images, live
-  broken-link checks.
-- **News radar** — reads feeds you choose (GET only, `robots.txt` respected) and suggests evergreen guides or updates
-  to existing posts, guided by each site's article strategy.
-- **Images** — image audit across your sites.
+| | |
+|---|---|
+| <img src="docs/assets/en/home.webp" alt="Daily briefing with your tasks, alerts, repositories waiting for a push and the traffic change"><br>**Daily briefing.** Open it in the morning: your tasks, what is broken, what waits for a push. | <img src="docs/assets/en/traffic.webp" alt="Traffic page with clicks, impressions, CTR, position and a flow diagram from search engines to sites"><br>**Traffic.** Clicks from Google and Bing for all sites, compared with the previous period. |
+| <img src="docs/assets/en/findings.webp" alt="Findings page listing problem clusters such as titles that are too short"><br>**Findings.** Problems grouped by cause, so you fix forty pages with one change. | <img src="docs/assets/en/calendar.webp" alt="Check calendar with overdue and today's tasks, split into your tasks, Claude's tasks and measurements"><br>**Check calendar.** "Look at this again on the 15th" — split into your tasks, the assistant's tasks and measurements. |
+| <img src="docs/assets/en/apps.webp" alt="Apps page with store status, items needing attention and download trend"><br>**Apps.** Google Play and App Store side by side: reviews, rejected versions, downloads. | <img src="docs/assets/en/release.webp" alt="Commit and push and deploy page with recent deploys and a release line from local folder to live site"><br>**Commit & Push & Deploy.** Where is my change stuck: on my computer, on GitHub or on the server? |
+| <img src="docs/assets/en/blog.webp" alt="Blog center with publishing line, sites and a list of posts"><br>**Blog center.** Drafts and published posts of every site, with a publishing checklist. | <img src="docs/assets/en/indexing.webp" alt="Indexing page with a funnel from sitemap pages to indexed pages"><br>**Indexing.** Which pages Google knows, which it left out, and why. |
 
-### 🚀 Release & indexing
-- **Release center** — local Git repositories, pending pushes and Coolify deploys (read-only, plus an explicit
-  "redeploy" for admins).
-- **Indexing** — Google Search Console, Bing and Yandex indexing status, sitemaps and IndexNow.
-- **App store monitoring** — Google Play and App Store Connect apps, states and reviews.
+<a id="try-it"></a>
 
-### 📈 Traffic & SEO
-- **Traffic** — Search Console performance per site and page.
-- **Growth experiments** — one-variable tests (title + meta, or body) measured against a site-wide control. Expected
-  gains are labelled as estimates.
-- **SEO work**, **changes** (detection on meaningful page fields, not raw HTML) and **reports**.
-- **Checks** — security, performance, GEO and UI tests on one page.
+## 🚀 Try it
 
-### ✅ Findings & review
-- **Findings and tasks** — produced by the rules engine from strategies (YAML), with a self-testing detector catalogue.
-- **Review queue** — pages to look at in dark/light × mobile/tablet/desktop; nothing is marked "done" on its own.
+### 1. Install it (Windows 10/11)
 
-### 🖥️ Terminals
-- Built-in tabbed, split-view terminal for AI CLIs (Claude Code, Codex, Gemini, OpenCode, Qwen Code, GitHub Copilot,
-  Amp, Aider) and shells (PowerShell, Command Prompt, Git Bash, WSL). Sessions belong to DevKubbe and end with it;
-  keystrokes and output are never logged. Desktop only.
+Download the installer from [**Releases**](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases/latest) and run it. No
+administrator rights needed. The first start asks what you want to use it for and guides you from there.
 
-### 👥 Team
-- On the team server: users, roles (admin / editor / viewer), project membership, 2FA.
+> The installer is not code-signed yet, so Windows SmartScreen shows a warning ("More info" → "Run anyway"). Updates
+> arrive inside the app; they are signed and the app refuses a package whose signature does not match.
 
-### ⚙️ System
-- **Setup** — step-by-step onboarding: add a project from a folder (DevKubbe never writes to it), quick rules, Search
-  Console, hosting (Coolify, cPanel/WHM, Plesk, DirectAdmin — read-only), team server, tools, updates.
-- **System health**, **jobs**, **settings**, **backups** (weekly restore tests on a temporary copy) and a full
-  **audit log** of every user and system action.
+### 2. Just look around with demo data (no sites, no Rust needed)
 
-<a id="quick-start"></a>
+You need [uv](https://docs.astral.sh/uv/), Node.js 24 and pnpm 10. This fills an empty folder with the invented sites you
+see above and opens DevKubbe in your browser at <http://127.0.0.1:1420>:
 
-## 🚀 Quick start
+```powershell
+git clone https://github.com/kubilaytinmaz/DevKubbe-DMT.git C:\src\devkubbe
+cd C:\src\devkubbe
+pnpm install
+uv run --project core python scripts/demo_data.py C:\src\devkubbe-demo
+scripts\dev-web.ps1 -DataDir C:\src\devkubbe-demo
+```
 
-### Desktop (Windows)
-
-Download the installer from [GitHub Releases](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases). It installs per
-user and does not need administrator rights.
-
-> The installer is not code-signed yet, so Windows SmartScreen shows a warning ("More info" → "Run anyway"). This goes
-> away once code signing is in place.
-
-New versions then arrive inside the app via GitHub Releases. Update packages are signed; the app refuses a package
-whose signature does not match.
-
-### Team server (Docker)
+### 3. Run a team server (Docker)
 
 ```bash
-docker compose -f docker-compose.quickstart.yml up -d
+curl -fsSLO https://raw.githubusercontent.com/kubilaytinmaz/DevKubbe-DMT/main/docker-compose.quickstart.yml
+docker compose -f docker-compose.quickstart.yml up -d --wait
 docker compose -f docker-compose.quickstart.yml exec devkubbe pcc-core user add admin --role admin
 ```
 
-Connect the desktop app to `http://localhost:8080` (**Settings > DevKubbe server**). The server key is generated on first
-start inside the data volume (`secret.key`) — back it up **separately** from your data; without it stored secrets cannot
-be decrypted. For a real server behind HTTPS, use `docker-compose.yml` and follow
-[docs/self-hosting.md](docs/self-hosting.md). Server images are published on GHCR.
+Then connect the desktop app to `http://localhost:8080` in **Settings › Server and agent**. The server key is created on
+first start inside the data volume (`secret.key`): back it up **separately** from your data, because stored secrets cannot
+be decrypted without it. For a real server behind HTTPS follow [docs/self-hosting.md](docs/self-hosting.md).
 
-## 📚 Documentation
+<a id="features"></a>
 
-| Topic | Link |
+## ✨ Features
+
+| Area | What you get |
 |---|---|
-| Getting started | [docs/getting-started.md](docs/getting-started.md) |
-| Self-hosting the team server | [docs/self-hosting.md](docs/self-hosting.md) |
-| Desktop app | [docs/desktop.md](docs/desktop.md) |
-| Integrations (Search Console, Bing/Yandex, Coolify, GitHub, hosting panels, app stores) | [docs/integrations/README.md](docs/integrations/README.md) |
-| AI assistants | [docs/integrations/ai-assistants.md](docs/integrations/ai-assistants.md) |
-| Terminals | [docs/terminals.md](docs/terminals.md) |
-| Calendar files | [docs/calendar-files.md](docs/calendar-files.md) |
-| Architecture | [docs/architecture.md](docs/architecture.md) |
-| Extending DevKubbe | [docs/extending.md](docs/extending.md) |
-| Security model | [docs/security-model.md](docs/security-model.md) |
-| Update server | [docs/update-server.md](docs/update-server.md) |
-| Installation profiles | [profiles/README.md](profiles/README.md) |
-| Changelog | [CHANGELOG.md](CHANGELOG.md) |
+| 🧭 **Every day** | Daily briefing, check calendar, notifications, inbox for messages from your sites, visitor map |
+| 🔎 **Site health** | Crawler with your own rules (YAML), findings and tasks, change detection, uptime and SSL alerts, security and AI-crawler checks, image audit |
+| 📈 **Search** | Google Search Console, Bing and Yandex: traffic, index status, sitemaps, growth experiments measured against a control group |
+| 📝 **Content** | Blog center, publishing checklist, cover images, news radar that suggests topics from feeds you choose |
+| 🚀 **Release** | Pending changes in your repositories. When *you* press the button it commits and pushes them; Coolify deploys are followed and can be redeployed after a confirmation |
+| 📱 **Apps** | Google Play and App Store Connect: versions, reviews, downloads, crash rates |
+| 🖥️ **Terminals** | Tabs and split view for Claude Code, Codex, Gemini, OpenCode, Qwen Code, Copilot, Amp, Aider, PowerShell, Git Bash and WSL. Keystrokes and output are never logged |
+| 👥 **Team** | Optional server with users, roles (admin, editor, viewer), project membership and mandatory 2FA |
+| 🛟 **Safety net** | Automatic backups that are test-restored every week, full audit log |
 
-## 🧪 Experimental features
+Planned and switched off in this version: sending IndexNow pings and PageSpeed measurements.
 
-Google offers no API for some Search Console and Play Console actions ("Request indexing", "Validate fix", reading some
-Play Console pages). DevKubbe can drive a Chrome profile to do these, but this kind of UI automation may violate
-Google's terms. It is therefore **off by default**. You can turn it on under
-**Settings > General > Experimental features** — at your own risk.
+## 🤝 What you can rely on
 
-## 🤖 AI assistants
+- **It does not guess.** A value that was not measured is shown as "not measured", never as 0 or "all good".
+- **You stay in charge.** AI sessions run with restricted tools and are not allowed to commit or push. Adding a project
+  never writes to its folder. Commits and pushes happen only when you press the button.
+- **It is a polite visitor.** It only visits sites you add: at most **2 requests at a time** per server and at least
+  **1 second** between them, the crawler respects `robots.txt` and says who it is. Scheduled full crawls run at night; the
+  first crawl of a new site and the crawls you start run right away. The exceptions (a small weekly security check and a
+  simulated AI-crawler visit) are listed in the [security model](docs/security-model.md#crawler-politeness).
+- **Your data stays with you.** Secrets are encrypted (Windows DPAPI or AES-256-GCM). What DevKubbe connects to by itself is
+  listed in [Network connections](docs/security-model.md#network-connections).
 
-- DevKubbe does not ship an AI model. You install and log in to the
-  [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI yourself; optionally a local
-  [Ollama](https://ollama.com/) model is used for small jobs such as translating headlines.
-- Automations run only when you click a button, or when you enable them per project.
-- Claude sessions run with restricted tools. **DevKubbe never commits or pushes on your behalf** — you review the diff
-  and push yourself (from the Release center or your own Git client).
+<a id="contribute"></a>
 
-## 🌍 Languages
+## 💚 Build it with us
 
-The interface is available in **English** and **Turkish**. It follows your system language on first start; you can
-switch in Settings. Backend messages and AI answers follow the chosen language.
+DevKubbe started as the tool of one small team. We opened it because we want it to become better than what one team can
+make. **You do not need to be an expert, and you do not need to write code.** A typo, an unclear sentence or a good
+question helps too. English and Turkish are both welcome.
 
-<a id="roadmap"></a>
+| I want to… | Start here |
+|---|---|
+| 🌱 make a first small change | [Good first issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) |
+| 🐞 report something broken | [Bug report](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/new?template=bug_report.yml) |
+| 💡 suggest an idea | [Feature request](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/new?template=feature_request.yml) or [Discussions](https://github.com/kubilaytinmaz/DevKubbe-DMT/discussions) |
+| 🌍 improve the translation or the docs | [Translations](CONTRIBUTING.md#translations) |
+| 🍎 🐧 bring the desktop app to macOS or Linux | [macOS build](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/34) · [Linux build](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/35) |
+| 🧩 add a rule, a hosting panel, a blog format | [Extending DevKubbe](docs/extending.md) — short recipes for each |
+| 🤖 contribute with an AI assistant | [Ready-made prompt](CONTRIBUTING.md#ai-prompt) to paste into Claude Code, Codex or Gemini |
 
-## 🗺️ Platforms & roadmap
+**The short way to your first pull request**
 
-- [x] Windows desktop app (per-user installer, signed in-app updates)
-- [x] Linux Docker team server (images on GHCR)
-- [x] English and Turkish interface
-- [x] Chrome automation behind an experimental switch (off by default)
-- [ ] Code-signed Windows installer
-- [ ] macOS desktop build — help wanted
-- [ ] Linux desktop build — help wanted
+1. Open the demo ([Try it, step 2](#try-it)) and find something you would like to be better.
+2. Say hello in the issue, or open one, so that nobody does the same work twice.
+3. Fork, create a branch, change it, run `scripts\check.ps1`. The same checks run on GitHub.
+4. Sign off your commit (`git commit -s`) and open the pull request. We review it, and we answer questions gladly.
 
-See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Details: [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
 
-## 🛠️ Development
-
-Prerequisites: Python 3.13 via [uv](https://docs.astral.sh/uv/), Node.js 24 and pnpm 10, Rust (stable).
-
-Run every check (ruff + pytest, tsc + eslint + vitest, cargo check + test, version and migration checks):
-
-```powershell
-scripts\check.ps1
-```
+## 🧱 How it is built
 
 | Path | What it is |
 |---|---|
-| `core/` | Python core (`pcc`): API, crawler, rules engine, jobs, database |
-| `apps/desktop/` | React + TypeScript UI and the Tauri (Rust) desktop shell |
-| `update-server/` | Small, separate public update server |
-| `scripts/` | Build, check and maintenance scripts |
+| `core/` | Python 3.13: API (FastAPI), crawler, rules engine, jobs, SQLite database |
+| `apps/desktop/` | React + TypeScript interface and the Tauri (Rust) desktop shell |
+| `update-server/` | Optional small server for your own update channel |
+| `scripts/` | Build, check and maintenance scripts, demo data |
 | `docs/` | Documentation and architecture decisions |
 | `profiles/` | Installation profile templates |
 
-Rules for humans and AI coding agents working in this repository are in [AGENTS.md](AGENTS.md).
+[Architecture](docs/architecture.md) explains how the parts work together. The rules for people and AI agents working on
+the code are in [AGENTS.md](AGENTS.md).
 
-## 🤝 Contributing
+## 📚 Documentation
 
-Contributions are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[good first issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/labels/good%20first%20issue). Every commit needs a
-DCO sign-off (`git commit -s`). Working with an AI assistant? There is a [ready-made prompt](CONTRIBUTING.md#ai-prompt).
-Please follow the [Code of Conduct](CODE_OF_CONDUCT.md); project roles are described in
-[GOVERNANCE.md](GOVERNANCE.md). Planning a fork? Read [FORKING.md](FORKING.md).
+[Getting started](docs/getting-started.md) · [Desktop app](docs/desktop.md) · [Self-hosting](docs/self-hosting.md) ·
+[Integrations](docs/integrations/README.md) · [AI assistants](docs/integrations/ai-assistants.md) ·
+[Terminals](docs/terminals.md) · [Calendar files](docs/calendar-files.md) · [Architecture](docs/architecture.md) ·
+[Extending](docs/extending.md) · [Security model](docs/security-model.md) · [Update server](docs/update-server.md) ·
+[Changelog](CHANGELOG.md)
 
-## 💬 Community & support
+## 🤖 AI and experimental parts
 
-- **Questions and ideas:** [GitHub Discussions](https://github.com/kubilaytinmaz/DevKubbe-DMT/discussions)
-- **Bugs and feature requests:** [GitHub Issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues)
-- **Security vulnerabilities:** report privately as described in [SECURITY.md](SECURITY.md) — please do not open a
-  public issue.
+- DevKubbe ships no AI model and holds no AI key. It starts tools you installed and signed in to yourself, such as
+  [Claude Code](https://docs.claude.com/en/docs/claude-code); a local [Ollama](https://ollama.com/) model is optional. AI
+  work starts when you press a button or switch on an automation.
+- Google offers no API for a few Search Console and Play Console actions. DevKubbe can do them through a Chrome window, but
+  that may be against Google's terms. It is **off by default** (**Settings › General › Experimental features**) and at your
+  own risk.
 
-## 🏛️ About
+## 🗺️ Roadmap
 
-DevKubbe is developed by **DMT — Dijitalde Müslümanlar Topluluğu** (Digital Muslims Community) and maintained by
-Kubilay Tınmaz ([@kubilaytinmaz](https://github.com/kubilaytinmaz)).
+- [x] Windows desktop app with signed in-app updates
+- [x] Linux Docker server, images on GHCR
+- [x] English and Turkish interface
+- [ ] Code-signed Windows installer
+- [ ] macOS desktop build — [help wanted](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/34)
+- [ ] Linux desktop build — [help wanted](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/35)
 
-## 📄 License
+## 💬 Questions and security
 
-DevKubbe is licensed under the [MIT License](LICENSE) — Copyright © DMT — Dijitalde Müslümanlar Topluluğu. You may use,
-change and share it freely as long as the copyright and license notice stay in every copy. See [NOTICE](NOTICE).
+Questions and ideas: [Discussions](https://github.com/kubilaytinmaz/DevKubbe-DMT/discussions). Bugs:
+[Issues](https://github.com/kubilaytinmaz/DevKubbe-DMT/issues). Please report security problems **privately** as described
+in [SECURITY.md](SECURITY.md).
 
-**Trademark:** the "DevKubbe" name and logo are **not** covered by the MIT License. Forks and modified builds must use a
-different name and logo. See [TRADEMARKS.md](TRADEMARKS.md).
+## 📄 License and name
 
-## 🙏 Acknowledgements
+[MIT](LICENSE) — Copyright © DMT — Dijitalde Müslümanlar Topluluğu (Digital Muslims Community) and contributors. Use it,
+change it and share it, as long as the copyright and license notice stay in every copy. DevKubbe is developed by DMT and
+maintained by Kubilay Tınmaz ([@kubilaytinmaz](https://github.com/kubilaytinmaz)).
 
-DevKubbe stands on the shoulders of many open-source projects and design works. The full list with licenses is in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The name "DevKubbe" and the logo are not part of the MIT License: forks and modified builds need their own name and logo
+([TRADEMARKS.md](TRADEMARKS.md), [FORKING.md](FORKING.md)). DevKubbe stands on the shoulders of many open-source projects,
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Thank you!
 
-## ⭐ Star history
+<div align="center">
 
-<a href="https://star-history.com/#kubilaytinmaz/DevKubbe-DMT&Date">
-  <img src="https://api.star-history.com/svg?repos=kubilaytinmaz/DevKubbe-DMT&type=Date" alt="Star history chart" width="600">
-</a>
+**If DevKubbe is useful to you, a ⭐ helps others find it.**
+
+</div>

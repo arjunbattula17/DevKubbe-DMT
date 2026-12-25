@@ -12,6 +12,12 @@ updates:
     open-pull-requests-limit: 2
     groups:
       npm: {patterns: ["*"]}
+    # Pinned on purpose (AGENTS.md, "Versions"): typescript-eslint and eslint-plugin-react do not support the next
+    # majors yet. Remove an entry once they do.
+    ignore:
+      - {dependency-name: typescript, update-types: ["version-update:semver-major"]}
+      - {dependency-name: eslint, update-types: ["version-update:semver-major"]}
+      - {dependency-name: "@eslint/js", update-types: ["version-update:semver-major"]}
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
     schedule: {interval: monthly}
@@ -34,3 +40,12 @@ updates:
     directory: /
     schedule: {interval: monthly}
     open-pull-requests-limit: 1
+    # Python 3.13 is pinned on purpose (AGENTS.md, "Versions"); patch releases still come through.
+    ignore:
+      - {dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"]}
+  - package-ecosystem: docker
+    directory: /update-server
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    ignore:
+      - {dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"]}

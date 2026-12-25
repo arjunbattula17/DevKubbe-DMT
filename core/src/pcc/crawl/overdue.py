@@ -31,7 +31,7 @@ def crawl_freshness(db: Database, *, nightly_enabled: bool = True) -> dict[str, 
 
     Sayfa taramış "durduruldu" koşusu da tam tarama sayılır: tek sunucunun devre kesicisi ya da gece yeniden
     başlatma bütün koşuyu "stopped" yapar, diğer siteler taranmış olur. Sayılmadığında taramalar her gece çalışırken
-    "Son tam tarama 12 gün önce · bilgisayar kapalıysa…" uyarısı açılıyordu (2026-11-10, sunucu kipi). Durma nedeni
+    "Son tam tarama … gün önce · bilgisayar kapalıysa…" uyarısı yanlış yere açılır (sunucu kipi). Durma nedeni
     koşunun kendisinde ve sağlık kontrolünde ayrıca görünür."""
     last = db.scalar(
         "SELECT max(finished_at) FROM crawl_runs WHERE kind IN ('nightly', 'full') AND finished_at IS NOT NULL"

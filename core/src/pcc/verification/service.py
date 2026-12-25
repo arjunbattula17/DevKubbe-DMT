@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from pcc.crawl.fetcher import CrawlFetcher
-from pcc.crawl.polite import Budgets
+from pcc.crawl.polite import server_key, shared_budgets
 from pcc.rules import sitedata
 from pcc.rules.engine import evaluate_rules
 from pcc.rules.model import NOT_APPLICABLE, PASS, Context, HttpInfo
@@ -113,7 +113,7 @@ class Verification:
     def _check_pages(self, findings: list[dict[str, Any]], nonce: str,
                      ) -> tuple[list[bool | None], list[dict[str, Any]], int | None, str | None]:
         page_ids = sorted({f["page_id"] for f in findings})
-        budgets = Budgets(concurrency=2, min_interval_ms=500)
+        budgets = shared_budgets(self.svc.settings)
         stop = threading.Event()
         results: list[bool | None] = []
         details: list[dict[str, Any]] = []
@@ -128,10 +128,9 @@ class Verification:
             project_id = page["project_id"]
             hosts = frozenset(r["host"] for r in
                               self.db.query("SELECT host FROM project_hosts WHERE project_id=?", (project_id,)))
-            server_key = self.db.scalar("SELECT coalesce(server_ref, primary_domain) FROM projects WHERE id=?",
-                                        (project_id,)) or page["url"]
+            project = self.db.one("SELECT server_ref, primary_domain FROM projects WHERE id=?", (project_id,))
             fetcher = CrawlFetcher(self.http_client_factory(), budgets, trusted_hosts=hosts)
-            fetch = fetcher.get(page["url"], server_key=str(server_key), stop=stop, follow_hosts=hosts,
+            fetch = fetcher.get(page["url"], server_key=server_key(project or {}, hosts), stop=stop, follow_hosts=hosts,
                                 cache_bust=nonce, follow=True)
             if http_status is None:
                 http_status = fetch.status or None

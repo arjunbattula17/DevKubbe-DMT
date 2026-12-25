@@ -30,7 +30,7 @@ def retired_sitemap_urls(db: Any, project_id: int) -> set[str]:
     """Artık hiçbir yerden gösterilmeyen eski sitemap kayıtları. Tarayıcı her geçişte yalnız robots.txt'teki,
     motorlarda kayıtlı, dizin sitemap'inde listelenen ve /sitemap.xml adreslerini okur; listeden çıkan adresin satırı
     silinmeden (kural 2) son okunduğu durumda kalır. Son okumadan bir günden eskiyse ve robots.txt'te ya da bir motorda
-    kayıtlı değilse sorun sayılmaz: 404 hata ve "eski" uyarısı her gün yeniden açılıyordu (iki sitede)."""
+    kayıtlı değilse sorun sayılmaz: 404 hata ve "eski" uyarısı her gün yeniden açılırdı."""
     rows = db.query("SELECT url, fetched_at FROM sitemaps WHERE project_id=?", (project_id,))
     last = max((r["fetched_at"] or "" for r in rows), default="")
     if not last:

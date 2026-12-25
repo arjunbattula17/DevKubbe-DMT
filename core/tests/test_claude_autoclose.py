@@ -130,7 +130,7 @@ def test_run_interactive_auto_isaret_gelince_pencereyi_kapatir(monkeypatch: pyte
 
 
 def test_bozuk_yerel_ayar_dosyasi_atlanir(tmp_path: Path) -> None:
-    """Bozuk settings.local.json'da CLI açılışta soru sorup oturumu bekletiyordu (2026-12-22)."""
+    """Bozuk settings.local.json'da CLI açılışta soru sorup oturumu bekletir."""
     folder = tmp_path / ".claude"
     assert setting_sources(tmp_path) is None
     folder.mkdir()

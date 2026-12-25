@@ -126,7 +126,7 @@ _TEXT_TO_KEY: dict[str, str] = {
     "kopya, google kullanıcıdan farklı bir standart sayfa seçti": "duplicate_google_chose",
     "duplicate, google chose different canonical than user": "duplicate_google_chose",
     "kopya - standart sayfa seçilmedi": "duplicate_no_canonical",
-    # Google'ın gerçek Türkçe arayüz metni (2026-10-20, bir sitede "bilinmiyor" düşmüştü).
+    # Google'ın gerçek Türkçe arayüz metni (yukarıdaki çeviriden farklı; eklenmezse "bilinmiyor" düşer).
     "kullanıcı tarafından seçilen standart sayfa olmadan kopya": "duplicate_no_canonical",
     "duplicate without user-selected canonical": "duplicate_no_canonical",
     "başka bir 4xx sorunu nedeniyle engellendi": "blocked_other_4xx",

@@ -34,11 +34,11 @@ const CANDIDATES: GrowthCandidates = {
   period: { start: "2026-10-01", end: "2026-10-29" },
   skipped: { not_blog: 12, low_data: 30 },
   candidates: [{
-    page_key: "/blog/hacerul-esved", page_url: "https://www.ornek.test/blog/hacerul-esved", post_slug: "hacerul-esved",
-    post_title: "Hacerülesved", source_file: "web/blogs/hacerul-esved.md", action: "snippet", clicks: 2,
-    impressions: 576, position: 1.5, ctr: 0.0035, expected_ctr: 0.15, expected_clicks: 67.1, win_prob: 0.5,
-    score: 33.5, live_title: "Hacerülesved", live_description: null, opportunity_count: 2, autopilot_blocked: false,
-    queries: [{ query: "hacerül esved", clicks: 2, impressions: 500, position: 1.5, ctr: 0.004 }],
+    page_key: "/blog/ornek-konu", page_url: "https://www.ornek.test/blog/ornek-konu", post_slug: "ornek-konu",
+    post_title: "Örnek konu", source_file: "web/blogs/ornek-konu.md", action: "snippet", clicks: 2,
+    impressions: 500, position: 1.5, ctr: 0.004, expected_ctr: 0.15, expected_clicks: 73, win_prob: 0.5,
+    score: 36.5, live_title: "Örnek konu", live_description: null, opportunity_count: 2, autopilot_blocked: false,
+    queries: [{ query: "örnek konu", clicks: 2, impressions: 400, position: 1.5, ctr: 0.005 }],
   }],
 };
 
@@ -137,8 +137,8 @@ describe("Büyüme Deneyleri", () => {
     window.localStorage.setItem("pcc.buyume.proje", "1");
     const calls = mockApi();
     renderTab();
-    expect(await screen.findByText("Hacerülesved")).toBeTruthy();
-    expect(screen.getByText("+67 / 28 gün")).toBeTruthy();
+    expect(await screen.findByText("Örnek konu")).toBeTruthy();
+    expect(screen.getByText("+73 / 28 gün")).toBeTruthy();
     expect(screen.getByText("Beklenen ek tık (tahmin)")).toBeTruthy();
     expect(screen.getByText(/Aday olmayan sayfalar: blog yazısı değil 12 · veri az 30/)).toBeTruthy();
     // Dönem bitişi dışlayıcı (2026-10-29): ekranda son gün 28 Ekim yazılır.

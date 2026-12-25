@@ -25,8 +25,8 @@ def _report(nedenler: list[dict]) -> dict:
 
 
 def test_catalog_matches_both_google_phrasings_for_discovered_and_crawled() -> None:
-    """2026-10-19 canlı denemede Örnek Umre'de Google'ın gerçek metni "eklenmemiş" değil "eklenmiş
-    değil" çıktı; eski metin de (başka bir tarih/hesapta görülme ihtimaline karşı) hâlâ eşleşmeli."""
+    """Google'ın gerçek metni "eklenmemiş" değil "eklenmiş değil" olabiliyor; eski metin de (başka bir
+    tarih/hesapta görülme ihtimaline karşı) hâlâ eşleşmeli."""
     for text in ("Keşfedildi - şu anda dizine eklenmemiş", "Keşfedildi - şu anda dizine eklenmiş değil"):
         entry = catalog.catalog_entry(text)
         assert entry is not None and entry.key == "discovered_not_indexed"
@@ -59,7 +59,7 @@ def test_store_unknown_reason_is_flagged_not_fabricated(svc: Services) -> None:
 def test_store_rekeys_stale_unknown_row_when_catalog_later_learns_it(
     svc: Services, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """2026-10-19: katalog 'bilinmiyor' kalan bir metni sonradan öğrenince (bkz. reasons.py _TEXT_TO_KEY
+    """Katalog 'bilinmiyor' kalan bir metni sonradan öğrenince (bkz. reasons.py _TEXT_TO_KEY
     düzeltmesi) eski satır çöp 'düzeldi' kaydı olarak kalıp yenisi sıfırdan açılmamalı — aynı satır yeniden
     anahtarlanmalı (sayaç/geçmiş kaybolmamalı)."""
     text = "Google'ın Henüz Kataloglamadığı Ama Yarın Öğrenecek Bir Neden"
@@ -136,8 +136,8 @@ def test_store_reason_detail_writes_examples_and_item_key(svc: Services) -> None
 
 
 def test_store_reason_detail_missing_example_marked_not_present(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
-    """2026-10-20: aynı Türkiye takvim günü içinde zaten tam okunmuş (item_key bulunmuş) bir neden artık
-    Chrome'a tekrar gidilmeden atlanıyor (hız şikâyeti); bu yüzden "düzeldi" senaryosu burada bir gün sonraki
+    """Aynı Türkiye takvim günü içinde zaten tam okunmuş (item_key bulunmuş) bir neden Chrome'a tekrar
+    gidilmeden atlanır (hız); bu yüzden "düzeldi" senaryosu burada bir gün sonraki
     okumayı simüler — Google'ın raporu da günde en fazla bir kez güncellendiği için gerçek davranışla örtüşür."""
     pid = make_project(svc)
     svc.indexing.requester = FakeRequester(
@@ -164,7 +164,7 @@ def test_store_reason_detail_missing_example_marked_not_present(svc: Services, m
 
 
 def test_store_reason_detail_skipped_same_day_when_already_fresh(svc: Services) -> None:
-    """2026-10-20: aynı gün içinde "Raporu şimdi oku" ikinci kez tetiklenince, zaten item_key'i bulunmuş ve
+    """Aynı gün içinde "Raporu şimdi oku" ikinci kez tetiklenince, zaten item_key'i bulunmuş ve
     doğrulaması 'başladı' durumunda olmayan nedenler için Chrome'a hiç gidilmez (eski örnekler korunur)."""
     pid = make_project(svc)
     svc.indexing.requester = FakeRequester(
@@ -373,8 +373,8 @@ def test_run_validation_already_running(svc: Services) -> None:
 
 
 def test_run_validation_without_item_key_learns_it_from_report(svc: Services) -> None:
-    """2026-10-20, Örnek Tur: item_key'i bilinmeyen 5 neden Chrome'a hiç gitmeden "desteklenmiyor" düşüyordu.
-    Artık rapordaki neden satırından öğrenilip tıklanıyor ve item_key kaydediliyor."""
+    """item_key'i bilinmeyen neden Chrome'a hiç gitmeden "desteklenmiyor" düşmez: rapordaki neden satırından
+    öğrenilip tıklanır ve item_key kaydedilir."""
     pid = make_project(svc)
     reason_id = _seed_reason(svc, pid, key="not_found_404", text=NOT_FOUND_TR, urls=["https://ornek.com/x"])
     proposal = svc.gsc_reasons.propose_validation(pid, [reason_id])
@@ -401,7 +401,7 @@ def test_run_validation_reason_missing_from_report_unsupported(svc: Services) ->
 @pytest.mark.parametrize("key", ["discovered_not_indexed", "crawled_not_indexed", "alternate_canonical",
                                  "duplicate_no_canonical"])
 def test_reasons_with_live_validate_button_are_proposed(svc: Services, key: str) -> None:
-    """2026-10-20 Örnek Tur salt-okunur kontrolü: bu nedenlerde Search Console'da 'Düzeltmeyi doğrula' düğmesi
+    """Bu nedenlerde Search Console'da 'Düzeltmeyi doğrula' düğmesi
     var; önceki "düğme yok" kararı düğme metninin eşleşmemesinden kaynaklanıyordu."""
     from pcc.indexing.reasons import _TEXT_TO_KEY
 
@@ -446,7 +446,7 @@ def test_validate_button_js_matches_uppercase_turkish_text() -> None:
 
 
 def test_store_reason_detail_strips_icon_glyphs_from_example_urls(svc: Services) -> None:
-    """2026-12-17: Search Console örnek tablosundaki simge glifleri (Unicode özel alan) adresin sonuna karışıyordu."""
+    """Search Console örnek tablosundaki simge glifleri (Unicode özel alan) adresin sonuna karışıyordu."""
     pid = make_project(svc)
     glyphs = chr(0xE14D) + chr(0xE89E) + chr(0xE8B6)
     svc.indexing.requester = FakeRequester(

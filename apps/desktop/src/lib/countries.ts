@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-/** Search Console ülke kodları ISO 3166-1 alpha-3'tür (küçük harf, ör. "tur"); Türkçe ad için `Intl.DisplayNames`
+import { LANG } from "@/i18n/lang";
+
+/** Search Console ülke kodları ISO 3166-1 alpha-3'tür (küçük harf, ör. "tur"); ülke adı için `Intl.DisplayNames`
  * alpha-2 ister. En çok görülen ülkeler için eşleme burada; eşleşmeyen kodlar büyük harfle gösterilir. */
 const ALPHA3_TO_2: Record<string, string> = {
   tur: "TR", sau: "SA", are: "AE", egy: "EG", pak: "PK", ind: "IN", idn: "ID", mys: "MY", mar: "MA", dza: "DZ",
@@ -25,7 +27,7 @@ export function countryCodeTr(code3: string): string {
   const code2 = ALPHA3_TO_2[code3.toLowerCase()];
   if (!code2) return code3.toUpperCase();
   try {
-    return new Intl.DisplayNames(["tr"], { type: "region" }).of(code2) ?? code3.toUpperCase();
+    return new Intl.DisplayNames([LANG], { type: "region" }).of(code2) ?? code3.toUpperCase();
   } catch {
     return code3.toUpperCase();
   }

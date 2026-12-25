@@ -104,8 +104,8 @@ def blog_posts(db: Database, project_id: int, repo: Path | None = None) -> dict[
         out[measure.page_key("https://x" + r["url_path"])] = dict(r)
     if not out:
         # Blog biçimi tanınmayan sitede (crawl_only) Blog Merkezi kaynak okumaz; yazılar taramanın blog yazısı diye
-        # sınıfladığı sayfalar ile yazı klasörlerindeki (`/rehber/<kısa-ad>` gibi) sayfalardır. Bir sitenin rehber
-        # yazıları taramada "other" sınıflanıyordu (2026-11-23).
+        # sınıfladığı sayfalar ile yazı klasörlerindeki (`/rehber/<kısa-ad>` gibi) sayfalardır: rehber
+        # yazıları taramada "other" sınıflanabilir.
         for r in db.query("SELECT p.url, p.path, p.page_type, s.fields_json FROM pages p LEFT JOIN page_snapshots s"
                           " ON s.id=p.current_snapshot_id WHERE p.project_id=?"
                           " AND p.state NOT IN ('excluded', 'redirect', 'removed')", (project_id,)):

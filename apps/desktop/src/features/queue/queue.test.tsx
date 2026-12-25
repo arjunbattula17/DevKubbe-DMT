@@ -158,20 +158,20 @@ describe("Kontrol Kuyruğu", () => {
 
   it("şablon grubu: temsilciler görünür, tek tıkla Claude'a gider, 'Grubu tamamla' önizleyip onayla kapatır", async () => {
     const member = (id: number, slug: string, rep: boolean, ready: boolean, text: string | null) => makeItem({
-      id, path: `/hizmet-bolgeleri/${slug}`, url: `https://ornek.com/hizmet-bolgeleri/${slug}`,
-      template: { key: "/hizmet-bolgeleri/", variant: rep ? "table" : "-", variant_tr: rep ? "tablo" : "düz metin", representative: rep, ready, text_tr: text },
+      id, path: `/bolgeler/${slug}`, url: `https://ornek.com/bolgeler/${slug}`,
+      template: { key: "/bolgeler/", variant: rep ? "table" : "-", variant_tr: rep ? "tablo" : "düz metin", representative: rep, ready, text_tr: text },
     });
     const items = [
-      member(21, "gemlik", true, false, "Temsilci: bu sayfayı 6 bileşimde kontrol edin (ya da Claude'a incelettirin)"),
-      member(22, "keles", true, true, null),
-      member(23, "orhaneli", false, true, null),
-      member(24, "gursu", false, false, "UI testi yapılmadı"),
+      member(21, "bolge-1", true, false, "Temsilci: bu sayfayı 6 bileşimde kontrol edin (ya da Claude'a incelettirin)"),
+      member(22, "bolge-2", true, true, null),
+      member(23, "bolge-3", false, true, null),
+      member(24, "bolge-4", false, false, "UI testi yapılmadı"),
     ];
     const group: ReviewTemplate = {
-      project_id: 1, key: "/hizmet-bolgeleri/", open: 4, done: 0, ready_ids: [22, 23], inspect_ids: [21], uitest_ids: [24], open_ids: [21, 22, 23, 24],
+      project_id: 1, key: "/bolgeler/", open: 4, done: 0, ready_ids: [22, 23], inspect_ids: [21], uitest_ids: [24], open_ids: [21, 22, 23, 24],
       variants: [
-        { key: "table", label_tr: "tablo", count: 2, open: 2, rep_id: 21, rep_path: "/hizmet-bolgeleri/gemlik", rep_open: true, rep_state: "waiting" },
-        { key: "-", label_tr: "düz metin", count: 2, open: 2, rep_id: 22, rep_path: "/hizmet-bolgeleri/keles", rep_open: true, rep_state: "checked" },
+        { key: "table", label_tr: "tablo", count: 2, open: 2, rep_id: 21, rep_path: "/bolgeler/bolge-1", rep_open: true, rep_state: "waiting" },
+        { key: "-", label_tr: "düz metin", count: 2, open: 2, rep_id: 22, rep_path: "/bolgeler/bolge-2", rep_open: true, rep_state: "checked" },
       ],
     };
     const posts: { path: string; body: unknown }[] = [];
@@ -182,8 +182,8 @@ describe("Kontrol Kuyruğu", () => {
         if (url.pathname === "/api/review/inspect")
           return { status: 200, body: { started: [{ project_id: 1, project_name: "Örnek Umre", items: 1, run_id: 5 }], skipped: [] } };
         if (url.pathname === "/api/review/templates/complete")
-          return { status: 200, body: { key: group.key, ready: [{ id: 22, path: "/hizmet-bolgeleri/keles" }, { id: 23, path: "/hizmet-bolgeleri/orhaneli" }],
-            blocked: [{ id: 24, path: "/hizmet-bolgeleri/gursu", text_tr: "UI testi yapılmadı" }], closed: body.confirm ? [22, 23] : [] } };
+          return { status: 200, body: { key: group.key, ready: [{ id: 22, path: "/bolgeler/bolge-2" }, { id: 23, path: "/bolgeler/bolge-3" }],
+            blocked: [{ id: 24, path: "/bolgeler/bolge-4", text_tr: "UI testi yapılmadı" }], closed: body.confirm ? [22, 23] : [] } };
       }
       if (url.pathname === "/api/review/summary") return { status: 200, body: SUMMARY };
       if (url.pathname === "/api/review/items") return { status: 200, body: { items, total: 4, limit: 500, offset: 0, templates: [group] } };
@@ -191,12 +191,12 @@ describe("Kontrol Kuyruğu", () => {
       return undefined;
     });
     renderUi(<QueuePage />);
-    expect(await screen.findByText("Şablon grubu: /hizmet-bolgeleri/")).toBeTruthy();
+    expect(await screen.findByText("Şablon grubu: /bolgeler/")).toBeTruthy();
     // grup kapalıyken yalnız temsilciler görünür
-    expect(screen.getByText("/hizmet-bolgeleri/gemlik")).toBeTruthy();
-    expect(screen.queryByText("/hizmet-bolgeleri/gursu")).toBeNull();
+    expect(screen.getByText("/bolgeler/bolge-1")).toBeTruthy();
+    expect(screen.queryByText("/bolgeler/bolge-4")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tüm sayfaları göster (4)" }));
-    expect(screen.getByText("/hizmet-bolgeleri/gursu")).toBeTruthy();
+    expect(screen.getByText("/bolgeler/bolge-4")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Temsilcileri Claude'a incelet (1)" }));
     await waitFor(() => expect(posts.find((p) => p.path === "/api/review/inspect")?.body).toEqual({ item_ids: [21] }));
@@ -206,7 +206,7 @@ describe("Kontrol Kuyruğu", () => {
     expect(await screen.findByText('2 kayıt "Tamam (sorun yok)" olarak kapanacak')).toBeTruthy();
     expect(screen.getByText("1 kayıt açık kalacak")).toBeTruthy();
     expect(posts.filter((p) => p.path === "/api/review/templates/complete").map((p) => p.body)).toEqual([
-      { project_id: 1, key: "/hizmet-bolgeleri/", confirm: false },
+      { project_id: 1, key: "/bolgeler/", confirm: false },
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
     await waitFor(() => expect(posts.some((p) => (p.body as { confirm?: boolean }).confirm === true)).toBe(true));

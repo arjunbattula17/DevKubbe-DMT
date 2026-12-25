@@ -6703,7 +6703,7 @@ export const trDict = {
       none: "Henüz yayın yeri kaydedilmedi.",
       noneInProject: "Bu projede henüz yayın yeri kaydedilmedi.",
       add: "Yayın yeri ekle",
-      import: "takip.csv içe aktar",
+      import: "CSV içe aktar",
       byHost: "Sitelere göre",
       all: "Tüm bağlantılar",
       allProjects: "Tüm projeler",
@@ -6731,7 +6731,7 @@ export const trDict = {
       },
       rels: { takipli: "Takipli", takipsiz: "Takipsiz", bilinmiyor: "Bilinmiyor" },
       relHint: { takipli: "dofollow: sayfada en az bir takipli bağlantı var", takipsiz: "nofollow / ugc / sponsored", bilinmiyor: "Takip bilgisi kontrol edilmedi" },
-      sources: { elle: "Elle", backlink_bot: "Backlink botu", web_arama: "Web araması" },
+      sources: { elle: "Elle", backlink_bot: "CSV", web_arama: "Web araması" },
       form: {
         createTitle: (project: string) => `${project} · yayın yeri ekle`,
         editTitle: (project: string) => `${project} · yayın yeri`,
@@ -6753,8 +6753,8 @@ export const trDict = {
         source: (source: string, who: string, when: string) => `Kaynak: ${source} · Son değişiklik: ${who} · ${when}`,
       },
       importDialog: {
-        title: (project: string) => `${project} · takip.csv içe aktar`,
-        hint: "Backlink botunun siteler\\<site>\\takip.csv dosyasını seçin. Yalnız yayına çıkmış satırlar (Published URL dolu) alınır. Aynı adres varsa güncellenir; dosyada olmayan kayıtlara dokunulmaz, hiçbir şey silinmez.",
+        title: (project: string) => `${project} · CSV içe aktar`,
+        hint: "Yayın yerlerini içeren CSV dosyasını seçin. Yalnız Published URL sütunu dolu satırlar alınır. Aynı adres varsa güncellenir; dosyada olmayan kayıtlara dokunulmaz, hiçbir şey silinmez.",
         choose: "Dosya seç",
         chosen: (name: string) => `Seçilen: ${name}`,
         preview: (n: number, u: number, same: number, skipped: number) =>

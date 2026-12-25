@@ -239,7 +239,7 @@ class SitemapCenter:
                           robots: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         own = own if own is not None else self._own(project_id)
         robots = robots if robots is not None else self._robots(project_id)
-        # Boş urlset (ör. haber yokken sitemap-news.xml) gönderilmez: Google bunu hata sayar (15.10'da yaşandı).
+        # Boş urlset (ör. haber yokken sitemap-news.xml) gönderilmez: Google bunu hata sayar.
         ok = [r for r in own if r["readable"] and r["own_host"] and not r.get("retired")
               and not (r["kind"] == "urlset" and r["url_count"] == 0)]
         robots_set = set(robots["sitemaps"])

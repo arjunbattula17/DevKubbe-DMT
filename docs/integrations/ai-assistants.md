@@ -32,7 +32,8 @@ Three layers apply together, plus a check afterwards:
 
 1. **`--tools`** opens only `Read, Edit, Write, Glob, Grep, Bash` (+ `ToolSearch`, which only searches tool
    definitions). The `check` profile adds `WebFetch`, `WebSearch` and the read-only tools of the browser MCP servers
-   `brave-canli` / `chrome-devtools` (navigate, snapshot, screenshot, console/network listing). The `inspect` profile
+   `chrome-devtools` / `brave-canli` if you configured one in Claude Code (navigate, snapshot, screenshot,
+   console/network listing). The `inspect` profile
    has no `Edit`, `Write` or `Bash` at all.
 2. **`--allowedTools` / `--disallowedTools`.** Without asking, Bash may only run read-only Git (`git status`, `git
    diff`, `git log`, `git branch --show-current`) and common build/lint/typecheck/test commands (npm/pnpm/yarn build

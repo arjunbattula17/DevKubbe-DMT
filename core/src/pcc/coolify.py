@@ -489,7 +489,9 @@ class Coolify:
         summary: dict[str, Any] = {}
         idx = self._project_index()
         mono = time.monotonic()
-        for s in self.svc.db.query("SELECT * FROM coolify_servers WHERE enabled=1 ORDER BY id"):
+        # `.example` ayrılmış bir uzantıdır, hiçbir zaman çözülmez: örnek veri (scripts/demo_data.py) sorgulanmaz.
+        for s in self.svc.db.query("SELECT * FROM coolify_servers WHERE enabled=1 AND base_url NOT LIKE '%.example'"
+                                   " ORDER BY id"):
             try:
                 token = self.svc.credentials.get_secret(s["credential_label"])
             except Exception as exc:  # şifre çözülemedi / silinmiş

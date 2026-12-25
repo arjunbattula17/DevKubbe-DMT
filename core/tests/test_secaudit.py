@@ -7,9 +7,14 @@ ile çakışmayı önlemek için bu özellik `pcc.secaudit` paketinde yaşar (bk
 
 from __future__ import annotations
 
+from itertools import pairwise
+
+import pytest
+
 from pcc.secaudit.probe import StubHttpFetcher, StubTlsProbe, TlsInfo
 from pcc.secaudit.repoaudit import RepoAuditError, scan_secrets
 from pcc.services import Services
+from test_polite import FakeTime
 
 _counter = [0]
 
@@ -202,6 +207,40 @@ def test_live_http_fetcher_blocks_private_host() -> None:
     resp = fetcher.get("https://localhost/")
     assert resp.status == 0
     assert resp.error_kind == "blocked"
+
+
+def test_live_scan_goes_through_host_budget(svc: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Gerçek problar (HTTP + TLS) art arda gönderilmez: başlangıçlar arası en az 1000 ms, aynı anda tek istek;
+    beklerken veritabanı yazma kilidi tutulmaz."""
+    import pcc.secaudit.service as sec_service
+
+    pid, host = make_project(svc)
+    time = FakeTime()
+    starts: list[float] = []
+
+    def mark() -> None:
+        assert not svc.db.conn().in_transaction
+        assert time.gates.get(host).active == 1
+        starts.append(time.t)
+
+    class Http(StubHttpFetcher):
+        def get(self, url: str, *, headers: dict[str, str] | None = None):
+            mark()
+            return super().get(url, headers=headers)
+
+    class Tls(StubTlsProbe):
+        def probe(self, h: str) -> TlsInfo:
+            mark()
+            return super().probe(h)
+
+    http = Http({f"https://{host}/": {"status": 200}})
+    monkeypatch.setattr(sec_service, "default_http_fetcher", lambda hosts: http)
+    monkeypatch.setattr(sec_service, "default_tls_probe", lambda hosts: Tls({}))
+    monkeypatch.setattr(sec_service, "shared_budgets", time.shared)
+    svc.security.scan(pid)
+    assert len(starts) == len(http.requests) + 1 and len(starts) > 10
+    assert all(b - a >= 1.0 for a, b in pairwise(starts))
+    assert time.gates.get(host).active == 0
 
 
 def test_live_tls_probe_blocks_untrusted_host() -> None:

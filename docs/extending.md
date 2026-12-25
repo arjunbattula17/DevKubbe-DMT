@@ -101,7 +101,7 @@ Users can already add any CLI without code via **Connect AI** (`terminal.agents`
 
 ## UI strings
 
-- Turkish: `apps/desktop/src/i18n/locales/tr.ts`. English: `apps/desktop/src/i18n/locales/en/g1.ts … g8.ts`.
+- Turkish: `apps/desktop/src/i18n/locales/tr.ts`. English: `apps/desktop/src/i18n/locales/en/g*.ts`.
 - Components read text through `tr.<section>.<key>` (`import { tr } from "@/i18n/tr"`; the name is historical, it
   holds the selected language).
 - Add the key to **both** dictionaries. The `Messages` type requires identical keys, function signatures and list

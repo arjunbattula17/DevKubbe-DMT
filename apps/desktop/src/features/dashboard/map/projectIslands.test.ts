@@ -74,22 +74,22 @@ describe("islandDots", () => {
     }
   });
 
-  it("gerçek dağılımda (binler + birkaç tıklama) az tıklamalılar eşit boy değil; her ada en az bir nokta", () => {
+  it("uç dağılımda (binler + birkaç tıklama) az tıklamalılar eşit boy değil; her ada en az bir nokta", () => {
     // Birkaç büyük, çok sayıda küçük site: küçükler hepsi aynı boyda çizilmemeli.
-    const real = [
-      { key: "a", area: 6000 }, { key: "b", area: 2500 }, { key: "d", area: 900 }, { key: "e", area: 400 },
-      { key: "j", area: 20 }, { key: "h", area: 18 }, { key: "l", area: 6 }, { key: "c", area: 4 },
-      { key: "k", area: 3 }, { key: "f", area: 2 }, { key: "i", area: 0 },
+    const skewed = [
+      { key: "a", area: 8000 }, { key: "b", area: 4000 }, { key: "c", area: 2000 }, { key: "d", area: 1000 },
+      { key: "e", area: 32 }, { key: "f", area: 16 }, { key: "g", area: 8 }, { key: "h", area: 4 },
+      { key: "i", area: 2 }, { key: "j", area: 1 }, { key: "k", area: 0 },
     ];
-    const islands = layoutIslands(real, BOX, HUB);
+    const islands = layoutIslands(skewed, BOX, HUB);
     const { byKey } = islandDots(islands, BOX, 5);
     const n = (k: string) => byKey.get(k)!.count;
-    for (const r of real) expect(n(r.key)).toBeGreaterThanOrEqual(1);
-    expect(n("j")).toBeGreaterThan(n("l"));
-    expect(n("l")).toBeGreaterThan(n("f"));
-    expect(n("c")).toBeGreaterThanOrEqual(n("k"));
-    expect(n("k")).toBeGreaterThanOrEqual(n("f"));
-    expect(n("a") / n("j")).toBeGreaterThan(100);
+    for (const r of skewed) expect(n(r.key)).toBeGreaterThanOrEqual(1);
+    expect(n("e")).toBeGreaterThan(n("g"));
+    expect(n("g")).toBeGreaterThan(n("i"));
+    expect(n("h")).toBeGreaterThanOrEqual(n("i"));
+    expect(n("i")).toBeGreaterThanOrEqual(n("j"));
+    expect(n("a") / n("e")).toBeGreaterThan(100);
   });
 });
 

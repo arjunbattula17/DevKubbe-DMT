@@ -55,7 +55,7 @@ export const inspectedAtText = (at: string | null | undefined): string => (at ? 
 
 export const readAtText = (at: string | null | undefined): string => sc.readAt(tarihSaat(at));
 
-/** Sayıların tek satırlık dökümü: "3.323 dizinde · 2.500 dizinde değil · 200 Google bilmiyor · 32 denetlenmedi (toplam 6.055)". */
+/** Sayıların tek satırlık dökümü: "3.000 dizinde · 1.500 dizinde değil · 300 Google bilmiyor · 200 denetlenmedi (toplam 5.000)". */
 export function countsText(c: ScopeCounts): string {
   if (c.unknown !== null && c.unknown !== undefined && c.pending !== null && c.pending !== undefined && c.total !== null && c.total !== undefined) {
     return sc.detail(sayi(c.indexed), sayi(c.notIndexed), sayi(c.unknown), sayi(c.pending), sayi(c.total));

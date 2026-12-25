@@ -3,7 +3,7 @@
 """Search Console "Dizine eklenmesini iste" düğmesini Chrome DevTools Protokolü (CDP) ile kullanır.
 
 gsc-panel/gsc_tarayici.py'nin taşınmış hâli. Google bu işlemi API ile vermiyor (Indexing API normal sayfalarda
-istekleri kabul edip işlemiyor, 2026-10-11'de denendi). Kullanıcı kararıyla (15.10) gsc-panel'in girişli Chrome
+istekleri kabul edip işlemiyor). Kullanıcı kararıyla gsc-panel'in girişli Chrome
 profili ve portu (9333) kullanılır; ikisi aynı anda çalıştırılmaz. Yalnızca 127.0.0.1.
 
 Kota Google hesabı başına ~10/gün (kayan 24 saat gibi davranıyor): "Kota aşıldı" gelince durur. Art arda 3 hata
@@ -125,7 +125,7 @@ DIALOG_JS = r"""
   if (/Dizine eklenmesi istendi|Indexing requested/i.test(t)) return { durum: "gonderildi" };
   if (/Kota aşıldı|Quota exceeded/i.test(t)) return { durum: "kota" };
   if (/reddedildi|rejected/i.test(t)) return { durum: "reddedildi", mesaj: "Google isteği reddetti" };
-  // "Bir sorun oluştu" günlük hak bittiğinde çıkıyor (2026-11-16 ölçümü); "Kota aşıldı" iletisinden ayrı ama
+  // "Bir sorun oluştu" günlük hak bittiğinde çıkıyor; "Kota aşıldı" iletisinden ayrı ama
   // aynı anlama geliyor — "hata" sayılırsa adres 3 gün yanlışlıkla cezalandırılır (bkz. google_candidates).
   const h = t.match(/[^\n]*(Bir sorun oluştu|Something went wrong)[^\n]*/i);
   return h ? { durum: "kota", mesaj: h[0].trim().slice(0, 200) } : null;
@@ -259,14 +259,14 @@ DRILLDOWN_JS = r"""
   const etkilenen = sayi((metin.match(/(?:Etkilenen sayfa sayısı|Affected pages?)\s*:?\s*([\d.,]+)/i) || [])[1]);
 
   // Örnekler tablosu: innerText'te URL ve tarih hücreleri arasındaki ayraç (tab/boşluk/satır sonu) Google'ın
-  // sürümüne göre değişiyor; metin ayrıştırmak yerine doğrudan satır/hücre elemanlarından okunur (2026-10-20'de
-  // bu nedenle hiçbir nedende örnek adres hiç yakalanamadığı fark edildi).
+  // sürümüne göre değişiyor; metin ayrıştırmak yerine doğrudan satır/hücre elemanlarından okunur (metin
+  // ayrıştırılınca örnek adresler hiç yakalanamıyordu).
   const ornekler = [];
   const satirlar = [...document.querySelectorAll("[role=row], tr")];
   for (const satir of satirlar) {
     const hucreler = [...satir.querySelectorAll("[role=gridcell], [role=cell], td, th")]
       // Adres hücresindeki simge düğmeleri (Material yazı tipi glifleri, Unicode özel alan) innerText'e karışıyor:
-      // 2026-12-17'de 7.307 örnek adresin 6.839'unun sonunda U+E14D U+E89E U+E8B6 vardı.
+      // temizlenmezse adresin sonunda U+E14D U+E89E U+E8B6 gibi görünmez karakterler kalır.
       .map((h) => (h.innerText || "").replace(/[\uE000-\uF8FF]/g, "").trim())
       .filter(Boolean);
     const url = hucreler.find((h) => /^https?:\/\//.test(h));
@@ -307,8 +307,8 @@ CLICK_REASON_ROW_JS = r"""
 """
 
 # Search Console düğmeyi CSS ile büyük harfe çevirir; Türkçe arayüzde innerText "DÜZELTMEYİ DOĞRULA" döner ve
-# "İ" harfi JS'in /i bayrağıyla "i"ye eşlenmez — düğme hiç bulunamıyor, her neden "desteklenmiyor" düşüyordu
-# (2026-10-20, bir sitede: 10 nedenin hepsinde düğme vardı). Bu yüzden textContent + Türkçe küçük harf.
+# "İ" harfi JS'in /i bayrağıyla "i"ye eşlenmez — düğme sayfada olduğu hâlde bulunamıyor, her neden "desteklenmiyor"
+# düşüyordu. Bu yüzden textContent + Türkçe küçük harf.
 _VALIDATE_BUTTON_JS = r"""
   const kucuk = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
   const dugme = [...document.querySelectorAll("button, [role=button]")].find((b) => /düzeltmeyi doğrula|validate fix/
@@ -485,8 +485,7 @@ def reachable(port: int) -> bool:
 
 # Chrome simge durumunda ve arka plan sekmesinde açılır; ekran kilitliyken/kapalıyken Windows pencereyi "örtülü"
 # sayar ve Chrome sayfayı yavaşlatır ya da dondurur — Search Console'un URL denetimi sonucu 2 dakikada gelmez
-# ("URL denetimi sonucu gelmedi"; sabah otomatik partisinde 2026-10-23'ten beri her gün). Bu bayraklar yalnız
-# PCC Chrome'u kendisi açtığında geçerlidir.
+# ("URL denetimi sonucu gelmedi"). Bu bayraklar yalnız PCC Chrome'u kendisi açtığında geçerlidir.
 NO_THROTTLE_ARGS = ("--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows",
                     "--disable-renderer-backgrounding",
                     "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling")
@@ -702,7 +701,7 @@ class ChromeRequester:
             # Arka plan sekmesinde kutu odak almaz ve yazılan adres gitmez; sayfa odaklıymış gibi davransın.
             t.cmd("Emulation.setFocusEmulationEnabled", {"enabled": True}, session)
             # Simge durumundaki Chrome'da arka plan sekmesi ~500 px geniş açılır; Search Console o genişlikte URL
-            # denetimi kutusunu gizler, yazılan adres gitmez ("URL denetimi sonucu gelmedi", 2026-11-05'ten beri).
+            # denetimi kutusunu gizler, yazılan adres gitmez ("URL denetimi sonucu gelmedi").
             t.cmd("Emulation.setDeviceMetricsOverride", WIDE_VIEWPORT, session)
             for prop, url in items:
                 if stop():
@@ -775,7 +774,7 @@ class ChromeRequester:
         """Birden çok nedenin ayrıntısını TEK Chrome oturumunda okur. `items`: (anahtar, mülk, neden, item_key,
         hesap). Her neden için ayrı açıp kapatmak (eski `read_reason` döngüsü) kapanmakta olan Chrome'a bir
         sonraki nedenin bağlanmasına yol açıyordu: port hâlâ yanıt verdiği için "açık" sanılıyor, bağlantı
-        düşüyordu — nedenler bir okunup bir okunamıyordu (2026-10-20, bir sitede: 6 nedende örnek adres 0).
+        düşüyordu — nedenler bir okunup bir okunamıyor, bazılarında örnek adres hiç gelmiyordu.
         Tek nedende Chrome hatası olursa sonuç {'hata': ...} olarak bildirilir, sekme yenilenip devam edilir."""
         if not items:
             return

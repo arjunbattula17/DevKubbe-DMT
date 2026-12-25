@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller tarifi — pcc-core (ONEDIR; signals §13 dersi: onefile her açılışta açılır, yavaş ve AV dostu değil).
+# PyInstaller tarifi — pcc-core (ONEDIR; önceki denemenin dersi: onefile her açılışta açılır, yavaş ve AV dostu değil).
 # Konsol uygulaması olarak derlenir (windowed kipte sys.stdout=None olur ve el sıkışma bozulur);
 # pencere, kabuk tarafından CREATE_NO_WINDOW ile gizlenir.
 import importlib.util

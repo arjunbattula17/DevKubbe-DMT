@@ -100,21 +100,21 @@ def test_git_identity_is_admin_managed_and_unique(ssvc: Services, sapp) -> None:
     with TestClient(sapp, base_url=SERVER_URL) as a, TestClient(sapp, base_url=SERVER_URL) as e:
         enroll(a, "yonetici")
         enroll(e, "deniz")
-        body = {"github_login": "@DenizAktas1",
-                "git_emails": ["Deniz@Example.com ", "1234+DenizAktas1@users.noreply.github.com"]}
+        body = {"github_login": "@DenizOrnek1",
+                "git_emails": ["Deniz@Example.com ", "1234+DenizOrnek1@users.noreply.github.com"]}
         # kendi git kimliğini bile düzenleyici değiştiremez (commit'leri başkasının adına bağlayamasın)
         assert e.patch(f"/api/users/{deniz['id']}", json=body, headers=CSRF).status_code == 403
         r = a.patch(f"/api/users/{deniz['id']}", json=body, headers=CSRF)
         assert r.status_code == 200, r.text
-        assert r.json()["github_login"] == "DenizAktas1"
-        assert r.json()["git_emails"] == ["1234+denizaktas1@users.noreply.github.com", "deniz@example.com"]
+        assert r.json()["github_login"] == "DenizOrnek1"
+        assert r.json()["git_emails"] == ["1234+denizornek1@users.noreply.github.com", "deniz@example.com"]
         me = a.get("/api/auth/me").json()
-        r = a.patch(f"/api/users/{me['id']}", json={"github_login": "denizaktas1"}, headers=CSRF)
+        r = a.patch(f"/api/users/{me['id']}", json={"github_login": "denizornek1"}, headers=CSRF)
         assert r.status_code == 400 and "başka bir kullanıcıya bağlı" in r.json()["detail"]
         r = a.patch(f"/api/users/{me['id']}", json={"git_emails": ["deniz@example.com"]}, headers=CSRF)
         assert r.status_code == 400 and "deniz" in r.json()["detail"]
     assert ssvc.auth.find_by_git(email="DENIZ@example.com")["username"] == "deniz"
-    assert ssvc.auth.find_by_git(login="denizaktas1")["username"] == "deniz"
+    assert ssvc.auth.find_by_git(login="denizornek1")["username"] == "deniz"
     assert ssvc.auth.find_by_git(email="yok@example.com") is None
     for bad in ({"github_login": "-kotu"}, {"git_emails": ["eposta-degil"]}):
         with pytest.raises(AuthInputError):

@@ -1,11 +1,12 @@
-# DevKubbe — quick start (single machine, one command):
+# DevKubbe — quick start (single machine, no source code needed: this file alone is enough):
 #
-#   docker compose -f docker-compose.quickstart.yml up -d
+#   docker compose -f docker-compose.quickstart.yml up -d --wait
 #   docker compose -f docker-compose.quickstart.yml exec devkubbe pcc-core user add admin --role admin
 #
-# Then connect the DevKubbe desktop app to http://localhost:8080 (Settings > DevKubbe server), or enable the
-# browser UI below. The server key is generated on first start into the data volume (secret.key). Back that file up
-# SEPARATELY from the data: without it stored secrets (API keys, 2FA) cannot be decrypted.
+# Then connect the DevKubbe desktop app to http://localhost:8080 (Settings > Server and agent), or enable the
+# browser UI below. Set DEVKUBBE_PORT to use another port. The server key is generated on first start into the data
+# volume (secret.key). Back that file up SEPARATELY from the data: without it stored secrets (API keys, 2FA) cannot be
+# decrypted.
 #
 # For a real server behind HTTPS use docker-compose.yml instead (docs/self-hosting.md).
 
@@ -19,10 +20,15 @@ services:
     ports:
       - "127.0.0.1:${DEVKUBBE_PORT:-8080}:8080"
     environment:
-      PCC_PUBLIC_URL: ${PCC_PUBLIC_URL:-http://localhost:8080}
+      PCC_PUBLIC_URL: ${PCC_PUBLIC_URL:-http://localhost:${DEVKUBBE_PORT:-8080}}
       PCC_SECRET_KEY_FILE: /srv/pcc/secret.key
       PCC_SECRET_KEY_AUTO: "1"
       PCC_FORWARDED_ALLOW_IPS: "127.0.0.1"
+      # Optional; empty means "not set" (docs/self-hosting.md, "Environment variables").
+      PCC_ALLOWED_HOSTS: ${PCC_ALLOWED_HOSTS:-}
+      PCC_ALLOWED_ORIGINS: ${PCC_ALLOWED_ORIGINS:-}
+      # Language of the command line and start-up messages: en or tr (empty = English).
+      PCC_LANG: ${PCC_LANG:-}
       TZ: ${TZ:-UTC}
       # Browser UI (off by default; the desktop app is the main client). Uncomment to open it on the same port:
       # PCC_WEB_DIR: /app/web

@@ -100,7 +100,7 @@ def _calendar_item_lines(n: int | None, item: dict[str, Any]) -> list[str]:
     if item.get("deadline"):
         when += f" — son tarih {item['deadline']}"
     how = {"kontrol": "CANLI KONTROL (dosya düzenleme yok; siteyi kendin kontrol et)",
-           "panel": "YÖNETİM CHROME İŞİ (web panelindeki işi Yönetim Chrome'da kendin yap)"}.get(
+           "panel": "WEB PANELİ İŞİ (web panelindeki işi tarayıcı araçlarıyla kendin yap)"}.get(
         str(item.get("mode")), "KOD İŞİ (depodaki dosyaları düzenle)")
     if _is_design_check(item):
         how = "CANLI KONTROL + TASARIM KONTROLÜ (dosya düzenleme yok; yalnız aşağıda izin verilen düğmelere basılır)"
@@ -115,7 +115,7 @@ def _calendar_item_lines(n: int | None, item: dict[str, Any]) -> list[str]:
         lines.append(f"KOŞUL: {item['condition']}")
     lines += ["AÇIKLAMA:", item.get("description") or "(açıklama yok)"]
     if item.get("mode") == "panel" and item.get("user_step"):
-        # Faz 97: madde eskiden kullanıcıya yazılmıştı; aynı adımı artık Claude Yönetim Chrome'da yapar.
+        # Faz 97: madde eskiden kullanıcıya yazılmıştı; aynı adımı artık Claude tarayıcıda yapar.
         lines += ["KULLANICIYA YAZILMIŞ ADIM (bunu artık sen yap):", str(item["user_step"])]
     if item.get("prompt_hint"):
         lines += ["EK TALİMAT (maddeyi yazan oturumdan):", item["prompt_hint"]]
@@ -185,16 +185,16 @@ def build_calendar_prompt(project_name: str, items: list[dict[str, Any]], *, sit
         ]
     if panels:
         lines += [
-            "- YÖNETİM CHROME İŞİ: Search Console, Bing Webmaster, Coolify, Cloudflare, Play Console gibi panellerdeki"
-            " işi kullanıcı yerine sen yap; kullanıcı bu maddede \"Görevi yap\"a basarak bunu açıkça istedi. Yalnız"
-            " brave-canli MCP araçlarını kullan (Yönetim Chrome, 127.0.0.1:9222; panellerin oturumu orada açık)."
-            " Başka tarayıcı/profil açma, Playwright ya da chrome-devtools ile yeni oturum kurma. new_page ile yeni"
-            " sekmede çalış; başkasının sekmesini kapatma. Durumu okumak için önce take_snapshot/evaluate_script"
-            " kullan.",
-            "- brave-canli araçları yanıt vermiyorsa (Yönetim Chrome kapalı) maddeyi açık bırak ve kullanıcı yaz:"
-            " \"Masaüstündeki Yonetim Chrome kısayolunu aç, sonra Görevi yap'a yeniden bas.\"",
-            "- Panelde oturum düşmüşse parola girme, hesap açma, 2FA ya da robot doğrulamasını geçme: kullanıcı yaz"
-            " (\"Yönetim Chrome'da <panel>'e giriş yap\").",
+            "- WEB PANELİ İŞİ: Search Console, Bing Webmaster, Coolify, Cloudflare, Play Console gibi panellerdeki"
+            " işi kullanıcı yerine sen yap; kullanıcı bu maddede \"Görevi yap\"a basarak bunu açıkça istedi. Bu"
+            " oturumda bulunan tarayıcı MCP araçlarını kullan (chrome-devtools ya da kullanıcının tanımladığı tarayıcı"
+            " sunucusu); CLAUDE.md belirli bir tarayıcı ya da profil söylüyorsa ona uy. Başka tarayıcı/profil açma,"
+            " Playwright ile yeni oturum kurma. new_page ile yeni sekmede çalış; başkasının sekmesini kapatma. Durumu"
+            " okumak için önce take_snapshot/evaluate_script kullan.",
+            "- Oturumda tarayıcı aracı yoksa ya da araçlar yanıt vermiyorsa dur, başka yol deneme: maddeyi açık bırak"
+            " ve kullanıcı yaz (\"Claude'un kullandığı tarayıcıyı aç, sonra Görevi yap'a yeniden bas.\").",
+            "- Panelde oturum açık değilse dur: parola girme, hesap açma, 2FA ya da robot doğrulamasını geçme;"
+            " kullanıcı yaz (\"Claude'un kullandığı tarayıcıda <panel>'e giriş yap\").",
             "- Yalnız maddenin istediği işlemi yap. Panelde hiçbir şeyi SİLME; DNS kaydı, alan adı, ödeme/abonelik,"
             " kullanıcı/yetki, güvenlik ayarı DEĞİŞTİRME. Ayar değiştirmeden önce mevcut değeri oku ve sonuca yaz;"
             " değiştirdikten sonra sonucu doğrula. Bilmediğin gizli değeri (parola, anahtar, kullanıcının bilgisi)"

@@ -3,6 +3,9 @@
 # - Parola rastgele üretilir, ekrana yazılmaz; DPAPI ile (yalnız bu Windows kullanıcısı açabilir) parola.dpapi'ye yazılır.
 # - Genel anahtar (gizli değil) apps\desktop\src-tauri\tauri.conf.json -> plugins.updater.pubkey'e elle/Claude ile konur.
 # Anahtar kaybolursa kurulu uygulamalar yeni paketleri doğrulayamaz: yeni anahtarla bir kez elle kurulum gerekir.
+# -CopyPassword: anahtar üretmez; kayıtlı parolayı çözüp ekrana yazmadan panoya koyar (GitHub gizli değeri eklenirken
+# ya da parola yedeklenirken; FORKING.md).
+param([switch]$CopyPassword)
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Security
@@ -10,6 +13,22 @@ $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $env:USERPROFILE ".pcc-imza"
 $key = Join-Path $dir "pcc-guncelleme.key"
 $pw = Join-Path $dir "parola.dpapi"
+
+if ($CopyPassword) {
+    if (-not (Test-Path $pw)) { throw "Kayıtlı parola yok ($pw). Önce anahtar üretin: scripts\update-key.ps1" }
+    $plain = [Text.Encoding]::UTF8.GetString(
+        [System.Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($pw), $null, "CurrentUser"))
+    Add-Type -AssemblyName System.Windows.Forms
+    $data = New-Object System.Windows.Forms.DataObject
+    $data.SetText($plain)
+    # Windows bu biçimi görünce içeriği pano geçmişine (Win+V) ve bulut panosuna almaz; değerin kendisi önemsiz.
+    $data.SetData("ExcludeClipboardContentFromMonitorProcessing", (New-Object IO.MemoryStream(,[byte[]](1, 0, 0, 0))))
+    [System.Windows.Forms.Clipboard]::SetDataObject($data, $true)
+    $plain = $null
+    Write-Host "OK: parola panoda (ekrana yazılmadı). Yapıştırdıktan sonra panoyu boşaltın: Set-Clipboard ' '"
+    return
+}
+
 if ((Test-Path $key) -or (Test-Path $pw)) { throw "İmza anahtarı zaten var ($dir); üzerine yazılmaz." }
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 

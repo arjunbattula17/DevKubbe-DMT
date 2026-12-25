@@ -38,12 +38,12 @@ describe("Yayın Merkezi", () => {
   });
 
   it("30 dakikadan uzun süren deploy takılmış sayılır ve sorun olur", () => {
-    const now = Date.parse("2026-11-23T17:00:00Z");
+    const now = Date.parse("2026-01-15T12:00:00Z");
     const d = (status: string, at: string) => ({ ...dep(status), created_at: at });
-    expect(stuckMinutes(d("in_progress", "2026-11-23T16:45:00Z"), now)).toBeNull();
-    expect(stuckMinutes(d("in_progress", "2026-11-23T13:35:00Z"), now)).toBe(205);
-    expect(stuckMinutes(d("queued", "2026-11-23T16:00:00Z"), now)).toBe(60);
-    expect(stuckMinutes(d("finished", "2026-11-23T13:35:00Z"), now)).toBeNull();
+    expect(stuckMinutes(d("in_progress", "2026-01-15T11:45:00Z"), now)).toBeNull();
+    expect(stuckMinutes(d("in_progress", "2026-01-15T10:00:00Z"), now)).toBe(120);
+    expect(stuckMinutes(d("queued", "2026-01-15T11:00:00Z"), now)).toBe(60);
+    expect(stuckMinutes(d("finished", "2026-01-15T10:00:00Z"), now)).toBeNull();
     expect(stuckMinutes({ ...dep("in_progress"), created_at: null }, now)).toBeNull();
     // Test verisinin deploy tarihi eski: sürmekte olan deploy takılmış görünür.
     expect(appProblem(app({ active: true, deployments: [dep("in_progress")] }))).toBe(true);

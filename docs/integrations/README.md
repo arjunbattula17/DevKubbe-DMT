@@ -52,5 +52,4 @@ The `kind` values are Turkish by design (stable wire format).
 ## Not enabled in this release
 
 Some engines are implemented but deliberately switched off and show "Disabled in this version": PageSpeed, Telegram
-delivery, PDF reports, dependency scanning, isolated clones, Cloudflare records, AI visibility, real UI testing and
-IndexNow (list as of the 0.8.x README; check the app for the current state).
+delivery, PDF reports, dependency scanning, isolated clones, Cloudflare records, AI visibility and IndexNow.

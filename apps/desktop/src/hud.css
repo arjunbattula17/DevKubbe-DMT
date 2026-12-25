@@ -76,7 +76,7 @@
 }
 .hud-main-home { background: transparent; border-color: transparent; box-shadow: none; }
 
-/* Dolgulu başlık etiketi (Atalay's Terminal'deki "chats", "orbit.map" gibi) */
+/* Dolgulu başlık etiketi: panelin adını taşıyan küçük, tek aralıklı etiket */
 .hud-tag {
   display: inline-block;
   padding: 1px 7px;
@@ -1344,7 +1344,7 @@ a.hud-pill:hover, a.hud-pill:focus-visible { outline: none; background: rgb(25 2
   align-items: start;
 }
 .hud-page-side { display: grid; gap: 12px; position: sticky; top: 12px; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: none; }
-.hud-page-body { display: grid; gap: 12px; min-width: 0; }
+.hud-page-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .hud-page-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .hud-page-tools select { max-width: 16rem; }
 .hud-page-note { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--hud-dim); }

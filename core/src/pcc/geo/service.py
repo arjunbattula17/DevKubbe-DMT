@@ -6,22 +6,23 @@ log kaynağı seçimi + dosya içe aktarma (yerel, gerçek) ve AI Görünürlü�
 
 Güvenlik: AI tarayıcı erişimi ve llms.txt problama, Faz 12'nin `trusted_hosts`/SSRF korumalı
 `LiveHttpFetcher`'ı üzerinden, yalnızca projenin kendi host'larına, tek seferlik salt-okunur GET ile
-yapılır. Gerçek Cloudflare/AI Görünürlüğü API çağrısı yoktur (bkz. pcc.geo.botlogs, pcc.geo.aivisibility).
+yapılır; istekler sunucu bütçesinden geçer (bkz. pcc.crawl.polite) ve bot adının yanında DevKubbe'nin kendi kimliğini
+taşır (`geo.model.bot_user_agent`). Gerçek Cloudflare/AI Görünürlüğü API çağrısı yoktur (bkz. pcc.geo.botlogs,
+pcc.geo.aivisibility).
 """
 
 from __future__ import annotations
 
 import json
-import time
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from pcc.crawl.polite import server_key, shared_budgets
 from pcc.crawl.robots import Robots, from_response
 from pcc.geo.aivisibility import AiVisibilityError
 from pcc.geo.aivisibility import default_client as default_ai_client
 from pcc.geo.botlogs import LogParseError, parse_log_csv
-from pcc.geo.model import AI_BOTS, PROBE_GAP_S, REPRESENTATIVE_LIMIT
-from pcc.secaudit.probe import HttpFetcher, LiveHttpFetcher
+from pcc.geo.model import AI_BOTS, REPRESENTATIVE_LIMIT, bot_user_agent
+from pcc.secaudit.probe import HttpFetcher, LiveHttpFetcher, PoliteHttpFetcher
 from pcc.timeutil import now_iso
 
 if TYPE_CHECKING:
@@ -45,9 +46,6 @@ class Geo:
     def __init__(self, svc: Services) -> None:
         self.svc = svc
         self.db = svc.db
-        # Aynı sunucuya istekler arası bekleme (tarama bütçesi: en az 1000 ms). Testlerde verilen sahte
-        # istemciyle beklenmez.
-        self._pause: Callable[[], None] = lambda: None
 
     def _hosts(self, project_id: int) -> list[str]:
         p = self.svc.projects.get(project_id)
@@ -63,15 +61,13 @@ class Geo:
     # --- tarama --------------------------------------------------------------------------------
     def scan(self, project_id: int, *, ctx: JobContext | None = None,
              http: HttpFetcher | None = None) -> dict[str, Any]:
-        self.svc.projects.get(project_id)
+        project = self.svc.projects.get(project_id)
         hosts = self._hosts(project_id)
         if not hosts:
             raise GeoServiceError("Projede tanımlı host yok; önce bir alan adı ekleyin")
-        if http is None:
-            http = default_http_fetcher(set(hosts))
-            self._pause = lambda: time.sleep(PROBE_GAP_S)
-        else:
-            self._pause = lambda: None
+        # Verilen istemci (testler) olduğu gibi kullanılır; gerçek problar sunucu bütçesinden geçer.
+        http = http or PoliteHttpFetcher(default_http_fetcher(set(hosts)), shared_budgets(self.svc.settings),
+                                         server_key(project, hosts))
         now = now_iso()
         with self.db.tx() as c:
             scan_id = c.execute(
@@ -104,11 +100,11 @@ class Geo:
         robots = from_response(robots_row["status"], robots_row["body"]) if robots_row else Robots.allow_all()
         now = now_iso()
         url = f"https://{host}/"
+        # Önce istekler, sonra tek yazma işlemi: bütçe beklenirken veritabanının yazma kilidi tutulmaz.
+        responses = [(bot, http.get(url, headers={"User-Agent": bot_user_agent(bot)})) for bot in AI_BOTS]
         with self.db.tx() as c:
-            for bot in AI_BOTS:
+            for bot, resp in responses:
                 allowed = robots.allowed(bot, "/")
-                self._pause()
-                resp = http.get(url, headers={"User-Agent": bot})
                 c.execute(
                     "INSERT INTO geo_bot_access_results(scan_id, project_id, host, bot_name, robots_allowed,"
                     " probe_status, probe_blocked, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -116,7 +112,6 @@ class Geo:
                      resp.status if resp.status else None, resp.error, now))
 
     def _llms_txt(self, scan_id: int, project_id: int, host: str, http: HttpFetcher) -> None:
-        self._pause()
         resp = http.get(f"https://{host}/llms.txt")
         present = resp.status == 200
         with self.db.tx() as c:

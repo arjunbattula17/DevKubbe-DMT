@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""GEO tarama işi: taramadan ayrı, sunucu bütçesini paylaşmaz (bkz. pcc.geo.service)."""
+"""GEO tarama işi: taramadan ayrı iş, sunucu bütçesi ortak (bkz. pcc.crawl.polite)."""
 
 from __future__ import annotations
 

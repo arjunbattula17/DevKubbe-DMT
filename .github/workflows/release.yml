@@ -1,10 +1,15 @@
-# Release pipeline (Faz 94): a `v*` tag builds the signed Windows installer, publishes a GitHub Release with the
+# Release pipeline (Faz 94): a `v*` tag builds the Windows installer, signs it, publishes a GitHub Release with the
 # Tauri update manifest (latest.json) and pushes the server images to GHCR.
 #
-# Required repository secrets:
+# The signing key never meets third-party build code: "build" compiles everything without any secret, "publish" runs
+# only the Tauri signer on the finished installer. Installed apps trust whoever holds this key, so keep it that way.
+#
+# Required secrets, stored in the "release" environment (Settings > Environments, see FORKING.md):
 #   TAURI_SIGNING_PRIVATE_KEY           updater signing key (the public key is embedded in tauri.conf.json)
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
 # Forks: use your own key pair (see FORKING.md); installers signed with another key cannot update existing installs.
+#
+# No caches here: a cache written by another workflow could smuggle changed files into a release.
 name: Release
 
 on:
@@ -20,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -30,13 +35,25 @@ jobs:
   check:
     name: Version check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.v.outputs.version }}
+      sha: ${{ steps.v.outputs.sha }}
+      latest: ${{ steps.v.outputs.latest }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Tag looks like v1.2.3 or v1.2.3-rc.1
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Not a release tag (expected v1.2.3 or v1.2.3-rc.1)"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ env.TAG }}
-      - uses: actions/setup-python@v5
+          # Full ref: a branch with the same name as the tag must not be picked up. Full history: all tags are needed.
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
       - id: v
@@ -50,55 +67,120 @@ jobs:
           found = re.search(r'__version__ = "([^"]+)"', text).group(1)
           sys.exit(0 if found == sys.argv[1] else f"tag v{sys.argv[1]} != version {found}")
           PY
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # "latest" follows the highest final version: a prerelease or a rebuilt older tag must not take it over.
+          HIGHEST=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          LATEST=false
+          if [ "$TAG" = "$HIGHEST" ]; then LATEST=true; fi
+          {
+            echo "version=$VERSION"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "latest=$LATEST"
+          } >> "$GITHUB_OUTPUT"
 
-  windows:
-    name: Windows installer
+  build:
+    name: Windows installer (unsigned)
     needs: check
     runs-on: windows-latest
     timeout-minutes: 90
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ env.TAG }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
-          cache: pnpm
-      - uses: astral-sh/setup-uv@v6
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
-          workspaces: apps/desktop/src-tauri
-      - name: Build (core + UI + shell, signed)
+          enable-cache: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - name: Build (core + UI + shell)
         shell: pwsh
+        # The script installs from pnpm-lock.yaml and uv.lock as they are; `tauri build` would silently update a stale
+        # Cargo.lock, so that one is checked first.
+        run: |
+          cargo fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./scripts/build-app.ps1 -NoSign
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installer-unsigned
+          path: dist/DevKubbe-Setup-${{ needs.check.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    name: Sign and publish
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the signing secrets; add required reviewers and a "v*" tag rule there to guard them.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      SETUP: DevKubbe-Setup-${{ needs.check.outputs.version }}.exe
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Tauri CLI (from the lockfile, no install scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter desktop
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: installer-unsigned
+          path: dist
+      # --app-version puts the version into the signed comment. Apps check it (requireSignedVersion) and refuse the
+      # update without it. `tauri build` adds it by itself, `signer sign` does not.
+      - name: Sign
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          pnpm install --frozen-lockfile --filter desktop
-          ./scripts/build-app.ps1 -Notes "DevKubbe ${{ needs.check.outputs.version }}"
-      - name: Update manifest
-        run: python scripts/release_manifest.py --repo "${{ github.repository }}" --version "${{ needs.check.outputs.version }}" --dist dist
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is missing in the release environment (see FORKING.md)"
+            exit 1
+          fi
+          node apps/desktop/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "$VERSION" "dist/$SETUP"
+      - name: Checksum and update manifest
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum "$SETUP" > "$SETUP.sha256")
+          python scripts/release_manifest.py --repo "$REPO" --version "$VERSION" --dist dist
       - name: GitHub Release
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LATEST: ${{ needs.check.outputs.latest }}
         run: |
-          $v = "${{ needs.check.outputs.version }}"
-          $files = @("dist/DevKubbe-Setup-$v.exe", "dist/DevKubbe-Setup-$v.exe.sha256", "dist/DevKubbe-Setup-$v.exe.sig", "dist/latest.json")
-          $extra = @()
-          if ($v -match "-") { $extra += "--prerelease" }
-          gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG @files --clobber
-          } else {
-            gh release create $env:TAG @files --title "DevKubbe $v" --notes-file dist/release-notes.md @extra
-          }
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          FILES=("dist/$SETUP" "dist/$SETUP.sha256" "dist/$SETUP.sig" dist/latest.json)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            EXTRA=()
+            if [[ "$VERSION" == *-* ]]; then
+              EXTRA+=(--prerelease)
+            elif [ "$LATEST" != "true" ]; then
+              EXTRA+=(--latest=false)
+            fi
+            gh release create "$TAG" "${FILES[@]}" --verify-tag --title "DevKubbe $VERSION" \
+              --notes-file dist/release-notes.md "${EXTRA[@]}"
+          fi
 
   images:
     name: Server images (GHCR)
@@ -108,20 +190,35 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ env.TAG }}
-      - uses: docker/login-action@v3
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - name: Build
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+        run: |
+          IMAGE="ghcr.io/${OWNER,,}/devkubbe"
+          # The source label links the new GHCR package to this repository; without it GITHUB_TOKEN gets "denied".
+          SRC="org.opencontainers.image.source=https://github.com/$REPO"
+          docker build --target runtime --label "$SRC" -t "$IMAGE:$VERSION" .
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      # After the build, so that no registry credential is on disk while it runs.
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Build and push
+      - name: Push
+        env:
+          LATEST: ${{ needs.check.outputs.latest }}
         run: |
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          V="${{ needs.check.outputs.version }}"
-          # The source label links the new GHCR package to this repository; without it GITHUB_TOKEN gets "denied".
-          SRC="org.opencontainers.image.source=https://github.com/${{ github.repository }}"
-          docker build --target runtime --label "$SRC" -t "ghcr.io/$OWNER/devkubbe:$V" -t "ghcr.io/$OWNER/devkubbe:latest" .
-          docker push --all-tags "ghcr.io/$OWNER/devkubbe"
+          docker push "$IMAGE:$VERSION"
+          if [ "$LATEST" = "true" ]; then
+            docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi

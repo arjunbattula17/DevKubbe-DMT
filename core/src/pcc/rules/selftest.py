@@ -50,7 +50,7 @@ def case_context(case: dict[str, Any], *, ai: Any = None, network: bool = True) 
     page_url = case.get("page_url") or DEFAULT_PAGE_URL
     html = case.get("html") if case.get("html") is not None else fixtures.load(case["fixture"])
     if case.get("bom"):
-        html = chr(0xFEFF) + html  # BOM'lu dosya (ör. bir sitenin 177 BOM'lu markdown'ından üretilen sayfa)
+        html = chr(0xFEFF) + html  # BOM'lu dosya (ör. BOM'lu markdown'dan üretilen sayfa)
     overrides = case.get("slots") or {}
     http = case.get("http")
     ctx = Context(

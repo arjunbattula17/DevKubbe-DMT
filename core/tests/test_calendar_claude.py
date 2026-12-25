@@ -46,7 +46,7 @@ def _takvim(items: list[dict]) -> str:
 
 
 def _item(ext_id: str, **over) -> dict:
-    return {"id": ext_id, "baslik": "Makkah Towers yazısındaki yenileme bilgisini güncelle", "tur": "kontrol",
+    return {"id": ext_id, "baslik": "Örnek Otel yazısındaki yenileme bilgisini güncelle", "tur": "kontrol",
             "tarih": "2026-10-26", "durum": "bekliyor", "aciklama": "Otel yenilemesi bitti mi, yazıya işle.",
             **over}
 
@@ -56,7 +56,7 @@ def setup(svc: Services, tmp_path: Path) -> tuple[int, Path]:
     repo = make_repo(tmp_path)
     (repo / ".claude").mkdir()
     (repo / ".claude" / "takvim.json").write_text(_takvim([
-        _item("kod-isi", istem="Yalnız content/makkah.md dosyasına bak."),
+        _item("kod-isi", istem="Yalnız content/ornek-otel.md dosyasına bak."),
         _item("olcum", baslik="28 günlük GSC ölçümü", tur="olcum"),
         _item("ileride", tarih="2026-11-20"),
         _item("canli", baslik="Yeni otel sayfaları: deploy sonrası canlı kontrol", tarih="2026-10-27"),
@@ -90,7 +90,7 @@ def test_dosyadaki_claude_kod_ve_istem_alanlari() -> None:
 @pytest.mark.parametrize(("kind", "title", "expected"), [
     ("uygulama", "Örnek Bağış: Kadir gecesi taslaklarını yayına al", "kod"),
     ("kontrol", "Örnek Vize: pasaport harç tablosunu 2027 tarifesine göre güncelle", "kod"),
-    ("kontrol", "Hac görevli mülakat sonuçlarını yazılara işle", "kod"),
+    ("kontrol", "Örnek sınav sonuçlarını yazılara işle", "kod"),
     ("olcum", "TO/başlık 1. dalga D+14 ölçümü", "yok"),
     ("hatirlatma", "Aralık yıl devri kontrolü", "yok"),
     ("kontrol", "Örnek Vize 22.10 güncellemeleri: canlı ve GSC kontrolü", "kontrol"),
@@ -99,12 +99,12 @@ def test_dosyadaki_claude_kod_ve_istem_alanlari() -> None:
     ("kontrol", "Görseller 2. tur: deploy sonrası PCC'de yeniden ölç", "kontrol"),
     ("olcum", "Trafik site ayrıntısı: gerçek veriyle canlı doğrulama", "kontrol"),
     ("kontrol", "Search Console mülkünü PCC'ye bağla", "yok"),
-    ("uygulama", "Tedarikçi şifresini yeniden değiştir", "yok"),
+    ("uygulama", "Örnek hesabın şifresini yeniden değiştir", "yok"),
     ("uygulama", "Masaüstü kendiliğinden güncelleme: Tauri imza anahtarı", "yok"),
     ("uygulama", "IndexNow: aç ya da kaldır kararı", "yok"),
     ("uygulama", "5 yeni blog yazısını IndexNow'a bildir", "yok"),  # Türkçe küçültme "ındexnow" yapar
     ("kontrol", "Fiyat/vize yazı kümeleri birleştirme kararı", "yok"),
-    ("kontrol", "SMS SAĞLAYICI UÇTAN UCA TESTİ", "yok"),
+    ("kontrol", "ÖRNEK SMS UÇTAN UCA TESTİ", "yok"),
     ("kontrol", "Faz 51: kurulu pakette ilk canlı deneme", "yok"),
     ("kontrol", "Aylık yedek dosyası boyutu", "kontrol"),
 ])
@@ -132,23 +132,22 @@ def test_panel_kipi_tahmini(kind: str, title: str, step: str | None, expected: s
 
 
 @pytest.mark.parametrize(("title", "step"), [
-    # 2026-12-17 ilk sonuçlar: push kullanıcıda, Coolify yalnız "yapma" diye geçiyor
+    # push kullanıcıda, Coolify yalnız "yapma" diye geçiyor
     ("Push sonrası uygulamanın kendiliğinden canlıya çıktığını kontrol et",
      "ornek-uygulama'daki son değişiklikleri GitHub'a gönder (push); bu sefer Coolify'da elle yeniden dağıtma yapma."),
     # ödeme ayarının değeri kullanıcının bilgisidir
-    ("Mobil backend deploy öncesi Coolify ortam değişkeni kontrolü",
-     "Coolify'da web ve mobil API uygulamalarındaki ODEME_API_URL değişkenini boşalt ya da canlı sanal pos"
-     " adresiyle değiştir."),
+    ("Deploy öncesi Coolify ortam değişkeni kontrolü",
+     "Coolify'da ornek-uygulama'nın ORNEK_POS_URL değişkenine bankanın verdiği sanal pos adresini yaz."),
 ])
 def test_panel_degil_kullanici_adimi(title: str, step: str) -> None:
-    """Faz 97 ilk sonuçları: push ya da ödeme değeri gerektiren kullanıcı adımı panel işi sayılmaz."""
+    """Faz 97: push ya da ödeme değeri gerektiren kullanıcı adımı panel işi sayılmaz."""
     assert not panel_hint(title, step)
     assert guess_mode("kontrol", title, user_step=step) != "panel"
 
 
 def test_panel_isi_claude_yapar(svc: Services, tmp_path: Path) -> None:
     """Faz 97: dosyada "yok"/"kontrol" yazılmış panel işi "panel" sayılır, "Senin işin" değil Claude'un işidir ve
-    "Görevi yap" Yönetim Chrome kurallı istemle web araçlı profilde açılır. Kod/kontrol kilidi korunur."""
+    "Görevi yap" web paneli kurallı istemle web araçlı profilde açılır. Kod/kontrol kilidi korunur."""
     repo = make_repo(tmp_path)
     (repo / ".claude").mkdir()
     step = "Google Search Console'da turistik vize sayfasını URL Denetimi'ne yaz ve 'Dizine eklenmesini iste'ye bas."
@@ -172,9 +171,49 @@ def test_panel_isi_claude_yapar(svc: Services, tmp_path: Path) -> None:
     run = svc.claude_fix.get_run(svc.claude_fix.start_calendar(gsc["id"])["run_id"])
     assert run["tool_profile"] == "check"  # tıklama izin listesinde değil; auto kipte sınıflandırıcı karar verir
     prompt = run["prompt_tr"]
-    assert "NASIL: YÖNETİM CHROME İŞİ" in prompt and step in prompt
-    assert "brave-canli" in prompt and "SİLME" in prompt and "parola girme" in prompt and "Kota aşıldı" in prompt
+    assert "NASIL: WEB PANELİ İŞİ" in prompt and step in prompt
+    assert "SİLME" in prompt and "parola girme" in prompt and "Kota aşıldı" in prompt
+    # İstem tek bir bilgisayarın düzenini anlatmaz (port, kısayol, belirli bir MCP sunucusu); araç ya da oturum yoksa
+    # Claude durur ve kullanıcıya bırakır.
+    assert not any(x in prompt for x in ("brave-canli", "9222", "Yonetim Chrome", "Yönetim Chrome", "kısayol"))
+    assert "chrome-devtools" in prompt and "tarayıcı aracı yoksa" in prompt and "oturum açık değilse dur" in prompt
     assert "KOD İŞİ:" not in prompt and "CANLI KONTROL:" not in prompt
+
+
+def test_panel_isi_deneysel_ayar_kapaliyken_baslamaz(svc: Services, setup: tuple[int, Path]) -> None:
+    """Panel işi Google arayüzünü otomatik kullandırır: deneysel tarayıcı otomasyonu kapalıysa tek tek, toplu ya da
+    otomatik başlatmada gönderilmez ve nereden açılacağı söylenir; diğer maddeler başlar. Ayar açılınca çalışır."""
+    from pcc.claude.fix_service import PANEL_OFF_TR, calendar_auto_job
+    from pcc.i18n import translate
+
+    pid, _repo = setup
+    panel = svc.agenda.set_mode(_by_ext(svc, "dosya-yok")["id"], "panel")
+    svc.settings.update({"experimental.chrome_automation": False, "calendar.auto_run": True})
+    assert svc.claude_fix.start_calendar(panel["id"]) == {"run_id": None, "skipped_tr": PANEL_OFF_TR}
+    assert "Ayarlar > Genel > Deneysel özellikler" in PANEL_OFF_TR
+    assert "Settings > General > Experimental features" in translate(PANEL_OFF_TR, "en")
+
+    out = svc.claude_fix.start_calendar_all()
+    assert [(e["project_id"], e["items"]) for e in out["started"]] == [(pid, 2)]  # kod-isi + canli
+    assert [(e["project_id"], e["items"], e["text_tr"]) for e in out["skipped"]] == [(pid, 1, PANEL_OFF_TR)]
+    run = svc.claude_fix.get_run(out["started"][0]["run_id"])
+    assert panel["id"] not in run["calendar_item_ids"] and "WEB PANELİ İŞİ" not in run["prompt_tr"]
+
+    # Projenin diğer maddeleri de atlandıysa (oturum sürüyor) tek satırda iki gerekçe yazar.
+    again = svc.claude_fix.start_calendar_all()
+    assert again["started"] == [] and len(again["skipped"]) == 1 and again["skipped"][0]["items"] == 3
+    assert "sürüyor" in again["skipped"][0]["text_tr"] and PANEL_OFF_TR in again["skipped"][0]["text_tr"]
+    assert "already" in translate(again["skipped"][0]["text_tr"], "en")
+    assert calendar_auto_job(_Ctx(svc))["started"] == 0
+    body = svc.db.scalar("SELECT body_tr FROM notifications WHERE kind='calendar.auto_run'")
+    assert "Deneysel özellikler" in body
+    assert svc.db.scalar("SELECT count(*) FROM claude_fix_runs") == 1
+
+    with svc.db.tx() as c:
+        c.execute("DELETE FROM claude_fix_runs")
+    svc.settings.update({"experimental.chrome_automation": True})
+    run = svc.claude_fix.get_run(svc.claude_fix.start_calendar(panel["id"])["run_id"])
+    assert run["calendar_item_ids"] == [panel["id"]] and "WEB PANELİ İŞİ" in run["prompt_tr"]
 
 
 def test_eski_kod_false_yalniz_kod_isini_disarida_birakir() -> None:
@@ -187,7 +226,7 @@ def test_karar_sirasi_dosya_pcc_tahmin(svc: Services, setup: tuple[int, Path]) -
     assert (olcum["mode"], olcum["mode_source"], olcum["claude_ready"]) == ("yok", "guess", False)
     kod = _by_ext(svc, "kod-isi")
     assert (kod["mode"], kod["mode_source"], kod["claude_ready"]) == ("kod", "guess", True)
-    assert kod["prompt_hint"] == "Yalnız content/makkah.md dosyasına bak."
+    assert kod["prompt_hint"] == "Yalnız content/ornek-otel.md dosyasına bak."
     canli = _by_ext(svc, "canli")
     assert (canli["mode"], canli["claude_ready"]) == ("kontrol", True)
     assert _by_ext(svc, "ileride")["claude_ready"] is False  # kod işi ama zamanı gelmedi
@@ -233,9 +272,9 @@ def test_gorevi_yap_istemi_ve_kuyruk(svc: Services, setup: tuple[int, Path]) -> 
     assert (run["kind"], run["calendar_item_id"], run["calendar_item_ids"], run["task_ids"], run["tool_profile"]) \
         == ("calendar", item["id"], [item["id"]], [], "fix")
     prompt = run["prompt_tr"]
-    assert "Makkah Towers yazısındaki yenileme bilgisini güncelle" in prompt
+    assert "Örnek Otel yazısındaki yenileme bilgisini güncelle" in prompt
     assert "Otel yenilemesi bitti mi" in prompt
-    assert "Yalnız content/makkah.md dosyasına bak." in prompt
+    assert "Yalnız content/ornek-otel.md dosyasına bak." in prompt
     assert '"kod-isi"' not in prompt and "KİMLİK: kod-isi" in prompt and ".claude/takvim.json" in prompt
     assert "git commit" in prompt and "silme" in prompt and "KOD İŞİ" in prompt
     assert "CANLI KONTROL:" not in prompt  # yalnız kod işi; canlı kontrol kuralları eklenmez
@@ -312,7 +351,10 @@ def test_arac_profilleri() -> None:
     for cmd in (fix, check, auto, build_command("claude", "istem")):
         assert flag(cmd, "--disallowedTools") == list(DISALLOWED_TOOLS)
         assert "--dangerously-skip-permissions" not in cmd and "bypassPermissions" not in cmd
-        # ToolSearch yoksa tüm MCP araç tanımları bağlama yüklenir (~517K token, sıkıştırma döngüsü).
+        # `git -C . push` gibi, alt komuttan önce seçenek yazarak yasak kalıpları atlamak da engellidir.
+        assert {"Bash(git -C:*)", "Bash(git -c:*)", "Bash(git --git-dir:*)", "Bash(git --work-tree:*)"} \
+            <= set(flag(cmd, "--disallowedTools"))
+        # ToolSearch yoksa tüm MCP araç tanımları bağlama yüklenir (bağlam dolar, sıkıştırma döngüsü).
         assert "ToolSearch" in flag(cmd, "--tools")[0].split(",")
 
 
@@ -349,7 +391,7 @@ def test_tumu_incelemeyi_beklemez(svc: Services, setup: tuple[int, Path]) -> Non
     """Faz 77: biten takvim çalışmasının incelemesi toplu başlatmayı tutmaz (eskiden "önce onu sonuçlandırın"
     deyip maddeyi hiç göndermiyordu). [SONUÇ] satırı olmayan madde açık kaldığı için yeniden gönderilir."""
     run_id = svc.claude_fix.start_calendar(_by_ext(svc, "kod-isi")["id"])["run_id"]
-    svc.claude_fix.runner = FakeClaudeRunner(edits={"content/makkah.md": "Yenilendi.\n"})
+    svc.claude_fix.runner = FakeClaudeRunner(edits={"content/ornek-otel.md": "Yenilendi.\n"})
     assert svc.claude_fix.run_job(run_id)["status"] == "tamam"  # madde açık kaldı, inceleme bekliyor
     out = svc.claude_fix.start_calendar_all()
     run = svc.claude_fix.get_run(out["started"][0]["run_id"])
@@ -365,7 +407,7 @@ def test_claude_maddeyi_dosyada_kapatinca_takvimde_kapanir(svc: Services, setup:
         if it["id"] == "kod-isi":
             it.update(durum="yapildi", kapandi="2026-10-27", sonuc="Yazı güncellendi.")
     svc.claude_fix.runner = FakeClaudeRunner(edits={
-        "content/makkah.md": "Yenileme 2026'da bitti.\n",
+        "content/ornek-otel.md": "Yenileme 2026'da bitti.\n",
         ".claude/takvim.json": _takvim(data["isler"]),
     })
     assert svc.claude_fix.run_job(run_id)["status"] == "tamam"

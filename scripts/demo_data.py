@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
+# ruff: noqa: E501 — the invented texts and SQL rows read better on one line
 """Fills an empty data folder with an invented portfolio, so you can try DevKubbe or work on the UI without real sites.
 
     uv run --project core python scripts/demo_data.py C:/src/devkubbe-demo            # English content
@@ -191,16 +192,27 @@ class FakeSite:
         name = site["name"][LANG]
         posts = [(slugify(t), t) for t in site["topics"][LANG]]
         nav = "".join(f'<a href="/blog/{s}">{t}</a> ' for s, t in posts)
-        self.add("/", name, tx("Guides, tools and stories.", "Rehberler, araçlar ve hikâyeler.") * 12, nav=nav)
+        k = SITES.index(site)  # every site gets its own mix of mistakes
+        self.add(
+            "/",
+            f"{name} | {tx('Guides and tools', 'Rehberler ve araçlar')}",
+            tx("Guides, tools and stories.", "Rehberler, araçlar ve hikâyeler.") * 12,
+            nav=nav,
+        )
         for path, title in (("/about", tx("About us", "Hakkımızda")), ("/contact", tx("Contact", "İletişim"))):
             self.add(
-                path, title, tx("We answer within one working day. ", "Bir iş günü içinde yanıtlarız. ") * 9, nav=nav
+                path,
+                f"{title} | {name}" if k % 3 else title,
+                tx("We answer within one working day. ", "Bir iş günü içinde yanıtlarız. ") * 9,
+                nav=nav,
+                description=k % 2 == 0,
+                canonical=k != 3,
             )
-        for i, (slug, title) in enumerate(posts):
+        for i, (slug, title) in enumerate(posts, start=k):
             body = tx("Practical advice, tested by our own team. ", "Ekibimizin denediği uygulanabilir öneriler. ") * (
                 70 if i % 4 else 8
             )
-            if release and i == 1:
+            if release and i == k + 1:
                 body += tx("Updated for the new season.", "Yeni sezon için güncellendi.")
             self.add(
                 f"/blog/{slug}",
@@ -258,7 +270,7 @@ def crawl(svc: Services, project_id: int, site: dict[str, Any], release: int) ->
         svc,
         kind="full",
         project_ids=[project_id],
-        reason_tr="Örnek veri",
+        reason_tr=tx("Demo data", "Örnek veri"),
         client=httpx2.Client(transport=httpx2.MockTransport(fake.handler)),
         trusted_hosts=frozenset({fake.base.removeprefix("https://")}),
     )
@@ -267,8 +279,8 @@ def crawl(svc: Services, project_id: int, site: dict[str, Any], release: int) ->
 
 
 # --- Git repositories: blog posts, calendar, pending pushes --------------------------------------------------------
-def git(repo: Path, *args: str) -> None:
-    subprocess.run(
+def git(repo: Path, *args: str) -> str:
+    done = subprocess.run(
         [
             "git",
             "-C",
@@ -284,7 +296,71 @@ def git(repo: Path, *args: str) -> None:
         check=True,
         stdin=subprocess.DEVNULL,
         capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
+    return done.stdout.strip()
+
+
+# One human task per site: days until due, English title and step, Turkish title and step.
+USER_TASKS = [
+    (
+        0,
+        "Choose one of the three logo drafts",
+        "Open the drafts, pick one and tell the designer.",
+        "Üç logo taslağından birini seç",
+        "Taslakları aç, birini seç ve tasarımcıya haber ver.",
+    ),
+    (
+        -1,
+        "Renew the photo licence",
+        "Open the licence page and confirm the yearly renewal.",
+        "Fotoğraf lisansını yenile",
+        "Lisans sayfasını açıp yıllık yenilemeyi onayla.",
+    ),
+    (
+        0,
+        "Decide on the price of the yearly plan",
+        "Compare the three options in the note and choose one.",
+        "Yıllık planın fiyatına karar ver",
+        "Nottaki üç seçeneği karşılaştırıp birini seç.",
+    ),
+    (
+        2,
+        "Send the new privacy text to the lawyer",
+        "Attach the draft and ask for a reply by Friday.",
+        "Yeni gizlilik metnini avukata gönder",
+        "Taslağı ekleyip cuma gününe kadar yanıt iste.",
+    ),
+    (
+        5,
+        "Photograph the autumn collection",
+        "Ten products on a white background are enough.",
+        "Sonbahar koleksiyonunu fotoğrafla",
+        "Beyaz zeminde on ürün yeterli.",
+    ),
+    (
+        8,
+        "Confirm the holiday opening hours",
+        "Tell the team which days the clinic is closed.",
+        "Tatil günlerindeki çalışma saatlerini onayla",
+        "Kliniğin kapalı olduğu günleri ekibe bildir.",
+    ),
+]
+COUNTRIES = {
+    "usa": 0.29,
+    "gbr": 0.16,
+    "deu": 0.09,
+    "can": 0.08,
+    "aus": 0.07,
+    "tur": 0.07,
+    "nld": 0.05,
+    "fra": 0.05,
+    "ind": 0.04,
+    "bra": 0.04,
+    "jpn": 0.03,
+    "zaf": 0.03,
+}
 
 
 def calendar(site: dict[str, Any], index: int) -> list[dict[str, Any]]:
@@ -319,13 +395,6 @@ def calendar(site: dict[str, Any], index: int) -> list[dict[str, Any]]:
             ),
         ),
         (
-            "hatirlatma",
-            2,
-            "yok",
-            tx("Renew the photo licence", "Fotoğraf lisansını yenile"),
-            tx("Yearly plan, renewed by hand.", "Yıllık plan, elle yenileniyor."),
-        ),
-        (
             "kontrol",
             4,
             "kontrol",
@@ -347,7 +416,23 @@ def calendar(site: dict[str, Any], index: int) -> list[dict[str, Any]]:
             tx("Questions collected from the inbox.", "Sorular gelen mesajlardan toplandı."),
         ),
     ]
-    items = []
+    wait, title_en, step_en, title_tr, step_tr = USER_TASKS[index]
+    due = (TODAY + timedelta(days=wait)).isoformat()
+    items = [
+        {
+            "id": f"{due}-demo-user",
+            "baslik": tx(title_en, title_tr),
+            "aciklama": tx("Only a person can decide this.", "Buna yalnız bir insan karar verebilir."),
+            "tur": "hatirlatma",
+            "tarih": due,
+            "durum": "bekliyor",
+            "eklendi": day(12),
+            "kapandi": None,
+            "sonuc": None,
+            "claude": "yok",
+            "kullanici_adimi": tx(step_en, step_tr),
+        }
+    ]
     for n, (kind, after, mode, title, text) in enumerate(pool):
         if (n + index) % 3 == 2:
             continue
@@ -364,10 +449,6 @@ def calendar(site: dict[str, Any], index: int) -> list[dict[str, Any]]:
             "sonuc": None,
             "claude": mode,
         }
-        if kind == "hatirlatma":
-            item["kullanici_adimi"] = tx(
-                "Open the licence page and confirm the renewal.", "Lisans sayfasını açıp yenilemeyi onayla."
-            )
         items.append(item)
     return items
 
@@ -445,6 +526,14 @@ def traffic(c: Any, pid: int, site: dict[str, Any]) -> None:
             " VALUES (?, 'bing', ?, ?, ?, ?, ?)",
             (pid, bing, day(ago), clicks // 14, imps // 18, stamp),
         )
+        if ago < 95:
+            for value, share in COUNTRIES.items():
+                part = round(clicks * share * RNG.uniform(0.85, 1.15))
+                c.execute(
+                    "INSERT INTO gsc_dim_daily(project_id, property, dimension, date, value, clicks, impressions, ctr,"
+                    " position, created_at, updated_at) VALUES (?, ?, 'country', ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (pid, prop, day(ago), value, part, part * 29 + 3, part / (part * 29 + 3), pos, stamp, stamp),
+                )
 
 
 def index_status(c: Any, pid: int, site: dict[str, Any], urls: list[str]) -> None:
@@ -617,7 +706,7 @@ def apps(c: Any, pid: int, site: dict[str, Any], index: int, accounts: dict[str,
             )
 
 
-def deployments(c: Any, server: int, pid: int, site: dict[str, Any], index: int) -> None:
+def deployments(c: Any, server: int, pid: int, site: dict[str, Any], index: int, live: str) -> None:
     app = c.execute(
         "INSERT INTO coolify_apps(server_id, uuid, name, fqdn, git_repository, git_branch, status, project_id,"
         " match_reason, first_seen_at, last_seen_at, link_mode) VALUES (?, ?, ?, ?, ?, 'main', ?, ?, 'domain', ?, ?,"
@@ -644,7 +733,7 @@ def deployments(c: Any, server: int, pid: int, site: dict[str, Any], index: int)
                 app,
                 f"d{index}-{n}",
                 status,
-                f"{RNG.getrandbits(160):040x}",
+                live if n == 0 else f"{RNG.getrandbits(160):040x}",
                 site["topics"][LANG][n],
                 ts(hours=ago),
                 ts(hours=ago, minutes=-2),
@@ -793,6 +882,7 @@ def main() -> int:
         crawl(svc, pid, site, 1)
         svc.findings.run_project(pid)
         repo = make_repo(root / "repos", site, index)
+        live = git(repo, "rev-parse", "origin/main")
         urls = [
             r["url"]
             for r in svc.db.query("SELECT url FROM pages WHERE project_id=? AND in_sitemap=1 ORDER BY id", (pid,))
@@ -802,7 +892,7 @@ def main() -> int:
             traffic(c, pid, site)
             index_status(c, pid, site, urls)
             health(c, pid, site, index)
-            deployments(c, server, pid, site, index)
+            deployments(c, server, pid, site, index, live)
             if "app" in site:
                 apps(c, pid, site, index, accounts)
     inbox(svc, pids)

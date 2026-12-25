@@ -104,9 +104,9 @@ class CrawlFetcher:
                     resp_headers = {k.lower(): v for k, v in r.headers.items()}
                     location = resp_headers.get("location")
                     if 300 <= status < 400 and status != 304 and location:
+                        nxt = urljoin(current, location)   # bozuk adres hata verebilir: hak iki kez bırakılmasın
                         elapsed = int((time.monotonic() - t0) * 1000)
                         self.budgets.release(server_key, status, elapsed)
-                        nxt = urljoin(current, location)
                         hops.append((status, nxt))
                         host = (urlsplit(nxt).hostname or "").lower()
                         if not follow or host not in follow_hosts:

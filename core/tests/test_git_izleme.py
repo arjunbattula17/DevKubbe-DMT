@@ -97,7 +97,7 @@ def test_task_codes() -> None:
 def test_push_is_attributed_and_task_deployed(ssvc: Services, local_remote: Path,
                                               monkeypatch: pytest.MonkeyPatch) -> None:
     deniz = add_user(ssvc, "deniz", role="editor")
-    ssvc.auth.update_user(deniz["id"], github_login="DenizAktas1", git_emails=["Deniz@Ornek.test"], actor="test")
+    ssvc.auth.update_user(deniz["id"], github_login="DenizOrnek1", git_emails=["Deniz@Ornek.test"], actor="test")
     murat = add_user(ssvc, "murat")
     ssvc.auth.update_user(murat["id"], git_emails=["murat@ornek.test"], actor="test")
     pid = _project(ssvc)
@@ -191,10 +191,9 @@ def test_server_reads_calendar_and_blog_from_main_branch(ssvc: Services, local_r
 
 def test_snapshot_skips_work_dirs_and_stale_copy_is_not_ok(ssvc: Services, local_remote: Path,
                                                             monkeypatch: pytest.MonkeyPatch) -> None:
-    """2026-11-22: scratch/_cache yüzünden sınır aşılınca kopya hiç alınmıyor, takvim eski hâliyle "okundu"
-    görünüyordu."""
+    """scratch/_cache yüzünden sınır aşılıp kopya alınamayınca eski kopya "okundu" görünmez."""
     o = local_remote
-    for d in ("scratch/veri", "ornekajans/_cache"):
+    for d in ("scratch/veri", "arac/_cache"):
         (o / d).mkdir(parents=True)
         for n in range(5):
             (o / d / f"{n}.json").write_text("{}", encoding="utf-8")
@@ -257,14 +256,14 @@ def test_push_activity_parsing() -> None:
         assert request.headers["authorization"] == f"Bearer {TOKEN}"
         assert request.url.path == "/repos/murat/site/activity"
         return httpx2.Response(200, json=[
-            {"activity_type": "push", "before": "b" * 40, "after": sha, "actor": {"login": "DenizAktas1"},
+            {"activity_type": "push", "before": "b" * 40, "after": sha, "actor": {"login": "DenizOrnek1"},
              "timestamp": "2026-10-21T10:00:00Z"},
             {"activity_type": "branch_creation", "after": "c" * 40, "actor": {"login": "x"}},
             {"activity_type": "push", "before": "0" * 39, "after": "zz", "actor": {"login": "y"}},
         ])
 
     out = github.push_activity(TOKEN, "murat", "site", "main", transport=httpx2.MockTransport(handler))
-    assert out == [{"before": "b" * 40, "after": sha, "login": "DenizAktas1", "at": "2026-10-21T10:00:00Z",
+    assert out == [{"before": "b" * 40, "after": sha, "login": "DenizOrnek1", "at": "2026-10-21T10:00:00Z",
                     "kind": "push"}]
     with pytest.raises(github.GitHubError, match="401"):
         github.check_token(TOKEN, transport=httpx2.MockTransport(lambda r: httpx2.Response(401)))

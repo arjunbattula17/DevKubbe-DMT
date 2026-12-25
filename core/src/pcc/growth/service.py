@@ -417,9 +417,8 @@ class Growth:
         self._auto_approve(exp)
 
     def _auto_approve(self, exp: dict[str, Any]) -> None:
-        """Kullanıcı kararı (2026-11-23, "push öncesi insan incelemesi olmasın, sorumluluk bende"): deneyler onay
-        beklemez, kullanıcı yalnız push eder. Claude oturumu onaylanmış sayılır, deney "push bekliyor"a geçer;
-        push'tan önce istenirse "Reddet" yine geri alır. Push edilmeyen hiçbir şey canlıya çıkmaz."""
+        """Deneyler ayrı bir onay beklemez, kullanıcı yalnız push eder. Claude oturumu onaylanmış sayılır, deney "push
+        bekliyor"a geçer; push'tan önce istenirse "Reddet" yine geri alır. Push edilmeyen hiçbir şey canlıya çıkmaz."""
         run = self.db.one("SELECT review_state FROM claude_fix_runs WHERE id=?", (exp["claude_run_id"],))
         if run is not None and run["review_state"] in ("reddedildi", "geri_alindi"):
             # Kullanıcı Claude çalışmasını Claude sayfasından reddetti/geri aldı: deney push'a terfi etmez.

@@ -31,9 +31,14 @@ installer again.
 - **Language.** The UI is available in English and Turkish. On first start the language follows your system
   language (Turkish system → Turkish, anything else → English). Change it in the welcome dialog or in
   **Settings › General**; the app reloads to apply it.
-- **Welcome dialog.** A fresh install with no projects shows a one-time dialog with three steps (add a project
-  folder, connect Search Console, start the first crawl) and a **Start setup** button. "Later" hides it for good on
-  this computer; Setup stays reachable from **System › Setup**.
+- **Welcome dialog.** A fresh install asks once what you want to use DevKubbe for (my site, blog, mobile app,
+  development) and keeps the matching pages in the menu; the rest stay under "All pages". **I'll do it myself** opens
+  Setup, **Later** closes the dialog. The home page then shows "Your first steps".
+- **Set up with AI (optional).** In Setup, an assistant such as Claude Code can ask you a few questions and write a setup
+  plan. It has no access to DevKubbe: you see the plan first, and nothing is added until you confirm it. You can also copy
+  the prompt into any other assistant and paste its answer back.
+- **Only looking around?** `scripts/demo_data.py` fills an empty data folder with invented sites
+  ([README](../README.md#try-it)).
 - **Tray.** Closing the window keeps DevKubbe running in the system tray so scheduled jobs (night crawl, uptime
   checks, GSC sync) continue. Quit from the tray menu.
 
@@ -44,7 +49,7 @@ measured data, so you will see "Could not measure" rather than a guessed "Done".
 
 | Section | What you do | Required |
 |---|---|---|
-| Projects | Choose a site's code folder. DevKubbe reads it (never writes), detects candidate domains, adds the project and queues the first crawl. A folder that is not a Git repository still works for crawling; publishing and content features stay off. No folder? Add a project by domain from **Settings › Projects**. | Yes |
+| Projects | Type the address of your site, or choose its code folder. Adding a project writes nothing to the folder; DevKubbe reads it, finds the domain and starts the first crawl. A folder that is not a Git repository still works for crawling; publishing and content features stay off. | Yes |
 | Rules | Activates the built-in strategies for your projects ("quick setup"). Activation is always your click. | Recommended |
 | Google Search Console | Connect with **your own** Google OAuth client. See [integrations/search-console.md](integrations/search-console.md). | Optional |
 | Hosting | Connect Coolify servers ([integrations/coolify.md](integrations/coolify.md)) and/or cPanel, WHM, Plesk, DirectAdmin panels ([integrations/hosting-panels.md](integrations/hosting-panels.md)). | Optional |

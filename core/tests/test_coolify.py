@@ -93,7 +93,7 @@ def _notes(svc: Services, kind: str) -> list[dict[str, Any]]:
 
 
 def test_yardimcilar() -> None:
-    assert normalize_repo("https://github.com/DenizAktas1/ornektur.git") == "denizaktas1/ornektur"
+    assert normalize_repo("https://github.com/DenizOrnek1/ornektur.git") == "denizornek1/ornektur"
     assert normalize_repo("git@github.com:ornek-kullanici/ornekgezi.git") == "ornek-kullanici/ornekgezi"
     assert normalize_repo("ornek-kullanici/ornekgezi") == "ornek-kullanici/ornekgezi"
     assert normalize_repo(None) is None

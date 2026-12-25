@@ -148,7 +148,10 @@ from pathlib import Path  # noqa: E402
 
 CATALOG_PATH = Path(__file__).parent / "locales" / "en.json"
 _LANG: ContextVar[str] = ContextVar("pcc_lang", default="tr")
-_TRANSLATED_KEYS = frozenset({"detail", "problems", "message", "error"})
+_TRANSLATED_KEYS = frozenset({"detail", "problems", "message", "error", "sample_message", "content_scope", "scope",
+                              "last_error", "progress_text", "skipped", "changelog"})
+# Kullanıcının yazdığı metin de olabilen alanlar: yalnız katalogdaki bir metnin birebir aynısıysa çevrilir.
+_EXACT_KEYS = frozenset({"label", "description"})
 
 
 def lang_from_header(value: str | None) -> str:
@@ -190,7 +193,7 @@ def _catalog() -> tuple[dict[str, str], dict[str, list[tuple[re.Pattern[str], st
 
 # Kural mesajları parçalardan kurulur ("Canonical sorunlu: https değil; göreli adres: /a"). Bütünü katalogda yoksa bu
 # ayraçlardan (genişten dara, yalnız parantez dışında) bölünüp parçalar ayrı ayrı çevrilir.
-_SEPARATORS = ("; ", " — ", " – ", ": ", ", ")
+_SEPARATORS = (" · ", "; ", " — ", " – ", ": ", ", ")
 _TAIL = re.compile(r"^(.+?) \((.+)\)$", re.S)
 # Kaynakta değişkenle gelen cümle başları (f"{yer} 1/3 görsel ..."): kalıp eşlenirken tek işaretle temsil edilir.
 _LEADS = (("Ana içerikte (OG görseli dahil) ", "Main content (including the OG image):"),
@@ -209,13 +212,24 @@ def _top_level(text: str, sep: str) -> list[int]:
     return out
 
 
+def _balanced(text: str) -> bool:
+    depth = 0
+    for ch in text:
+        depth += (ch == "(") - (ch == ")")
+        if depth < 0:
+            return False
+    return depth == 0
+
+
 def _swallows(m: re.Match[str], dst: str, *, anchored: bool) -> bool:
     """Kalıp birden çok parçayı tek metin sanıp yutuyor mu ("{} yok" ← "A yok; B yok")? Sabit metinle başlayan kalıpta
     (`anchored`) yalnız "; " sayılır ve metnin sonuna uzanan parça serbesttir."""
     spans = [m.span(g) for g in range(1, len(m.groups()) + 1)]
     if anchored:
         spans = [s for s in spans if s[1] < len(m.string)]
-    seps = [s for s in (("; ",) if anchored else ("; ", ": ")) if s not in dst and s in m.string]
+    elif not all(_balanced(g) for g in m.groups()):   # "atlandı (anahtar yok)" → "{} yok)" değil
+        return True
+    seps = [s for s in (("; ",) if anchored else (" · ", "; ", ": ")) if s not in dst and s in m.string]
     return any(a <= i < b for sep in seps for i in _top_level(m.string, sep) for a, b in spans)
 
 
@@ -262,14 +276,29 @@ def translate(text: str, lang: str | None = None, _depth: int = 0) -> str:
     return text
 
 
+def _extra_keys(obj: Mapping[Any, Any]) -> frozenset[str]:
+    """Genel adlı alanlar (name, note, text) yalnız biçiminden tanınan kayıtlarda çevrilir: kural, strateji, uyarı."""
+    if "detector" in obj:
+        return frozenset({"name", "recommendation", "note"})
+    if "rules" in obj and "applies_to" in obj:
+        return frozenset({"name"})
+    if "level" in obj and "code" in obj:
+        return frozenset({"text"})
+    return frozenset()
+
+
 def translate_payload(obj: Any, lang: str | None = None) -> Any:
-    """JSON yanıtında kullanıcı metinlerini çevirir: `*_tr` alanları ve `detail`/`problems`/`message`/`error`."""
+    """JSON yanıtındaki kullanıcı metinlerini çevirir (`*_tr`, `_TRANSLATED_KEYS`, tanınan kayıtların metinleri)."""
     if (lang or current_lang()) != "en":
         return obj
     if isinstance(obj, dict):
         out: dict[Any, Any] = {}
+        extra = _extra_keys(obj)
         for k, v in obj.items():
-            if isinstance(k, str) and (k.endswith("_tr") or k in _TRANSLATED_KEYS):
+            if k in _EXACT_KEYS and isinstance(v, str):
+                out[k] = _catalog()[0].get(v.strip(), v)
+                continue
+            if isinstance(k, str) and (k.endswith("_tr") or k in _TRANSLATED_KEYS or k in extra):
                 if isinstance(v, str):
                     out[k] = translate(v, "en")
                     continue

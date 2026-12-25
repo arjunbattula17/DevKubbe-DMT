@@ -52,7 +52,7 @@ def _run_with(svc: Services, item_exts: list[str], result_tr: str) -> int:
     run_id = out["started"][0]["run_id"]
     assert sorted(_by_ext(svc, e)["id"] for e in item_exts) == sorted(svc.claude_fix.get_run(run_id)
                                                                      ["calendar_item_ids"])
-    svc.claude_fix.runner = FakeClaudeRunner(edits={"content/makkah.md": "x\n"}, result_tr=result_tr)
+    svc.claude_fix.runner = FakeClaudeRunner(edits={"content/ornek-otel.md": "x\n"}, result_tr=result_tr)
     assert svc.claude_fix.run_job(run_id)["status"] == "tamam"
     return run_id
 
@@ -179,7 +179,7 @@ def test_cok_madde_oturumlara_bolunur(svc: Services, tmp_path: Path) -> None:
 def test_isi_kuyruktan_kalkmis_kayit_maddeyi_tutmaz(svc: Services, setup: tuple[int, Path]) -> None:
     first = svc.claude_fix.start_calendar_all()["started"][0]["run_id"]
     job_id = svc.claude_fix.get_run(first)["job_id"]
-    with svc.db.tx() as c:  # 2026-11-20: iş iptal edildi, çalışma kaydı "kuyrukta" kaldı
+    with svc.db.tx() as c:  # iş iptal edildi, çalışma kaydı "kuyrukta" kaldı
         c.execute("UPDATE jobs SET status='cancelled' WHERE id=?", (job_id,))
     out = svc.claude_fix.start_calendar_all()
     assert len(out["started"]) == 1 and out["started"][0]["run_id"] != first

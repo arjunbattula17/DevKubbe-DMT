@@ -55,6 +55,10 @@ MAX_DIFF_CHARS = 300_000
 CALENDAR_CHUNK = 5
 CALENDAR_AUTO_ACTOR = "otomatik-takvim"  # Faz 98: zamanlanmış başlatmanın denetim kaydındaki adı
 CALENDAR_ITEM_MINUTES = 12
+# Panel işi (kip `panel`) Google arayüzünü tarayıcıda otomatik kullandırır: Chrome otomasyonuyla aynı deneysel ayara
+# bağlıdır. Ayar oturumun sıraya alındığı yerde (sunucu kipinde sunucuda) okunur, ajanda değil.
+PANEL_OFF_TR = ("Web paneli işleri (ör. Search Console) tarayıcıyı otomatik kullanır; bu deneysel özellik kapalı olduğu"
+                " için başlatılmadı. Açmak için: Ayarlar > Genel > Deneysel özellikler.")
 NO_URLS_TR = ("Claude'a gönderilecek adres yok: açık görevlerin örnek adresleri Search Console'dan henüz"
               " okunamadı. Önce 'Raporu şimdi oku'ya basın, adresler göründükten sonra yeniden deneyin.")
 
@@ -282,6 +286,9 @@ class ClaudeFix:
                                kind="deploy", app_id=app["id"], deployment_uuid=deployment["deployment_uuid"])
 
     # ==== Faz 51/51b: Kontrol Takvimi'nde zamanı gelen madde için "Görevi yap" / "Zamanı gelen tüm görevleri yap"
+    def _panel_off(self, item: dict[str, Any]) -> bool:
+        return item["mode"] == "panel" and not self.svc.settings.get("experimental.chrome_automation")
+
     def start_calendar(self, item_id: int, *, actor: str = "kullanici",
                        agent_id: int | None = None) -> dict[str, Any]:
         """`start()`'ın takvim sürümü: maddenin başlığı/açıklaması/koşulu Claude'a gönderilir. Claude işi olmayan
@@ -296,7 +303,7 @@ class ClaudeFix:
             raise ClaudeFixError(str(exc)) from exc
         if item["project_id"] is None or not access.can_see(self.db, item["project_id"]):
             raise ClaudeFixError("Takvim maddesi bulunamadı ya da bir projeye bağlı değil")
-        skipped = _calendar_skip_tr(item)
+        skipped = _calendar_skip_tr(item) or (PANEL_OFF_TR if self._panel_off(item) else None)
         if skipped:
             return {"run_id": None, "skipped_tr": skipped}
         return self._start_calendar_project(self.svc.projects.get(item["project_id"]), [item], actor=actor,
@@ -309,6 +316,7 @@ class ClaudeFix:
         kaynağı yüzünden sırayla, birer pencere olarak açılır. Son çalışması süren ya da incelemenizi bekleyen
         madde yeniden gönderilmez. `project_id`: yalnız o proje (takvimdeki proje süzgeci). `waiting=True` (Faz 78):
         yalnız Claude'un "senin işin" dediği maddeler — kullanıcı gereğini yapınca hepsini birden yeniden dener.
+        Deneysel tarayıcı otomasyonu kapalıysa panel işleri gönderilmez, projenin diğer maddeleri başlar.
         Dönüş: başlatılan ve atlanan projeler (Türkçe gerekçesiyle)."""
         if not self.svc.claude.automation_enabled():
             return {"started": [], "skipped": [{"project_id": None, "project_name": None, "items": 0,
@@ -316,10 +324,14 @@ class ClaudeFix:
                                                 "text_tr": "Claude otomasyonu durduruldu (kill switch açık)"}]}
         by_project: dict[int, list[dict[str, Any]]] = {}
         held: dict[int, int] = {}
+        panel_off: dict[int, int] = {}
         for item in self.svc.agenda.list(project_id=project_id, status="open")["items"]:
             # Faz 77: Claude'un "kullanıcı işi" dediği madde, kullanıcı bir şey yapana kadar toplu gönderilmez.
             if (not item["claude_ready"] or bool(item.get("claude_waiting")) != waiting
                     or not access.can_see(self.db, item["project_id"])):
+                continue
+            if self._panel_off(item):
+                panel_off[item["project_id"]] = panel_off.get(item["project_id"], 0) + 1
                 continue
             run = item.get("claude_run") or {}
             # Faz 77: biten takvim çalışmasının incelemesi beklenmez — Claude'un [SONUÇ] satırları maddeleri zaten
@@ -346,6 +358,13 @@ class ClaudeFix:
                 skipped.append({**entry, "text_tr": res["skipped_tr"]})
             else:
                 started.append(entry)
+        for pid, count in panel_off.items():
+            same = next((e for e in skipped if e["project_id"] == pid), None)
+            if same:  # proje başına tek satır: iki gerekçe birlikte yazılır
+                same.update(items=same["items"] + count, text_tr=f"{same['text_tr']} · {PANEL_OFF_TR}")
+            else:
+                skipped.append({"project_id": pid, "project_name": self.svc.projects.get(pid)["name"],
+                                "items": count, "run_id": None, "sessions": 0, "text_tr": PANEL_OFF_TR})
         started.sort(key=lambda e: e["project_name"])
         skipped.sort(key=lambda e: e["project_name"] or "")
         what = "\"Sizin işiniz\" takvim maddeleri yeniden denendi" if waiting else "Zamanı gelen tüm takvim görevleri"
@@ -367,7 +386,7 @@ class ClaudeFix:
         first: int | None = None
         for n, part in enumerate(chunks, 1):
             prompt = build_calendar_prompt(project["name"], part, site=project.get("primary_domain"))
-            # Faz 97: panel işi (Yönetim Chrome) de web araçlı profilde açılır; tıklama izin listesinde değildir,
+            # Faz 97: panel işi (web paneli) de web araçlı profilde açılır; tıklama izin listesinde değildir,
             # auto izin kipinde her tıklamaya Claude'un güvenlik sınıflandırıcısı karar verir.
             profile = "check" if any(i["mode"] in ("kontrol", "panel") for i in part) else "fix"
             title = "Takvim görevi" if len(part) == 1 else f"{len(part)} takvim görevi"

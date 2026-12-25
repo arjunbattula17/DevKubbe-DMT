@@ -45,7 +45,7 @@ LABEL org.opencontainers.image.title="DevKubbe (sunucu)" \
 # git: sunucuda git izleme (Faz 43) — GitHub'dan salt-okunur fetch; belirteç ortam değişkeniyle verilir.
 # tini: PID 1 olarak sahipsiz kalan alt süreçleri (git'in arka plana ayrılan torunları) toplar. Yoksa pcc-core PID 1
 # olur, zombiler birikir ve süreç sınırı (pids_limit) dolunca sunucu iş parçacığı açamaz: istekler 500, sağlık
-# denetimi başarısız, vekil 404/502 döner (2026-11-19: 256 sınırın 242'si zombi git).
+# denetimi başarısız, vekil 404/502 döner.
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates tini \
  && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 pcc \

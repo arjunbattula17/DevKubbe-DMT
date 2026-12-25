@@ -10,11 +10,12 @@ if (-not (Test-Path $uv)) { $uv = "uv" }
 Push-Location $core
 try {
     Write-Host "[1/3] Bağımlılıklar eşitleniyor (uv)..."
-    & $uv sync --python 3.13 --extra speech --quiet
-    if ($LASTEXITCODE -ne 0) { throw "uv sync başarısız" }
+    # --locked: uv.lock pyproject.toml ile uyuşmuyorsa sessizce yeniden çözmek yerine durur.
+    & $uv sync --locked --python 3.13 --extra speech --quiet
+    if ($LASTEXITCODE -ne 0) { throw "uv sync başarısız (uv.lock güncel değilse core klasöründe: uv lock)" }
 
     Write-Host "[2/3] PyInstaller ile paketleniyor..."
-    & $uv run --extra speech --quiet pyinstaller pcc-core.spec --noconfirm --clean --log-level WARN
+    & $uv run --locked --extra speech --quiet pyinstaller pcc-core.spec --noconfirm --clean --log-level WARN
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller başarısız" }
 }
 finally { Pop-Location }

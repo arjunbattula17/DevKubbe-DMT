@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 /** SEO Çalışmaları — yayın yerleri (Faz 56b): çalışmanın yapıldığı dış sayfalar. Hücre penceresinde projenin
- * listesi, çalışma ayrıntısında sitelere göre özet ve tüm bağlantılar; ekleme/düzenleme ve takip.csv içe aktarma.
+ * listesi, çalışma ayrıntısında sitelere göre özet ve tüm bağlantılar; ekleme/düzenleme ve CSV içe aktarma.
  * Kayıt silinmez: kalkan bağlantı "Kaldırıldı" yapılır. */
 import { ExternalLink, FileUp, Link2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";

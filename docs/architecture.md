@@ -79,7 +79,7 @@ is never written by DevKubbe). See [calendar-files.md](calendar-files.md).
 ## Internationalisation
 
 - **UI dictionaries.** Every UI string lives in a dictionary: Turkish `apps/desktop/src/i18n/locales/tr.ts` and English
-  `apps/desktop/src/i18n/locales/en/g1.ts … g8.ts`. A `Messages` type derived from the Turkish dictionary forces the
+  `apps/desktop/src/i18n/locales/en/g*.ts`. A `Messages` type derived from the Turkish dictionary forces the
   English one to have exactly the same keys, function signatures and list lengths. JSX must not contain literal text
   (ESLint `react/jsx-no-literals`). Only the selected language is loaded; it is stored in `localStorage` (`pcc.dil`)
   and defaults to the system language.

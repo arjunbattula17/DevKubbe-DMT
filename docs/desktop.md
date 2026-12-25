@@ -74,7 +74,7 @@ scripts\build-app.ps1 -Notes "What changed"  # core (PyInstaller) + UI (Vite) + 
 ```
 
 Output: `dist\DevKubbe-Setup-<version>.exe`, `.sha256` and `.sig`. Development prerequisites: Visual Studio (MSVC) +
-Windows SDK, Rust (rustup), Node 20+ with pnpm, uv (fetches Python 3.13). In CI the signing key comes from the
+Windows SDK, Rust (rustup), Node.js 24 with pnpm 10, uv (fetches Python 3.13). In CI the signing key comes from the
 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets
 ([`.github/workflows/release.yml`](../.github/workflows/release.yml)); pushing a `v*` tag builds the installer,
 publishes a GitHub Release with `latest.json`, and pushes the server images to GHCR.

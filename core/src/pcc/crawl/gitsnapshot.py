@@ -35,9 +35,8 @@ TEXT_EXT = frozenset({".md", ".mdx", ".markdown", ".ts", ".tsx", ".js", ".jsx", 
                       ".yml", ".txt", ".html", ".htm", ".toml"})
 SKIP_DIRS = frozenset({"node_modules", ".next", ".git", "dist", "build", ".turbo", ".vercel", "coverage", "out"})
 SKIP_NAMES = frozenset({"package-lock.json", "pnpm-lock.yaml", "yarn.lock"})
-# Çalışma artığı klasörleri kopyaya hiç girmez (ne içerik ne yer tutucu). 2026-11-20'den beri iki sitede
-# (scratch/ altında ~6.700 dosya, 1,3 GB) ve ornekajans/_cache altında 15.000 dosya) sınırı aştığı için kopya
-# hiç alınmıyordu; sunucudaki takvim/blog o tarihte donmuştu.
+# Çalışma artığı klasörleri kopyaya hiç girmez (ne içerik ne yer tutucu): binlerce geçici dosya aşağıdaki sınırları
+# aşarsa kopya hiç alınamaz ve sunucudaki takvim/blog eski hâliyle kalır.
 IGNORE_DIRS = frozenset({"scratch", "_cache", ".cache", "tmp", "temp"})
 MAX_TEXT_FILES = 8000
 MAX_PLACEHOLDERS = 50_000

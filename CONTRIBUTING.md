@@ -31,8 +31,9 @@ You need:
 
 - Python 3.13 via [uv](https://docs.astral.sh/uv/)
 - Node.js 24 and pnpm 10
-- Rust (stable)
-- Windows for the desktop app (the server and core tests also run on Linux/Docker)
+- Only for the desktop shell: Windows with Rust (stable), Visual Studio Build Tools (MSVC) and the Windows SDK
+
+Core, server and interface work needs neither Windows nor Rust.
 
 ```powershell
 git clone https://github.com/kubilaytinmaz/DevKubbe-DMT.git C:\src\devkubbe
@@ -51,7 +52,15 @@ Useful commands (from the repository root):
 
 Keep the clone at a short path on Windows as shown above; long paths are not enabled.
 
-If DevKubbe is also installed on your computer, development mode would use the **same data folder**. Point it at a
+**The quickest way to see something:** fill an empty folder with invented sites and open DevKubbe in your browser. No Rust,
+no accounts, no real sites needed.
+
+```powershell
+uv run --project core python scripts/demo_data.py C:\src\devkubbe-demo
+scripts\dev-web.ps1 -DataDir C:\src\devkubbe-demo     # then open http://127.0.0.1:1420
+```
+
+If DevKubbe is also installed on your computer, `pnpm dev` would use the **same data folder**. Point it at a
 separate one first, so an unfinished migration never touches your real data:
 
 ```powershell
@@ -154,7 +163,8 @@ The interface is available in Turkish and English.
 2. Keep each pull request focused on one change. Add or update tests.
 3. Make sure `scripts\check.ps1` passes.
 4. Open a pull request against `main` and describe what changed and why. Link the related issue.
-5. A maintainer will review it. `main` is protected; changes are merged only after CI passes.
+5. A maintainer reviews it and merges it once CI is green. If something needs to change, we say what and why.
+   (`main` cannot be deleted or force-pushed; collaborators may push small changes directly.)
 
 ## Commit messages
 

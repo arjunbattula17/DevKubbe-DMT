@@ -281,18 +281,18 @@ def test_budget_spacing_and_breaker_unit() -> None:
 
     stop = threading.Event()
     assert b.acquire("s", stop)
-    slot = b.server("s").next_slot
+    slot = b.server("s").gate.next_slot
     assert slot == 1.0                     # sonraki istek en erken 1 sn sonra
     b.release("s", 200, 100)
     for _ in range(10):
-        b.server("s").next_slot = clock["t"]
+        b.server("s").gate.next_slot = clock["t"]
         assert b.acquire("s", stop)
         b.release("s", 200, 100)
     assert b.server("s").baseline_ms == 100
     reason = None
     slow = 0
     while reason is None and slow < 5:
-        b.server("s").next_slot = clock["t"]
+        b.server("s").gate.next_slot = clock["t"]
         assert b.acquire("s", stop)
         reason = b.release("s", 200, 2500)
         slow += 1
@@ -306,20 +306,20 @@ def test_budget_spacing_and_breaker_unit() -> None:
 
 def _warm(b: Budgets, key: str, ms: int = 100) -> None:
     for _ in range(10):
-        b.server(key).sem.acquire()
+        b.server(key).gate.take(b.concurrency)
         b.release(key, 200, ms)
 
 
 def _slow_until_trip(b: Budgets, key: str) -> str:
     reason = None
     while reason is None:
-        b.server(key).sem.acquire()
+        b.server(key).gate.take(b.concurrency)
         reason = b.release(key, 200, 2500)
     return reason
 
 
 def test_breaker_shared_slowness_is_not_counted() -> None:
-    """Gece taraması (2026-11): iki sunucu aynı dakikada 'yavaşladı' → sebep tarayıcının kendi yükü; mola verilir,
+    """Gece taramasında iki sunucu aynı dakikada 'yavaşladı' → sebep tarayıcının kendi yükü; mola verilir,
     durdurma sayacına eklenmez. Tek sunucuda kalan yavaşlık eskisi gibi sayılır ve 3. kez durdurur."""
     clock = {"t": 0.0}
     b = Budgets(concurrency=2, min_interval_ms=0, clock=lambda: clock["t"], wall=lambda: 0.0)
@@ -354,10 +354,10 @@ def test_breaker_isolated_and_errors_still_count() -> None:
     # 5xx her zaman sayılır, b az önce yavaşlamış olsa bile
     _warm(b, "c")
     _slow_until_trip(b, "c")
-    b.server("b").sem.acquire()
+    b.server("b").gate.take(b.concurrency)
     b.release("b", 200, 100)
     for _ in range(3):
-        b.server("b").sem.acquire()
+        b.server("b").gate.take(b.concurrency)
         reason = b.release("b", 503, 100)
     assert reason and "5xx" in reason and b.server("b").trips == 1
 

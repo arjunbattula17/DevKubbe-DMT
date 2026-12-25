@@ -254,7 +254,7 @@ def test_run_job_success_marks_tasks_done_and_stores_diff(svc: Services, tmp_pat
 
 
 def test_run_job_no_changes_does_not_mark_task_done(svc: Services, tmp_path: Path) -> None:
-    """Gerçek olayda görüldü (2026-10-19, Örnek Umre #9): Claude hiçbir dosya değiştirmeden bitince
+    """Claude hiçbir dosya değiştirmeden bitince
     is_error hâlâ False dönüyor; bunu 'done' saymak kural 6'yı ihlal eder (kanıtsız 'tamamlandı')."""
     repo = make_repo(tmp_path)
     pid = make_project_with_repo(svc, repo)

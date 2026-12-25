@@ -82,8 +82,8 @@ new build; already installed versions keep the old address.
    copied to the outbox `%LOCALAPPDATA%\ProjectControlCenter\guncelleme-giden\`.
 2. Install that build on the same PC and open DevKubbe with it. Only the version actually installed and running on
    this PC can be published (no untested packages).
-3. **Settings › Updates › Public release:** the first time, enter the server's `UPDATE_PUBLISH_TOKEN` and use "Connect
-   and check". The address is only saved if it really is a DevKubbe update server. The token is encrypted with your
+3. **Settings › Updates › Public release:** the first time, enter the server's `UPDATE_PUBLISH_TOKEN` and use **Connect
+   and verify**. The address is only saved if it really is a DevKubbe update server. The token is encrypted with your
    Windows account (DPAPI) and never shown again.
 4. **Publish to everyone** → confirmation dialog → the installer is uploaded, its checksum verified and `latest.json`
    written atomically. This cannot be undone. Re-publishing the same version is allowed; **publishing an older version

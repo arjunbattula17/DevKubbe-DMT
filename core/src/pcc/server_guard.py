@@ -81,7 +81,7 @@ EDITOR_WRITE = tuple(re.compile(p) for p in (
     r"/api/impact/calendar",
     # Faz 56: SEO Çalışmaları — not ve çizelge (dış etki yok). Arşivleme (/archive) yalnız yönetici.
     r"/api/seo-works", r"/api/seo-works/\d+", r"/api/seo-works/\d+/projects/\d+",
-    # Faz 56b: yayın yerleri (yalnız kayıt; dış siteye istek atılmaz) ve takip.csv içe aktarma.
+    # Faz 56b: yayın yerleri (yalnız kayıt; dış siteye istek atılmaz) ve CSV içe aktarma.
     r"/api/seo-works/\d+/projects/\d+/links(/import)?", r"/api/seo-works/\d+/links/\d+",
     r"/api/notifications/read",
     # Faz 59: Gelen Mesajlar — mesajın durumu/notu (yalnız DevKubbe'de; siteye yazılmaz) ve şimdi çek (anahtarlı GET).

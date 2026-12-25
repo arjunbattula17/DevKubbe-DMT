@@ -57,7 +57,7 @@ def _decorate(row: dict[str, Any]) -> dict[str, Any]:
 
 def _property_of(svc: Services, project_id: int) -> str:
     """Projenin Search Console mülkü: elle bağlanan, yoksa (Faz 29) İndeksleme eşitlemesinde alan adıyla eşleşen
-    mülk — ornekbagis/ornekajans gibi elle bağlanmamış ama Google hesabında doğrulanmış projeler de senkronlanır."""
+    mülk — elle bağlanmamış ama Google hesabında doğrulanmış projeler de senkronlanır."""
     svc.projects.get(project_id)  # proje yoksa ProjectNotFound (404)
     prop = svc.indexing.property_for(project_id)
     if not prop:

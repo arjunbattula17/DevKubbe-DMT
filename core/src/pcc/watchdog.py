@@ -2,7 +2,7 @@
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 """Süreç güvenliği: ebeveyn (Tauri kabuğu) ölürse çekirdek de kapanır; kapatma komutu stdin'den de gelebilir.
 
-signals/server/watchdog.py'den uyarlanmıştır. Yalnızca kabuk tarafından başlatıldığında etkinleşir
+Önceki bir projedeki denemeden uyarlandı. Yalnızca kabuk tarafından başlatıldığında etkinleşir
 (PCC_WATCHDOG=1); elle başlatılan geliştirme çekirdeği etkilenmez.
 """
 

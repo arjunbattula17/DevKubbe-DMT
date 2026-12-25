@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-"""Güvenlik denetimi 2026-11 (docs/guvenlik-denetimi-2026-11.md) düzeltmelerinin testleri.
+"""Güvenlik denetimi düzeltmelerinin testleri.
 Gerçek siteye, GitHub'a ya da Claude'a çıkılmaz; git işlemleri geçici depolarda."""
 
 from __future__ import annotations
@@ -65,10 +65,10 @@ def test_staged_secrets_allows_removing_a_secret(tmp_path: Path) -> None:
 
 
 def test_staged_secrets_ignores_header_mentioned_in_text(tmp_path: Path) -> None:
-    """2026-11-22: takvim notunda anahtar başlığının anılması Örnek Seyahat'in tüm push'larını bir hafta engelledi."""
+    """Anahtar başlığının düz metinde (ör. takvim notunda) anılması deponun push'unu engellemez."""
     work = _repo(tmp_path)
     (work / "takvim.json").write_text(
-        '{"aciklama": "APPLE_PRIVATE_KEY yalnız 27 karakter (yalnız \'-----BEGIN PRIVATE KEY-----\' satırı girilmiş)"}',
+        '{"aciklama": "ORNEK_ANAHTAR eksik (yalnız \'-----BEGIN PRIVATE KEY-----\' satırı girilmiş)"}',
         encoding="utf-8")
     body = "MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg" * 2
     (work / "sa.json").write_text('{"private_key": "-----BEGIN PRIVATE KEY-----\\n' + body + '\\n"}', encoding="utf-8")

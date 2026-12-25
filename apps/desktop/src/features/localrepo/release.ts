@@ -28,8 +28,8 @@ export const isDeadApp = (a: CoolifyApp) => a.bad && !a.deployments.length;
 /** "Yeniden dağıt" seçilebilen uygulamalar: hiç deploy edilmemiş eski/kapalı kayıtlar dışındakiler. */
 export const redeployable = (apps: CoolifyApp[]) => apps.filter((a) => !isDeadApp(a));
 
-/** Bu kadar dakikadan uzun süren deploy takılmış sayılır (normali 2-8 dk). 2026-11-23: sunucu diski dolunca Coolify'ın
- * işi build ortasında öldü, kayıt 3,5 saat "sürüyor"da kaldı; DevKubbe bunu "Deploy sürüyor" diye gösterdi. */
+/** Bu kadar dakikadan uzun süren deploy takılmış sayılır (normali 2-8 dk). Coolify'ın işi derleme ortasında ölürse
+ * (ör. sunucu diski dolunca) kayıt saatlerce "sürüyor"da kalır; bu sınır olmadan "Deploy sürüyor" görünürdü. */
 export const STUCK_MINUTES = 30;
 
 /** Takılmış deploy'un kaç dakikadır sürdüğü; takılmamışsa `null`. */

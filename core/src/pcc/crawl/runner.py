@@ -8,8 +8,9 @@ Koşu türleri
 - full: tek proje, elle başlatılır (aynı sunucu bütçesiyle).
 - pages: belirli adresler (ör. deploy sonrası değişen sayfalar).
 
-Sunucu koruması: aynı sunucudaki projeler tek bütçeyi paylaşır (polite.Budgets); devre kesici tetiklenirse o sunucu
-için mola verilir, üçüncüsünde durulur. Bot koruma sayfası (Cloudflare) art arda gelirse o projede tarama durur ve
+Sunucu koruması: aynı sunucudaki projeler tek bütçeyi paylaşır (polite.Budgets; istek kapıları doğrulama, görsel
+indirme, GEO ve güvenlik taramasıyla da ortaktır, polite.HOST_GATES); devre kesici tetiklenirse o sunucu için
+mola verilir, üçüncüsünde durulur. Bot koruma sayfası (Cloudflare) art arda gelirse o projede tarama durur ve
 sahte bulgu üretilmez. Push sonrası deploy sürerken (git izleme) proje atlanır.
 """
 
@@ -30,7 +31,7 @@ from pcc.crawl.blobstore import BlobStore
 from pcc.crawl.diff import compare, listing_churn, state_for
 from pcc.crawl.extract import EXTRACTOR_VERSION, Snapshot, extract, similarity
 from pcc.crawl.fetcher import ROBOTS_TOKEN, CrawlFetcher, FetchResult
-from pcc.crawl.polite import Budgets
+from pcc.crawl.polite import HOST_GATES, Budgets, server_key
 from pcc.crawl.robots import Robots, from_response
 from pcc.crawl.sitemap import parse_sitemap
 from pcc.i18n import tr_int
@@ -123,7 +124,7 @@ class CrawlRun:
         # değerlendirmesi yapılmaz. Nezaket bütçesi aynı.
         self.sitemaps_only = sitemaps_only
         self.budgets = Budgets(concurrency=int(s.get("crawl.concurrency")),
-                               min_interval_ms=int(s.get("crawl.min_interval_ms")))
+                               min_interval_ms=int(s.get("crawl.min_interval_ms")), gates=HOST_GATES)
         self.max_depth = int(s.get("crawl.max_depth"))
         self.max_discovered = int(s.get("crawl.max_discovered"))
         self.recheck = timedelta(hours=int(s.get("crawl.recheck_hours")))
@@ -166,7 +167,7 @@ class CrawlRun:
             prop = json.loads(gsc["config_json"]).get("property") if gsc else None
             self.svc.page_types.ensure_defaults(pid)
             out.append(ProjectRun(pid, row["name"], frozenset(hosts), f"https://{primary}/",
-                                  (row["server_ref"] or primary).lower(), prop, self.svc.page_types.list(pid)))
+                                  server_key(row, hosts), prop, self.svc.page_types.list(pid)))
         return out
 
     def _create_run_row(self) -> int:

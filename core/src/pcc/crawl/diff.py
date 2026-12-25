@@ -10,7 +10,7 @@ Değişim türleri: new · changed (alanlar) · removed · returned · redirecte
   önemli değişiklik sayılmaz.
 - Liste kartı dönüşümü: H1/H2 aynı, kelime sayısı neredeyse aynı, yalnız alt başlıklar (H3+) ve metnin bir kısmı
   değiştiyse sayfadaki "benzer turlar / son yazılar" kartları dönmüştür; başlık yapısı ve ana metin küçük değişiklik
-  sayılır. Büyük bir sitenin tur sayfalarında her gece binlerce "önemli değişiklik" bundan çıkıyordu (2026-11-11).
+  sayılır. Yoksa kart listesi olan her sayfa her gece "önemli değişiklik" üretir.
 """
 
 from __future__ import annotations

@@ -4,7 +4,8 @@
 bağlamdaki Fetcher/TlsProbe üzerinden ister (bkz. pcc.rules.fetch ile aynı desen).
 
 Güvenlik: yalnızca `trusted_hosts` içindeki (projenin kendi) host'lara istek atılır; özel/yerel ağ
-adreslerine (SSRF koruması) ve üçüncü taraf hedeflere ASLA istek atılmaz.
+adreslerine (SSRF koruması) ve üçüncü taraf hedeflere ASLA istek atılmaz. Gerçek problar `Polite…` sarmalayıcılarıyla
+sunucu bütçesinden geçer (bkz. pcc.crawl.polite): art arda gönderilmez, süren taramayla toplamı sınırı aşmaz.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
+from pcc.crawl.polite import Budgets
 from pcc.rules.fetch import USER_AGENT, is_private_host
 
 MAX_PROBE_BYTES = 64 * 1024
@@ -51,6 +53,32 @@ class HttpFetcher(Protocol):
 
 class TlsProbe(Protocol):
     def probe(self, host: str) -> TlsInfo: ...
+
+
+class PoliteHttpFetcher:
+    """Her HTTP probunu sunucu bütçesinden geçirir (devre kesicisiz, bkz. `Budgets.slot`)."""
+
+    def __init__(self, inner: HttpFetcher, budgets: Budgets, key: str) -> None:
+        self.inner = inner
+        self.budgets = budgets
+        self.key = key
+
+    def get(self, url: str, *, headers: dict[str, str] | None = None) -> ProbeResponse:
+        with self.budgets.slot(self.key):
+            return self.inner.get(url, headers=headers)
+
+
+class PoliteTlsProbe:
+    """TLS el sıkışması da sunucuya bir bağlantıdır; aynı bütçeden geçer."""
+
+    def __init__(self, inner: TlsProbe, budgets: Budgets, key: str) -> None:
+        self.inner = inner
+        self.budgets = budgets
+        self.key = key
+
+    def probe(self, host: str) -> TlsInfo:
+        with self.budgets.slot(self.key):
+            return self.inner.probe(host)
 
 
 class StubHttpFetcher:

@@ -3,7 +3,7 @@
 **Durum:** Kabul edildi (2026-10-01)
 
 ## Karar
-1. **Çekirdek PyInstaller onedir, konsol uygulaması** olarak derlenir (signals §13 dersi: onefile her
+1. **Çekirdek PyInstaller onedir, konsol uygulaması** olarak derlenir (önceki denemenin dersi: onefile her
    açılışta açılır, yavaştır ve antivirüs yanlış alarmına daha açıktır). Windowed kipte `sys.stdout=None`
    olur ve el sıkışma bozulur; pencere kabuk tarafından `CREATE_NO_WINDOW` ile gizlenir.
 2. Çekirdek Tauri `bundle.resources` ile `core\` altına kopyalanır (`binaries/pcc-core/ → core/`).
@@ -11,8 +11,8 @@
    tek satır JSON yazar: `{"event":"ready","port":…,"pid":…,"version":…,"boot_id":…}`.
 4. **Token:** kabuk her açılışta 32 baytlık rastgele token üretir; çekirdeğe `PCC_TOKEN` ortam değişkeniyle
    verir (komut satırında görünmez, çekirdek okuduktan sonra ortamdan siler), arayüze yalnızca IPC ile verir.
-   signals'taki "zaten çalışan sürece bağlan" davranışı kaldırıldı (portu ele geçiren başka bir süreç
-   trafiği alamaz).
+   Zaten çalışan sürece bağlanılmaz: yalnız kabuğun kendi başlattığı çekirdek kullanılır (portu ele geçiren
+   başka bir süreç trafiği alamaz).
 5. **Kapanış:** kabuk stdin'e `shutdown` yazar, 6 sn bekler, gerekirse öldürür. Ayrıca:
    - çekirdek ebeveyni izler (`PCC_WATCHDOG=1`, `WaitForSingleObject`),
    - çekirdek kendini `KILL_ON_JOB_CLOSE` bayraklı bir Job Object'e atar (alt süreçler — ileride claude,

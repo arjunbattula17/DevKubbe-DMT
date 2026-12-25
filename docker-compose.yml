@@ -1,7 +1,10 @@
-# PCC merkezi sunucusu (Coolify ya da herhangi bir Docker sunucusu).
+# DevKubbe merkezi sunucusu (Coolify ya da herhangi bir Docker sunucusu). English guide: docs/self-hosting.md
 # - TLS'i ters vekil (Coolify'da Traefik) sonlandırır; konteyner yalnızca iç ağda 8080'i dinler, port yayınlanmaz.
 # - Zorunlu ortam değişkenleri: PCC_PUBLIC_URL, PCC_SECRET_KEY (ayrıntı: docs/self-hosting.md).
 # - Veri tek bir birimde (/srv/pcc): veritabanı, yedekler, loglar, eski GSC kopyaları. Birim YEDEKLENMELİDİR.
+# - Başlatma: docker compose up -d --wait (sağlık denetimi yeşil olunca döner).
+# - Kaynaktan derlenir. Yayınlanmış hazır imaj için aşağıdaki `build:` bölümünü silin ve var olan `image:` satırını
+#   ghcr.io/kubilaytinmaz/devkubbe:<sürüm> yapın.
 # Yerel deneme için: docker compose -f docker-compose.yml -f docker-compose.yerel.yml up --build
 
 services:
@@ -22,7 +25,15 @@ services:
       # X-Forwarded-For'un en soldaki (istemcinin uydurabildiği) değerini alır ve IP başına giriş sınırı aşılır.
       # Bu ağlarla en sağdan ilk güvenilmeyen adres = Traefik'in eklediği gerçek istemci IP'si.
       PCC_FORWARDED_ALLOW_IPS: ${PCC_FORWARDED_ALLOW_IPS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      # İsteğe bağlı olanlar; boş değer verilmemiş sayılır (docs/self-hosting.md, "Environment variables").
       PCC_ALLOWED_ORIGINS: ${PCC_ALLOWED_ORIGINS:-}
+      PCC_ALLOWED_HOSTS: ${PCC_ALLOWED_HOSTS:-}
+      PCC_WEB_DIR: ${PCC_WEB_DIR:-}
+      PCC_EGRESS_ALLOW: ${PCC_EGRESS_ALLOW:-}
+      PCC_SECRET_KEY_FILE: ${PCC_SECRET_KEY_FILE:-}
+      PCC_UPDATES_DIR: ${PCC_UPDATES_DIR:-}
+      # Komut satırı ve açılış iletilerinin dili: tr ya da en (boş = İngilizce).
+      PCC_LANG: ${PCC_LANG:-}
       # Uygulamanın saat dilimi Ayarlar > Genel (app.timezone) ile seçilir; boşsa bu değer kullanılır.
       TZ: ${TZ:-UTC}
     volumes:

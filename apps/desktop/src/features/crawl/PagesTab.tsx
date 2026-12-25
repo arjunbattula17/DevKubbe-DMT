@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { once, sayi } from "@/lib/format";
 import { PageStateBadge, StartCrawlButton } from "./shared";
 
-/** "Tüm durumlar (9.839)": sayaçlar gelmeden sayı yazılmaz. */
+/** "Tüm durumlar (1.000)": sayaçlar gelmeden sayı yazılmaz. */
 function withTotal(label: string, counts: Record<string, number> | undefined) {
   return counts ? `${label} (${sayi(Object.values(counts).reduce((a, b) => a + b, 0))})` : label;
 }

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 //! Python çekirdeğinin (pcc-core) yaşam döngüsü.
-//! signals/app/src-tauri/src/sidecar.rs'den uyarlanmıştır; güvenlik düzeltmeleri:
+//! Önceki bir projedeki denemeden uyarlandı; burada geçerli güvenlik kuralları:
 //! - Her açılışta 32 baytlık rastgele token; çekirdeğe ORTAM DEĞİŞKENİYLE verilir (komut satırında görünmez),
 //!   arayüze yalnızca IPC ile verilir (URL'de / depolamada tutulmaz).
-//! - "Zaten çalışan bir sürece bağlan" davranışı YOKTUR: port, çekirdeğin stdout el sıkışmasından okunur.
+//! - Zaten çalışan sürece bağlanılmaz (portu ele geçiren başka bir süreç trafiği alamaz): port, kabuğun başlattığı
+//!   çekirdeğin stdout el sıkışmasından okunur.
 //! - Kapanış: stdin'e "shutdown" → 6 sn bekle → gerekirse öldür. Çıkış kodu 75 = yeniden başlatma isteği.
 
 use std::fs::OpenOptions;

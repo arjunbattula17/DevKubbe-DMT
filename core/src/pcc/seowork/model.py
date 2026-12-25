@@ -48,7 +48,7 @@ LINK_STATUS_TR = {
 LINK_RELS = ("takipli", "takipsiz", "bilinmiyor")
 LINK_REL_TR = {"takipli": "Takipli (dofollow)", "takipsiz": "Takipsiz (nofollow)", "bilinmiyor": "Bilinmiyor"}
 LINK_SOURCES = ("elle", "backlink_bot", "web_arama")
-LINK_SOURCE_TR = {"elle": "Elle", "backlink_bot": "Backlink botu", "web_arama": "Web araması"}
+LINK_SOURCE_TR = {"elle": "Elle", "backlink_bot": "CSV", "web_arama": "Web araması"}
 
 TITLE_MAX = 200
 DESCRIPTION_MAX = 20000
@@ -57,5 +57,5 @@ NOTE_MAX = 4000
 EVIDENCE_MAX = 1000
 URL_MAX = 2000
 LINK_TEXT_MAX = 500
-IMPORT_MAX = 1024 * 1024  # takip.csv metni (bot dosyaları ~60 KB)
+IMPORT_MAX = 1024 * 1024  # yayın yerleri CSV'sinin metni
 IMPORT_ROWS_MAX = 2000

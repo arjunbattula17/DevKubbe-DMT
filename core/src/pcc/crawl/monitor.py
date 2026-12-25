@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 from pcc.crawl.alerts import SiteAlerts
 from pcc.crawl.fetcher import USER_AGENT, CrawlFetcher
+from pcc.crawl.polite import server_key, shared_budgets
 from pcc.timeutil import iso, now_iso, utcnow
 
 if TYPE_CHECKING:
@@ -39,8 +40,8 @@ _GIT_HEAD = re.compile(rb"^(ref: refs/|[0-9a-f]{40}\s*$)")
 
 
 def _active_projects(svc: Services) -> list[dict[str, Any]]:
-    return svc.db.query("SELECT id, name, primary_domain FROM projects WHERE status='active' AND primary_domain IS NOT"
-                        " NULL ORDER BY id")
+    return svc.db.query("SELECT id, name, primary_domain, server_ref FROM projects WHERE status='active'"
+                        " AND primary_domain IS NOT NULL ORDER BY id")
 
 
 def uptime_client() -> Any:
@@ -54,17 +55,19 @@ def uptime_job(ctx: JobContext) -> dict[str, Any]:
     svc = ctx.svc
     alerts = SiteAlerts(svc)
     results = {}
+    budgets = shared_budgets(svc.settings)
     with uptime_client() as client:
         for p in _active_projects(svc):
             url = f"https://{p['primary_domain']}/"
-            t0 = time.monotonic()
             status, error = None, None
-            try:
-                with client.stream("GET", url) as r:
-                    status = r.status_code
-            except Exception as exc:
-                error = f"ulaşılamadı: {type(exc).__name__}"
-            elapsed = int((time.monotonic() - t0) * 1000)
+            with budgets.slot(server_key(p)):   # aynı sunucudaki siteler art arda sorulmaz; bekleme süreye girmez
+                t0 = time.monotonic()
+                try:
+                    with client.stream("GET", url) as r:
+                        status = r.status_code
+                except Exception as exc:
+                    error = f"ulaşılamadı: {type(exc).__name__}"
+                elapsed = int((time.monotonic() - t0) * 1000)
             ok = status is not None and status < 500
             with svc.db.tx() as c:
                 c.execute("INSERT INTO uptime_checks(project_id, checked_at, url, status, ok, elapsed_ms, error)"
@@ -106,9 +109,11 @@ def tls_job(ctx: JobContext) -> dict[str, Any]:
     svc = ctx.svc
     alerts = SiteAlerts(svc)
     checked = 0
+    budgets = shared_budgets(svc.settings)
     for p in _active_projects(svc):
         host = p["primary_domain"]
-        not_after, issuer, error = cert_not_after(host)
+        with budgets.slot(server_key(p)):
+            not_after, issuer, error = cert_not_after(host)
         with svc.db.tx() as c:
             c.execute("INSERT INTO tls_status(project_id, host, checked_at, not_after, issuer, error)"
                       " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(project_id, host) DO UPDATE SET"

@@ -74,10 +74,23 @@ user, agent owner or job starter). Terminal keystrokes and output are deliberate
 
 ## Crawler politeness
 
-GET only, robots.txt honoured (`projectcontrolcenter` and `*` groups, also after redirects to a new host), honest
-User-Agent, no cookies or credentials, per-host budget of 2 concurrent requests and ≥1000 ms between starts, full crawls
-only in the night window. Open-file probes (`/.env`, `/.git/HEAD`) never store content: only status, size and SHA-256.
-Increasing the budget is a user decision.
+**The page crawler** sends GET requests only, honours robots.txt (`projectcontrolcenter` and `*` groups, also after
+redirects to a new host), names itself in the User-Agent and sends no cookies or credentials. Per host at most 2 requests
+run at the same time and at least 1000 ms lie between two request starts. Raising this is the maintainer's decision.
+
+**When it runs.** Scheduled full crawls run in the night window. The first crawl of a new project and every crawl you start
+run right away. During the day DevKubbe checks the home page and SSL, re-checks pages after a push or deploy, and every few
+hours downloads new images.
+
+**Other visits to your sites** use the same per-host limits but differ in one point each:
+
+- *Security check* (weekly): asks for about 15 addresses that should not be public, such as `/.env` or `/.git/HEAD`,
+  regardless of robots.txt. Only status, size and SHA-256 are kept, never the content.
+- *AI crawler access* (weekly): requests the home page with the names of known AI crawlers to see which ones your site
+  blocks. The User-Agent also says that DevKubbe is simulating them.
+- *Home page, SSL, images and re-checks* are requested directly, without reading robots.txt first: the addresses come from
+  your project or from a page that was crawled.
+- *Rule Lab* may send HEAD requests to the address you enter.
 
 ## Google UI automation (experimental)
 
@@ -86,6 +99,10 @@ default (`experimental.chrome_automation`) and requires confirmation, because au
 Google's terms and could get an account restricted. When on: a dedicated Chrome profile over the DevTools protocol;
 navigation limited to the relevant consoles; no form filling or typing; the only clicks are those two buttons after
 your action. On a server only an admin can grant the `chrome-gsc` capability.
+
+The same switch covers check calendar items in `panel` mode: there a Claude session works in web panels (Search Console,
+Bing, Coolify…) through a browser MCP server **you** configured, in a browser where **you** are signed in, and it may click.
+Without the switch these items are not started.
 
 ## Claude Code guardrails
 
@@ -120,6 +137,21 @@ Installers are signed with a Tauri updater key; the public key is compiled into 
 before installation. Session tokens are never sent to a public update source. The optional update server only accepts
 signed packages with a version not older than the current one ([update-server.md](update-server.md)). There is no
 commercial Authenticode certificate yet, so SmartScreen may warn on first install.
+
+## Network connections
+
+DevKubbe has no telemetry, no analytics and no account. This is everything it connects to:
+
+| To | When | Why |
+|---|---|---|
+| Your own sites | See [Crawler politeness](#crawler-politeness) | Checks |
+| `1.1.1.1:443`, then `8.8.8.8:53` | Every 30 seconds, opens and closes a TCP connection, sends nothing | Tells "the site is down" from "this computer is offline" (setting `network.probe_hosts`; an empty list means offline) |
+| `github.com` (release file `latest.json`) | At start-up and every 30 minutes, desktop app | New version? No token or identifier is sent. A fork or a custom build uses its own address |
+| Services you connected (Google, Bing, Yandex, GitHub, Coolify, app stores, hosting panels, your site inboxes) | On their schedules and when you ask | Their data |
+| News sources you switched on | On schedule | News Radar |
+| `127.0.0.1:11434` | Only if local AI is on | Ollama |
+
+AI command-line tools (Claude Code, Codex…) are separate programs with their own connections and terms.
 
 ## Data handling rules
 

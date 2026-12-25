@@ -11,7 +11,8 @@ import pytest
 from conftest import make_fake_gsc_db
 from pcc.discovery import apply_suggestions, build_suggestions, inspect_repo
 from pcc.i18n import locative, tr_dec
-from pcc.services import Services
+from pcc.paths import AppPaths
+from pcc.services import RuntimeConfig, Services
 
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git kurulu değil (keşif masaüstü özelliğidir)")
 
@@ -121,6 +122,36 @@ def test_saglik_kapali_plan_yesil_gosterilmez(svc: Services) -> None:
     assert by_key["backup"]["status"] == "warning"
     assert "kapalı plan: Zamanlanmış veritabanı yedeği" in by_key["backup"]["detail_tr"]
     assert by_key["crawler"]["label_tr"] == "Tarayıcı"
+
+
+def test_yeni_kurulum_saglikli_acilir(paths: AppPaths, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hiçbir ayara dokunulmamış yeni kurulum "uyarı" göstermez: varsayılanı kapalı plan "elle kapatıldı" sayılmaz, ilk
+    yedek sırası gelmeden eksik sayılmaz. İlk yedek alınamadıysa uyarı yine çıkar."""
+    import time
+    from types import SimpleNamespace
+
+    from pcc.timeutil import now_iso
+
+    monkeypatch.setattr("pcc.health.shutil.disk_usage", lambda _p: SimpleNamespace(free=100 * 1024**3))
+    s = Services(paths, RuntimeConfig(boot_id="testboot0003", token="t" * 24, dev=False, port=18767))
+    s.init_storage()
+    try:
+        s.scheduler.ensure_defaults()
+        s.worker.last_tick = s.scheduler.last_tick = time.time()
+        off = {r["key"] for r in s.scheduler.list() if not r["enabled"]}
+        assert "appstore.console" in off and all(r["setting_key"] for r in s.scheduler.list() if not r["enabled"])
+        report = s.health.report()
+        assert [c["key"] for c in report["checks"] if c["status"] in ("warning", "error")] == []
+        assert report["overall"] == "ok"
+        backup = next(c for c in report["checks"] if c["key"] == "backup")
+        assert backup["status"] == "not_configured"  # ölçülmedi: yeşil değil
+        with s.db.tx() as c:
+            c.execute("UPDATE schedules SET last_run_at=? WHERE key='backup.scheduled'", (now_iso(),))
+        report = s.health.report()
+        assert next(c for c in report["checks"] if c["key"] == "backup")["status"] == "warning"
+        assert report["overall"] == "warning"
+    finally:
+        s.db.close_all()
 
 
 def test_saglik_yeni_denetimler_olculmeyeni_yesil_gostermez(svc: Services) -> None:

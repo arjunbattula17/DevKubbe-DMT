@@ -22,8 +22,8 @@ from pcc.timeutil import now_iso, pacific_date
 from test_claude_fix import _claude_cli_present  # noqa: F401 — Claude CLI taklidi (autouse; CI'da claude yok)
 
 PROPERTY = "https://www.ornek.test/"
-SLUG = "hacerul-esved"
-SOURCE = "web/blogs/hacerul-esved.md"
+SLUG = "ornek-konu"
+SOURCE = "web/blogs/ornek-konu.md"
 PAGE = f"https://www.ornek.test/blog/{SLUG}"
 
 
@@ -74,19 +74,19 @@ def test_decide_snippet_ctr_endeksi_dustuyse_karisik() -> None:
 
 
 # ==== ters yama ====
-DIFF = """diff --git a/web/blogs/hacerul-esved.md b/web/blogs/hacerul-esved.md
+DIFF = """diff --git a/web/blogs/ornek-konu.md b/web/blogs/ornek-konu.md
 index 111..222 100644
---- a/web/blogs/hacerul-esved.md
-+++ b/web/blogs/hacerul-esved.md
+--- a/web/blogs/ornek-konu.md
++++ b/web/blogs/ornek-konu.md
 @@ -1,4 +1,4 @@
  ---
 -title: "Eski başlık"
-+title: "Hacerülesved nedir? Yeri ve tarihi"
- slug: hacerul-esved
++title: "Örnek konu nedir? Kısa açıklama"
+ slug: ornek-konu
  ---
 """
-BEFORE = '---\ntitle: "Eski başlık"\nslug: hacerul-esved\n---\nGövde\n'
-AFTER = '---\ntitle: "Hacerülesved nedir? Yeri ve tarihi"\nslug: hacerul-esved\n---\nGövde\n'
+BEFORE = '---\ntitle: "Eski başlık"\nslug: ornek-konu\n---\nGövde\n'
+AFTER = '---\ntitle: "Örnek konu nedir? Kısa açıklama"\nslug: ornek-konu\n---\nGövde\n'
 
 
 def test_reverse_apply_lf_ve_crlf() -> None:
@@ -99,7 +99,7 @@ def test_reverse_apply_lf_ve_crlf() -> None:
 
 def test_reverse_apply_dosya_degistiyse_yazmaz() -> None:
     with pytest.raises(RevertConflict):
-        reverse_apply(AFTER.replace("Yeri ve tarihi", "Başka"), DIFF, SOURCE)
+        reverse_apply(AFTER.replace("Kısa açıklama", "Başka"), DIFF, SOURCE)
     with pytest.raises(RevertConflict):
         reverse_apply(AFTER, DIFF, "baska/dosya.md")
 
@@ -169,8 +169,8 @@ def _seed_candidate(svc: Services, pid: int, *, end: date) -> None:
     _page_daily(svc, pid, PAGE + "#tarihi", days[:5], 1, 4, 2.0)  # #bölüm aynı sayfadır
     _site(svc, pid, days)
     start, stop = days[0], end.isoformat()
-    _page_query(svc, pid, start, stop, PAGE, "hacerül esved", 2, 500, 1.5)
-    _page_query(svc, pid, start, stop, PAGE + "#tarihi", "hacerülesved nerede", 1, 40, 2.0)
+    _page_query(svc, pid, start, stop, PAGE, "örnek konu", 2, 500, 1.5)
+    _page_query(svc, pid, start, stop, PAGE + "#tarihi", "örnek konu nerede", 1, 40, 2.0)
     # Blogda olmayan ve az gösterimli sayfalar aday olmaz.
     _page_daily(svc, pid, "https://www.ornek.test/turlar", days, 0, 30, 2.0)
     _post(svc, pid, "az-okunan", "web/blogs/az-okunan.md")
@@ -188,7 +188,7 @@ def test_adaylar_sayfa_bazinda_birlesir_ve_bloga_sinirli(svc: Services) -> None:
     assert c["page_key"] == f"/blog/{SLUG}" and c["source_file"] == SOURCE
     assert c["impressions"] == 28 * 20 + 5 * 4 and c["clicks"] == 5
     assert c["expected_clicks"] > 0 and 0 < c["win_prob"] < 1
-    assert [q["query"] for q in c["queries"]] == ["hacerül esved", "hacerülesved nerede"]
+    assert [q["query"] for q in c["queries"]] == ["örnek konu", "örnek konu nerede"]
     assert out["skipped"]["not_blog"] == 1 and out["skipped"]["low_data"] == 1
 
 
@@ -336,7 +336,7 @@ def test_geri_alma_tutmazsa_dosyaya_dokunmaz(svc: Services, lab: dict[str, Any])
     res = _start(svc, lab)
     lab["fake"].finish(res["run_id"])
     _go_live(svc, lab, res["experiment_id"], "bad0002")
-    changed = AFTER.replace("Yeri ve tarihi", "Elle değişti")
+    changed = AFTER.replace("Kısa açıklama", "Elle değişti")
     (lab["repo"] / SOURCE).write_text(changed, encoding="utf-8")
     out = svc.growth.request_revert(res["experiment_id"])
     assert out["state"] == model.MEASURING and "Otomatik geri alınamadı" in (out["warning_tr"] or "")
@@ -383,7 +383,7 @@ def test_ortak_kayit_dosyasinda_icerik_govde_dosyasinda_denenir(svc: Services, t
     days = _days(date(2026, 10, 23), 28)
     _page_daily(svc, pid, PAGE, days, 0, 30, 8.0)  # 8. sıra, tık yok: iki eylemin de adayı
     _site(svc, pid, days)
-    _page_query(svc, pid, days[0], "2026-11-20", PAGE, "hacer", 50, 800, 8.0)
+    _page_query(svc, pid, days[0], "2026-11-20", PAGE, "örnek", 50, 800, 8.0)
     (tmp_path / "blog-content").mkdir()
     (tmp_path / "blog-content" / f"{SLUG}.md").write_text("Gövde", encoding="utf-8")
     clear_cache()
@@ -431,7 +431,7 @@ def test_olcum_sayfa_varyantlarini_birlestirir(svc: Services) -> None:
     pid = _project(svc)
     days = _days(date(2026, 10, 1), 3)
     _page_daily(svc, pid, PAGE, days, 1, 10, 2.0)
-    _page_daily(svc, pid, "https://ornek.test/blog/hacerul-esved/", days, 1, 10, 4.0)
+    _page_daily(svc, pid, "https://ornek.test/blog/ornek-konu/", days, 1, 10, 4.0)
     _page_daily(svc, pid, PAGE + "#bolum", days, 1, 10, 3.0)
     _page_daily(svc, pid, PAGE + "-2", days, 9, 90, 1.0)  # başka yazı
     pages = measure.page_variants(svc.db, pid, PROPERTY, f"/blog/{SLUG}")
@@ -559,20 +559,25 @@ def test_kaynak_bulucu_html_md_ortak_ts_ve_belirsiz(tmp_path: Path) -> None:
     from pcc.growth.sourcefind import clear_cache, find_sources
 
     (tmp_path / "blog").mkdir()
-    (tmp_path / "blog" / "acil-kurye.html").write_text("<title>x</title>", encoding="utf-8")
+    (tmp_path / "blog" / "ornek-hizmet.html").write_text("<title>x</title>", encoding="utf-8")
     (tmp_path / "content" / "articles").mkdir(parents=True)
-    md = tmp_path / "content" / "articles" / "umre-dualari.md"
-    md.write_text("---\nslug: umre-dualari\n---\n", encoding="utf-8")
+    md = tmp_path / "content" / "articles" / "ornek-makale.md"
+    md.write_text("---\nslug: ornek-makale\n---\n", encoding="utf-8")
     (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "dualar.ts").write_text("export const a = [{ slug: 'yolculuk-duasi' }]", encoding="utf-8")
-    (tmp_path / "src" / "related.ts").write_text("const r = ['yolculuk-duasi', 'iki-yerde']", encoding="utf-8")
+    (tmp_path / "src" / "kayitlar.ts").write_text("export const a = [{ slug: 'ortak-kayit' }]", encoding="utf-8")
+    (tmp_path / "src" / "related.ts").write_text("const r = ['ortak-kayit', 'iki-yerde']", encoding="utf-8")
     (tmp_path / "src" / "baska.ts").write_text("const r = ['iki-yerde']", encoding="utf-8")
     (tmp_path / "node_modules").mkdir()
     (tmp_path / "node_modules" / "veritabani.ts").write_text("slug: 'db-yazisi'", encoding="utf-8")
+    # `semrush/` yalnız kökte atlanır (araştırma verisi); alt klasördeki aynı adlı klasör yazı barındırabilir.
+    for folder in (tmp_path / "semrush", tmp_path / "src" / "semrush"):
+        folder.mkdir()
+        (folder / "alt-klasor.md").write_text("metin", encoding="utf-8")
     clear_cache()
-    got = find_sources(tmp_path, ["acil-kurye", "umre-dualari", "yolculuk-duasi", "iki-yerde", "db-yazisi"])
-    assert got == {"acil-kurye": "blog/acil-kurye.html", "umre-dualari": "content/articles/umre-dualari.md",
-                   "yolculuk-duasi": "src/dualar.ts"}
+    got = find_sources(tmp_path, ["ornek-hizmet", "ornek-makale", "ortak-kayit", "iki-yerde", "db-yazisi",
+                                  "alt-klasor"])
+    assert got == {"ornek-hizmet": "blog/ornek-hizmet.html", "ornek-makale": "content/articles/ornek-makale.md",
+                   "ortak-kayit": "src/kayitlar.ts", "alt-klasor": "src/semrush/alt-klasor.md"}
 
 
 def test_veritabanli_gorunen_sitede_dosyasi_bulunan_yazi_aday_olur(svc: Services, tmp_path: Path,
@@ -583,7 +588,7 @@ def test_veritabanli_gorunen_sitede_dosyasi_bulunan_yazi_aday_olur(svc: Services
     now = now_iso()
     with svc.db.tx() as c:  # crawl_only: kaynak dosyası Blog Merkezi'nde bilinmiyor
         c.execute("INSERT INTO blog_posts(project_id, slug, title, status, url_path, source_file, source_hash,"
-                  " first_seen_at, last_seen_at) VALUES (?, ?, 'Hacer', 'published', ?, NULL, 'x', ?, ?)",
+                  " first_seen_at, last_seen_at) VALUES (?, ?, 'Örnek konu', 'published', ?, NULL, 'x', ?, ?)",
                   (pid, SLUG, f"/blog/{SLUG}", now, now))
     _seed_candidate(svc, pid, end=date(2026, 11, 20))
     (tmp_path / "blog").mkdir()
@@ -625,27 +630,27 @@ def test_yazi_klasorundeki_sayfa_tarama_siniflamasindan_bagimsiz_yazi_sayilir(sv
     pid = _project(svc)
     now = now_iso()
     with svc.db.tx() as c:
-        for path, ptype in (("/rehber/darussifa", "other"), ("/sehirler/konya", "other"), ("/rehber", "blog_index")):
+        for path, ptype in (("/rehber/ornek-yer", "other"), ("/sehirler/konya", "other"), ("/rehber", "blog_index")):
             c.execute("INSERT INTO pages(project_id, url, path, page_type, state, first_seen_at, last_seen_at)"
                       " VALUES (?, ?, ?, ?, 'ok', ?, ?)", (pid, f"https://www.ornek.test{path}", path, ptype, now, now))
     posts = cand.blog_posts(svc.db, pid)
-    assert sorted(posts) == ["/rehber/darussifa"]
+    assert sorted(posts) == ["/rehber/ornek-yer"]
 
 
-# ==== Faz 81: çok dilli site (Örnek Gezi) ====
+# ==== Faz 81: çok dilli site ====
 def _multilingual_repo(root: Path) -> None:
-    """Örnek Gezi düzeni: yazı her dilin klasöründe, dosya adı kısa addan farklı, kısa ad ön bilgide."""
-    base = root / "src" / "lib" / "semrush"
+    """Çok dilli düzen: yazı her dilin klasöründe, dosya adı kısa addan farklı, kısa ad ön bilgide."""
+    base = root / "content"
     for loc in ("ar", "en"):
         (base / f"articles-{loc}").mkdir(parents=True)
-        (base / f"articles-{loc}" / f"{loc}-istanbul-hava.md").write_bytes(
-            f'---\r\nslug: "istanbul-hava"\r\ntitle: "{loc}"\r\n---\r\nmetin\r\n'.encode())
+        (base / f"articles-{loc}" / f"{loc}-ornek-yazi.md").write_bytes(
+            f'---\r\nslug: "ornek-yazi"\r\ntitle: "{loc}"\r\n---\r\nmetin\r\n'.encode())
     (base / "articles-archive" / "en").mkdir(parents=True)
     (base / "articles-archive" / "en" / "en-eski-yazi.md").write_text('---\nslug: "eski-yazi"\n---\n', encoding="utf-8")
-    (base / "articles-manifest.json").write_text('[{"slug": "istanbul-hava"}]', encoding="utf-8")
+    (base / "articles-manifest.json").write_text('[{"slug": "ornek-yazi"}]', encoding="utf-8")
     (root / "audit-report.json").write_text('[{"slug": "eski-yazi"}]', encoding="utf-8")
     (root / "semrush").mkdir()  # kökteki semrush/ araştırma verisidir
-    (root / "semrush" / "istanbul-hava.md").write_text("rapor", encoding="utf-8")
+    (root / "semrush" / "ornek-yazi.md").write_text("rapor", encoding="utf-8")
 
 
 def test_kaynak_bulucu_cok_dilli_sitede_sayfanin_dilindeki_dosyayi_secer(tmp_path: Path) -> None:
@@ -655,17 +660,17 @@ def test_kaynak_bulucu_cok_dilli_sitede_sayfanin_dilindeki_dosyayi_secer(tmp_pat
     clear_cache()
     both = frozenset({"en", "tr"})
     # Öneksiz adres varsayılan dil (Arapça): önek olarak kullanılan İngilizce/Türkçe dosyası seçilmez.
-    assert find_sources(tmp_path, ["istanbul-hava"], prefixed=both) == {
-        "istanbul-hava": "src/lib/semrush/articles-ar/ar-istanbul-hava.md"}
-    assert find_sources(tmp_path, ["istanbul-hava"], locale="en", prefixed=both) == {
-        "istanbul-hava": "src/lib/semrush/articles-en/en-istanbul-hava.md"}
+    assert find_sources(tmp_path, ["ornek-yazi"], prefixed=both) == {
+        "ornek-yazi": "content/articles-ar/ar-ornek-yazi.md"}
+    assert find_sources(tmp_path, ["ornek-yazi"], locale="en", prefixed=both) == {
+        "ornek-yazi": "content/articles-en/en-ornek-yazi.md"}
     # Türkçe dosya yok: başka dilin dosyası ya da dil işaretsiz liste dosyası seçilmez.
-    assert find_sources(tmp_path, ["istanbul-hava"], locale="tr", prefixed=both) == {}
+    assert find_sources(tmp_path, ["ornek-yazi"], locale="tr", prefixed=both) == {}
     # Arşivlenmiş yazı ve kökteki rapor kaynak değildir.
     assert find_sources(tmp_path, ["eski-yazi"], locale="en", prefixed=both) == {}
     assert url_locale("/en/blog/x") == "en" and url_locale("/blog/x") is None and url_locale("/en") is None
-    assert path_locale("src/lib/semrush/articles-en/en-x.md") == "en" and path_locale("content/x.ar.md") == "ar"
-    assert path_locale("src/lib/semrush/articles-archive/x.md") is None and path_locale("blog/x.md") is None
+    assert path_locale("content/articles-en/en-x.md") == "en" and path_locale("content/x.ar.md") == "ar"
+    assert path_locale("content/articles-archive/x.md") is None and path_locale("blog/x.md") is None
 
 
 def test_cok_dilli_sitede_her_dil_kendi_dosyasiyla_aday_olur(svc: Services, tmp_path: Path,
@@ -679,22 +684,22 @@ def test_cok_dilli_sitede_her_dil_kendi_dosyasiyla_aday_olur(svc: Services, tmp_
     days = _days(end - timedelta(days=28), 28)
     _site(svc, pid, days)
     with svc.db.tx() as c:  # veritabanlı görünen site: yazılar taramadan; dil kopyası taramada "other" olabilir
-        for path, ptype in (("/blog/istanbul-hava", "blog_article"), ("/en/blog/istanbul-hava", "other"),
-                            ("/tr/blog/istanbul-hava", "blog_article")):
+        for path, ptype in (("/blog/ornek-yazi", "blog_article"), ("/en/blog/ornek-yazi", "other"),
+                            ("/tr/blog/ornek-yazi", "blog_article")):
             c.execute("INSERT INTO pages(project_id, url, path, page_type, state, first_seen_at, last_seen_at)"
                       " VALUES (?, ?, ?, ?, 'ok', ?, ?)", (pid, f"https://www.ornek.test{path}", path, ptype, now, now))
-    for path in ("/blog/istanbul-hava", "/en/blog/istanbul-hava", "/tr/blog/istanbul-hava"):
+    for path in ("/blog/ornek-yazi", "/en/blog/ornek-yazi", "/tr/blog/ornek-yazi"):
         page = f"https://www.ornek.test{path}"
         _page_daily(svc, pid, page, days, 0, 20, 1.5)
-        _page_query(svc, pid, days[0], end.isoformat(), page, "istanbul weather", 0, 560, 1.5)
+        _page_query(svc, pid, days[0], end.isoformat(), page, "example article", 0, 560, 1.5)
     _multilingual_repo(tmp_path)
     clear_cache()
     monkeypatch.setattr(svc.growth, "_repo", lambda project_id: tmp_path)
     out = svc.growth.candidates(pid)
     got = {(c["page_key"], c["action"]): (c["source_file"], c["lang"]) for c in out["candidates"]}
     assert got == {
-        ("/blog/istanbul-hava", "snippet"): ("src/lib/semrush/articles-ar/ar-istanbul-hava.md", "ar"),
-        ("/en/blog/istanbul-hava", "snippet"): ("src/lib/semrush/articles-en/en-istanbul-hava.md", "en"),
+        ("/blog/ornek-yazi", "snippet"): ("content/articles-ar/ar-ornek-yazi.md", "ar"),
+        ("/en/blog/ornek-yazi", "snippet"): ("content/articles-en/en-ornek-yazi.md", "en"),
     }
     assert out["skipped"]["no_file"] == 1  # Türkçe yazı veritabanında (dosyası yok)
     ar = next(c for c in out["candidates"] if c["lang"] == "ar")
@@ -755,7 +760,7 @@ def test_mevsimsel_yazi_donem_yaklasirken_denenmez() -> None:
     assert guards.seasonal_block(ramazan, date(2026, 6, 1)) is None
     kurban = [{"query": "kurban bayramı ne zaman", "impressions": 500}]
     assert guards.seasonal_block(kurban, date(2026, 11, 23)) is not None    # Hac 2027-05-13, 120 gün önceden
-    assert guards.seasonal_block([{"query": "hacerül esved", "impressions": 500}], date(2026, 11, 23)) is None
+    assert guards.seasonal_block([{"query": "örnek konu", "impressions": 500}], date(2026, 11, 23)) is None
 
 
 def test_karar_ana_sorgularda_sira_dususu() -> None:
@@ -957,7 +962,7 @@ def test_zararli_deneyin_geri_almasi_sonraki_turda_yeniden_denenir(svc: Services
     res = _start(svc, lab)
     lab["fake"].finish(res["run_id"])
     _go_live(svc, lab, res["experiment_id"], "harm001")
-    changed = AFTER.replace("Yeri ve tarihi", "Elle değişti")
+    changed = AFTER.replace("Kısa açıklama", "Elle değişti")
     (lab["repo"] / SOURCE).write_text(changed, encoding="utf-8")
     exp = svc.growth._load(res["experiment_id"])
     svc.growth._set(exp, "decided", "Zararlı", verdict="zararli", verdict_tr="28 günde ~20 tık kaybı")
