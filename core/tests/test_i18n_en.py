@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -85,3 +86,29 @@ def test_api_hatasi_istenen_dilde(client: TestClient, catalog: None) -> None:
 def test_istem_dil_yonergesi() -> None:
     assert i18n.prompt_language("") == "" and i18n.prompt_language("tr") == ""
     assert i18n.prompt_language("en").startswith("LANGUAGE:")
+
+
+@pytest.mark.parametrize(("tr", "en"), [
+    ("Title çok kısa: 8 karakter (önerilen 25–65)", "Title too short: 8 characters (recommended 25–65)"),
+    ("Ana içerikte 0 farklı iç bağlantı (en az 3)", "Main content: 0 different internal links (at least 3)"),
+    ("Canonical sorunlu: https değil", "Canonical problem: not https"),
+    ("'og:title' meta etiketi yok; 'og:image' meta etiketi yok",
+     "The 'og:title' meta tag is missing; The 'og:image' meta tag is missing"),
+])
+def test_birlesik_kural_mesajlari(tr: str, en: str) -> None:
+    """Parçalardan kurulan kural mesajı parça parça çevrilir; genel "{} yok" kalıbı hepsini yutmaz."""
+    assert i18n.translate(tr, "en") == en
+
+
+def test_hazir_kurallarin_urettigi_mesajlarda_turkce_kalmaz() -> None:
+    """Kural takımının ürettiği her mesaj İngilizce istemcide çevrilmiş görünür (örnek sayfanın kendi metni hariç)."""
+    from pcc.rules import selftest
+
+    page_text = ("umre", "Bölüm", "ümre", "Giriş", "Fiyat tablosu", "özel")
+    left = set()
+    for case in selftest.load_suite():
+        _, out, _ = selftest.run_case(case)
+        text = i18n.translate(out.message or "", "en")
+        if re.search("[çğışöüÇĞİŞÖÜ]", text) and not any(w.lower() in text.lower() for w in page_text):
+            left.add(text)
+    assert not left

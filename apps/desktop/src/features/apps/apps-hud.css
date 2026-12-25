@@ -11,6 +11,30 @@
 .hud-apps [data-tone="bad"] { --c: var(--hud-red); }
 .hud-apps [data-tone="none"] { --c: var(--hud-dim); }
 
+/* Android ve iOS: durum renklerinden ayrı iki renk; koyu zeminde ve renk körlüğünde de ayrılır (dataviz doğrulaması) */
+.hud-apps { --app-android: #6aa812; --app-ios: #5b8def; }
+.hud-apps [data-platform="android"] { --p: var(--app-android); }
+.hud-apps [data-platform="ios"] { --p: var(--app-ios); }
+.app-plat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--hud-bg);
+  background: var(--p);
+}
+.app-plat svg { width: 12px; height: 12px; }
+/* alt alta dizilen etiketler aynı genişlikte: yanındaki adlar hizalı başlar */
+.app-row .app-plat, .app-att .app-plat, .app-split .app-plat, .hud-proj .app-plat { min-width: 4.6rem; }
+
 .app-msg { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--hud-teal); margin-top: 8px; }
 
 /* ---- filo halkası: dilimler tonlara göre, ortada toplam ------------------------------------------------------------ */
@@ -52,6 +76,17 @@
 .app-tele-row b[data-off="true"] { font-size: 11px; font-weight: 500; color: var(--hud-dim); text-shadow: none; }
 .app-tele-row small { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; color: var(--hud-dim); }
 .app-tele-row[data-tone="warn"] { --c: var(--hud-amber); }
+
+/* soldaki indirme özeti: Android / iOS / ikisi birlikte */
+.app-split { width: 100%; border-collapse: collapse; }
+.app-split th, .app-split td { padding: 5px 0 5px 10px; text-align: right; }
+.app-split tr > :first-child { padding-left: 0; }
+.app-split th[scope="row"] { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--hud-ink); }
+.app-split thead th { padding-top: 0; font-size: 10.5px; font-weight: 500; color: var(--hud-dim); white-space: nowrap; }
+.app-split tbody tr { border-top: 1px solid var(--hud-edge-soft); }
+.app-split b { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: #fff; }
+.app-split b[data-off="true"] { font-size: 11px; font-weight: 500; color: var(--hud-dim); }
+.app-split-note { margin-top: 4px; font-size: 10.5px; line-height: 1.4; color: var(--hud-dim); }
 
 /* ---- araç çubuğu ------------------------------------------------------------------------------------------------- */
 .app-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -107,6 +142,20 @@
 .app-card[data-tone="bad"] { background: linear-gradient(160deg, rgb(255 43 85 / 0.16), transparent 50%), rgb(14 6 16 / 0.78); }
 @keyframes app-card-in { from { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(2px); } }
 
+/* kartın üst şeridi: indirmelerin hangi mağazadan olduğu ilk bakışta */
+.app-band {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -12px -12px 0 -15px;
+  padding: 5px 12px 5px 15px;
+  font-size: 12px;
+  color: #fff;
+  background: color-mix(in srgb, var(--p) 30%, transparent);
+  border-bottom: 1px solid var(--p);
+}
+.app-band svg { width: 14px; height: 14px; }
+.app-band span { font-size: 11px; color: var(--hud-ink); }
 .app-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .app-icon {
   position: relative;
@@ -172,10 +221,10 @@
 .app-foot[data-tone="bad"] .hud-dot { background: var(--hud-amber); box-shadow: 0 0 8px var(--hud-amber); }
 
 /* 30 günlük indirme çizgisi ve haftalık değişim */
-.app-trend { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.app-trend > span:first-child { flex-shrink: 0; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.16em; color: var(--hud-dim); }
-.app-trend svg { flex: 1; min-width: 0; height: 24px; overflow: visible; }
-.app-trend path { fill: none; stroke: var(--hud-cyan); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.app-trend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
+.app-trend > span:first-child { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.16em; color: var(--hud-dim); }
+.app-trend svg { width: 100%; height: 24px; overflow: visible; }
+.app-trend path { fill: none; stroke: var(--p, var(--hud-cyan)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .app-delta { flex-shrink: 0; font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--hud-dim); }
 .app-delta[data-dir="up"], .app-delta[data-dir="new"] { color: var(--hud-teal); }
 .app-delta[data-dir="down"] { color: var(--hud-amber); }
@@ -199,10 +248,26 @@
 .hud-apps .app-chip[data-tone="warn"] { --c: var(--hud-amber); }
 .app-chip:hover, .app-chip:focus-visible { outline: none; background: color-mix(in srgb, var(--c) 28%, transparent); }
 
+/* uygulama başına indirme: Android ve iOS yan yana */
+.app-dl { width: 100%; min-width: 30rem; border-collapse: collapse; }
+.app-dl th, .app-dl td { padding: 6px 12px; text-align: left; vertical-align: middle; }
+.app-dl thead th { padding-top: 0; font-size: 11.5px; font-weight: 500; color: var(--hud-ink); white-space: nowrap; }
+.app-dl thead small { margin-left: 6px; font-size: 10.5px; color: var(--hud-dim); }
+.app-dl tbody tr { border-top: 1px solid var(--hud-edge-soft); }
+.app-dl tbody th { font-size: 12.5px; font-weight: 600; color: #fff; }
+.app-dl td { width: 22%; }
+.app-dl b { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: #fff; }
+.app-dl b[data-off="true"], .app-dl-off { font-size: 11px; font-weight: 500; color: var(--hud-dim); }
+.app-dl a:hover b, .app-dl a:focus-visible b { color: var(--hud-cyan); }
+.app-dl-sum { background: rgb(25 240 255 / 0.06); }
+.app-dl-sum b { font-size: 20px; }
+.app-dl-bar { display: flex; gap: 2px; height: 4px; margin-top: 3px; }
+.app-dl-bar i { min-width: 2px; background: var(--p); }
+
 /* indirme eğilimi */
 .app-trend-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; margin-bottom: 10px; }
-.app-trend-sum { display: grid; padding-left: 8px; border-left: 2px solid var(--hud-cyan); }
-.app-trend-sum span { font-size: 11.5px; color: var(--hud-ink); }
+.app-trend-sum { display: grid; gap: 2px; padding-left: 8px; border-left: 2px solid var(--p); }
+.app-trend-sum > span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--hud-ink); }
 .app-trend-sum b { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: #fff; }
 .app-trend-sum b[data-off="true"] { font-weight: 500; color: var(--hud-dim); }
 .app-trend-sum small { font-family: var(--font-mono); font-size: 9.5px; color: var(--hud-dim); }
@@ -345,7 +410,7 @@
 .app-kpi { --c: var(--hud-cyan); display: grid; gap: 3px; padding: 10px 12px; border-right: 1px solid var(--hud-edge-soft); animation: app-card-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
 .app-kpi:last-child { border-right: 0; }
 .app-kpi[data-tone="warn"] { --c: var(--hud-amber); }
-.app-kpi > span { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hud-dim); }
+.app-kpi > span { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hud-dim); }
 .app-kpi > b { font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); }
 .app-kpi[data-tone="warn"] > b { color: var(--hud-amber); }
 .app-kpi > b[data-off="true"] { font-size: 12px; font-weight: 500; color: var(--hud-dim); text-shadow: none; }

@@ -1,2 +1,12 @@
 packages:
   - apps/*
+
+# Security floors for transitive development tools; drop an entry once the parent package requires the fixed version.
+overrides:
+  cross-spawn@<7.1.1: ^7.1.1
+  minimatch@>=10 <11.0.8: ^11.0.8
+  parse5@<8.1.1: ^8.1.1
+  semver@<6.3.2: ^6.3.2
+  semver@>=7 <7.8.6: ^7.8.6
+  undici@<8.12.2: ^8.12.2
+  zod@<4.6.6: ^4.6.6

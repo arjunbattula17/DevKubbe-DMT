@@ -6,12 +6,12 @@ import { Apple, Check, Copy, ExternalLink, Pencil, RefreshCw, Smartphone } from 
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { useAppStoreAccounts, useCheckAppStoreListing, useUpdateApp } from "@/api/hooks";
-import type { AppDetail } from "@/api/types";
+import type { AppDetail, AppStorePlatform } from "@/api/types";
 import { Button, ErrorNote, Input, Select } from "@/components/ui";
 import { useCan } from "@/features/auth/context";
 import { tr } from "@/i18n/tr";
 import { once, sayi, tarih, tarihSaat } from "@/lib/format";
-import { AppStatus, cardTone, ReleaseBadge } from "./shared";
+import { AppStatus, cardTone, PlatformBadge, ReleaseBadge } from "./shared";
 
 const s = tr.apps.detail;
 const d = tr.apps.hud.d;
@@ -93,7 +93,7 @@ export function IdentityPanel({ app }: { app: AppDetail }) {
   const rating = p?.rating ?? null;
   return (
     <section className="hud-panel" aria-label={d.identity}>
-      <h2 className="hud-h2"><span>{d.identity}</span><small>{tr.apps.platforms[app.platform]}</small></h2>
+      <h2 className="hud-h2"><span>{d.identity}</span><small>{`${tr.apps.platformShort[app.platform]} · ${tr.apps.platforms[app.platform]}`}</small></h2>
       <div className="app-id-grid">
         <span className="app-beacon app-beacon-lg" data-tone={tone} title={tr.apps.hud.toneHint[tone]}>
           <span className="app-icon" data-tone={tone}><Icon aria-hidden /></span>
@@ -295,8 +295,17 @@ export function CoveragePanel({ app }: { app: AppDetail }) {
   );
 }
 
+interface Kpi {
+  label: string;
+  value?: string;
+  hint?: string;
+  tone?: "warn" | "bad";
+  /** Sayının hangi mağazadan olduğu (indirmeler). */
+  platform?: AppStorePlatform;
+}
+
 /** Sayı şeridi: ölçülen değer parlak, ölçülmeyen soluk "Ölçülmedi"; hiçbiri ölçülmediyse tek açıklama. */
-export function KpiStrip({ items }: { items: { label: string; value?: string; hint?: string; tone?: "warn" | "bad" }[] }) {
+export function KpiStrip({ items }: { items: Kpi[] }) {
   const any = items.some((x) => x.value !== undefined);
   return (
     <section className="hud-panel" aria-label={d.kpis}>
@@ -304,7 +313,7 @@ export function KpiStrip({ items }: { items: { label: string; value?: string; hi
       <div className="app-kpis" data-off={!any}>
         {items.map((x, i) => (
           <div key={x.label} className="app-kpi" data-tone={x.value !== undefined ? x.tone : undefined} style={{ "--i": i } as CSSProperties}>
-            <span>{x.label}</span>
+            <span>{x.platform && <PlatformBadge platform={x.platform} />}{x.label}</span>
             <b data-off={x.value === undefined}>{x.value ?? tr.common.notMeasured}</b>
             {x.hint && <small>{x.hint}</small>}
           </div>

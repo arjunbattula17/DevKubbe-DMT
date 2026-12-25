@@ -4,6 +4,20 @@ All notable changes to DevKubbe are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The section of a version becomes its GitHub Release notes (`scripts/release_manifest.py`).
 
+## [0.9.8] - 2026-12-25
+
+### Added
+- Apps: a "Downloads per app" table with Android and iOS side by side and the total of both stores. The Android and iOS
+  entries of one app share a row (same store ID, or a matching name in the same project); an entry without a clear match
+  keeps its own row and says so.
+
+### Changed
+- Apps: every download number says which store it comes from. Cards carry an Android or iOS band, the summary lists
+  Android, iOS and both together, and the two stores have clearly different colors everywhere, including the charts.
+- Apps: the weekly number shows how many days were measured ("2 in 3 days") while a store report is late.
+- Apps: in the default order and by name, the Android and iOS cards of one app are next to each other. The search finds
+  store names such as "ios" or "Google Play".
+
 ## [0.9.7] - 2026-12-24
 
 ### Added

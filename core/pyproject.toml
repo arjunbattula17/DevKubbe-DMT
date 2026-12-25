@@ -1,6 +1,6 @@
 [project]
 name = "pcc-core"
-version = "0.9.7"
+version = "0.9.8"
 description = "DevKubbe çekirdeği: API, iş kuyruğu, zamanlayıcı ve motorlar"
 requires-python = ">=3.13,<3.14"
 dependencies = [

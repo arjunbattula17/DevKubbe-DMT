@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
-/** Uygulamalar ana sayfasının ortak panelleri: dikkat isteyenler, indirme eğilimi, son durum değişiklikleri ve yorumlar;
- * kartlardaki mini eğilim çizgisi. Ölçülmeyen gün çizgide boşluktur, asla 0 sayılmaz (kural 6). */
-import { useState } from "react";
+/** Uygulamalar ana sayfasının ortak panelleri: indirmeler (Android/iOS ayrı), dikkat isteyenler, indirme eğilimi, son durum
+ * değişiklikleri ve yorumlar; kartlardaki mini eğilim çizgisi. Ölçülmeyen gün çizgide boşluktur, asla 0 sayılmaz (kural 6). */
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { AppStorePlatform, AppSummary, AppsOverview } from "@/api/types";
 import { LineChart } from "@/components/LineChart";
 import { Badge } from "@/components/ui";
 import { tr } from "@/i18n/tr";
+import { LOCALE } from "@/i18n/lang";
 import { degisim, once, sayi, tarih } from "@/lib/format";
-import { PlatformBadge, TONE } from "./shared";
+import { both, installsOf, pairApps, PLATFORMS } from "./pairs";
+import { PlatformBadge, sumText, TONE } from "./shared";
 
 const s = tr.apps;
+const h = tr.apps.hud;
 const f = tr.apps.hud.fleetPanels;
 
-const PLATFORMS: AppStorePlatform[] = ["android", "ios"];
-const LINE: Record<AppStorePlatform, string> = { android: "var(--hud-teal)", ios: "var(--hud-cyan)" };
+const LINE: Record<AppStorePlatform, string> = { android: "var(--app-android)", ios: "var(--app-ios)" };
 
 export const TREND_RANGES = [30, 90, 365] as const;
 export type TrendRange = (typeof TREND_RANGES)[number];
@@ -47,10 +49,10 @@ export function TrendLine({ app }: { app: AppSummary }) {
   return (
     <div className="app-trend">
       <span>{f.trend30}</span>
+      <WeekChange app={app} />
       <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden>
         <path d={d} vectorEffect="non-scaling-stroke" />
       </svg>
-      <WeekChange app={app} />
     </div>
   );
 }
@@ -116,6 +118,94 @@ export function AttentionPanel({ apps }: { apps: AppSummary[] }) {
   );
 }
 
+/** İki mağazanın payı: yeşil Android, mavi iOS; uzunluk en çok indirilene göre. */
+function SplitBar({ values, max }: { values: Partial<Record<AppStorePlatform, number>>; max: number }) {
+  return (
+    <span className="app-dl-bar" aria-hidden>
+      {PLATFORMS.map((p) => (values[p] ? <i key={p} data-platform={p} style={{ width: `${((values[p] ?? 0) / max) * 100}%` }} /> : null))}
+    </span>
+  );
+}
+
+const ROWS = 10;
+
+/** Her uygulamanın indirmesi Android ve iOS sütunlarında yan yana; üstte bütün uygulamaların toplamı. */
+export function InstallsPanel({ apps }: { apps: AppSummary[] }) {
+  const [open, setOpen] = useState(false);
+  const { cols, sums, rows, max } = useMemo(() => {
+    const cols = PLATFORMS.filter((p) => apps.some((a) => a.platform === p));
+    const rows = pairApps(apps)
+      .map((pair) => {
+        const totals = cols.flatMap((p) => pair.apps[p] ?? []).map((a) => a.installs_total?.total ?? null);
+        return { ...pair, known: totals.reduce<number>((n, v) => n + (v ?? 0), 0), total: pair.unsure ? null : both(totals) };
+      })
+      .sort((x, y) => y.known - x.known || x.name.localeCompare(y.name, LOCALE));
+    return { cols, rows, sums: cols.map((p) => ({ p, ...installsOf(apps, p) })), max: Math.max(1, ...rows.map((r) => r.known)) };
+  }, [apps]);
+  if (sums.every((x) => x.total === null)) return null;
+  const two = cols.length > 1;
+  const all = both(sums.map((x) => x.total));
+  return (
+    <section className="hud-panel" aria-label={f.installs}>
+      <h2 className="hud-h2"><span>{f.installs}</span><small>{f.installsSub}</small></h2>
+      <div className="overflow-x-auto">
+        <table className="app-dl">
+          <thead>
+            <tr>
+              <th scope="col">{s.columns.app}</th>
+              {cols.map((p) => (
+                <th key={p} scope="col"><PlatformBadge platform={p} /><small>{s.platforms[p]}</small></th>
+              ))}
+              {two && <th scope="col">{h.split.both}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="app-dl-sum">
+              <th scope="row">{f.allApps}</th>
+              {sums.map((x) => (
+                <td key={x.p}>
+                  <b data-off={x.total === null}>{x.total === null ? s.notMeasured : sayi(x.total)}</b>
+                </td>
+              ))}
+              {two && (
+                <td>
+                  <b data-off={all === null} title={all === null ? f.partial : undefined}>{sayi(all)}</b>
+                  {all !== null && all > 0 && <SplitBar max={all} values={Object.fromEntries(sums.map((x) => [x.p, x.total ?? 0]))} />}
+                </td>
+              )}
+            </tr>
+            {(open ? rows : rows.slice(0, ROWS)).map((r) => (
+              <tr key={r.key}>
+                <th scope="row">{r.name}</th>
+                {cols.map((p) => {
+                  const a = r.apps[p];
+                  if (!a) return <td key={p}><span className="app-dl-off" title={r.unsure ? f.unsure : undefined}>{r.unsure ? tr.common.dash : f.notAdded}</span></td>;
+                  return (
+                    <td key={p}>
+                      <Link to={to(a.id, "installs")} title={a.installs_total ? `${a.name} · ${s.since(tarih(a.installs_total.since))}` : a.name}>
+                        <b data-off={!a.installs_total}>{a.installs_total ? sumText(a.installs_total) : s.notMeasured}</b>
+                      </Link>
+                    </td>
+                  );
+                })}
+                {two && (
+                  <td>
+                    <b data-off={r.total === null} title={r.total !== null ? undefined : r.unsure ? f.unsure : f.partial}>{sayi(r.total)}</b>
+                    <SplitBar max={max} values={{ android: r.apps.android?.installs_total?.total, ios: r.apps.ios?.installs_total?.total }} />
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > ROWS && (
+        <button type="button" className="hud-btn mt-2" onClick={() => setOpen(!open)}>{open ? f.showLess : f.showAll(rows.length)}</button>
+      )}
+    </section>
+  );
+}
+
 export function TrendPanel({ data, days, onDays }: { data: AppsOverview; days: TrendRange; onDays: (d: TrendRange) => void }) {
   const shown = PLATFORMS.flatMap((p) => {
     const row = data.installs[p];
@@ -127,8 +217,8 @@ export function TrendPanel({ data, days, onDays }: { data: AppsOverview; days: T
       <h2 className="hud-h2"><span>{f.trend}</span><small>{f.trendSub}</small></h2>
       <div className="app-trend-top">
         {shown.map(({ p, row }) => (
-          <div key={p} className="app-trend-sum" style={{ borderColor: LINE[p] }}>
-            <span>{s.platforms[p]}</span>
+          <div key={p} className="app-trend-sum" data-platform={p}>
+            <span><PlatformBadge platform={p} />{f.inDays(data.dates.length)}</span>
             <b data-off={row.total === null}>{row.total === null ? tr.common.dash : sayi(row.total)}</b>
             <small>
               {row.until ? f.measuredUntil(row.apps_measured, row.apps, tarih(row.until)) : s.notMeasured}
@@ -146,7 +236,7 @@ export function TrendPanel({ data, days, onDays }: { data: AppsOverview; days: T
           dates={data.dates}
           height={150}
           shared
-          series={measured.map(({ p, row }) => ({ label: s.platforms[p] ?? p, color: LINE[p], values: row.values }))}
+          series={measured.map(({ p, row }) => ({ label: s.platformShort[p] ?? p, color: LINE[p], values: row.values }))}
         />
       ) : (
         <p className="hud-empty">{f.trendEmpty}</p>

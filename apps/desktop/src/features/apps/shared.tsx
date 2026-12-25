@@ -11,13 +11,15 @@ const s = tr.apps;
 
 export const TONE: Record<AppTone, Tone> = { ok: "ok", wait: "info", bad: "bad", neutral: "neutral" };
 
+/** Android/iOS etiketi: her yerde aynı renk ve yazı (renkler `apps-hud.css` `--app-android`/`--app-ios`; durum renklerinden
+ *  ayrı, birbirinden renk körlüğünde de ayrılır). */
 export function PlatformBadge({ platform }: { platform: AppStorePlatform }) {
   const Icon = platform === "ios" ? Apple : Smartphone;
   return (
-    <Badge tone="neutral">
-      <Icon className="size-3" />
+    <span className="app-plat" data-platform={platform}>
+      <Icon aria-hidden />
       {s.platformShort[platform]}
-    </Badge>
+    </span>
   );
 }
 
@@ -83,6 +85,12 @@ export function AppStatus({ app }: { app: AppSummary }) {
       <ConsoleBadges info={app.console} />
     </div>
   );
+}
+
+/** Son 7 günün indirmesi; haftanın kaç günü ölçüldüyse onu yazar. */
+export function WeekSum({ v, className }: { v: AppSum | null | undefined; className?: string }) {
+  if (!v) return null;
+  return <small className={className} title={s.hud.weekHint(v.days_measured)}>{s.hud.weekShort(v.total, v.days_measured)}</small>;
 }
 
 export const sumText = (v: AppSum | null | undefined) => (v ? sayi(v.total) : tr.common.dash);

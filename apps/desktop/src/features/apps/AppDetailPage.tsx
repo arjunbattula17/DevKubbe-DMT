@@ -133,11 +133,11 @@ function Overview({ app }: { app: AppDetail }) {
     <div className="space-y-4">
       <KpiStrip
         items={[
-          { label: s.kpi.installsTotal, value: app.installs_total ? sayi(app.installs_total.total) : undefined,
+          { label: s.kpi.installsTotal, platform: app.platform, value: app.installs_total ? sayi(app.installs_total.total) : undefined,
             hint: app.installs_total ? tr.apps.since(tarih(app.installs_total.since)) : undefined },
-          { label: s.kpi.installs7, value: app.installs_7d ? sayi(app.installs_7d.total) : undefined,
+          { label: s.kpi.installs7, platform: app.platform, value: app.installs_7d ? sayi(app.installs_7d.total) : undefined,
             hint: weekHint || undefined },
-          { label: s.kpi.installs28, value: app.installs_28d ? sayi(app.installs_28d.total) : undefined,
+          { label: s.kpi.installs28, platform: app.platform, value: app.installs_28d ? sayi(app.installs_28d.total) : undefined,
             hint: app.installs_28d ? s.kpi.daysMeasured(app.installs_28d.days_measured) : undefined },
           { label: app.platform === "android" ? s.kpi.visitorsAndroid : s.kpi.visitorsIos,
             value: app.visitors_28d ? sayi(app.visitors_28d.total) : undefined,

@@ -1,6 +1,6 @@
 [package]
 name = "project-control-center"
-version = "0.9.7"
+version = "0.9.8"
 description = "DevKubbe — masaüstü kabuğu"
 authors = ["DMT (Dijitalde Müslümanlar Topluluğu)"]
 license = "MIT"

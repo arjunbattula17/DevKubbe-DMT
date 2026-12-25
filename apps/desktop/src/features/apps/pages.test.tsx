@@ -3,7 +3,7 @@
 /** Uygulamalar sayfaları (Faz 48): liste ve ayrıntı açılır, ölçülmemiş KPI "Henüz ölçülmedi" der (0 değil),
  * reddedilen sürüm kırmızı rozetle ve geçmişiyle görünür, hesapsız uygulamada eşitle düğmesi yoktur. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setEndpoint } from "@/api/client";
@@ -92,7 +92,8 @@ describe("Uygulamalar", () => {
     mockApi({ "/api/apps": [PLAIN, IOS], "/api/projects": [] });
     renderAt("/uygulamalar");
     await screen.findAllByText("Umre");
-    expect(screen.getByText(tr.apps.notMeasured)).toBeTruthy();
+    const plain = screen.getByText("com.ornekseyahat.app").closest<HTMLElement>(".app-card")!;
+    expect(within(plain).getByText(tr.apps.notMeasured)).toBeTruthy();
     expect(screen.getAllByText("Reddedildi").length).toBeGreaterThan(0);
     expect(screen.getByText(tr.apps.noAccount)).toBeTruthy();
     expect(screen.getByText(tr.apps.syncFailing(1))).toBeTruthy();
@@ -109,11 +110,10 @@ describe("Uygulamalar", () => {
     expect(counter("ok").textContent).toBe(`0${up(h.tones.ok)}`);
     expect(counter("bad").textContent).toBe(`1${up(h.tones.bad)}`);
     expect(screen.getByText(h.pillBad(1))).toBeTruthy();
-    // ölçülen 0 indirme sıfır yazar; hiç yorum ölçülmediği için toplam "Henüz ölçülmedi"
-    expect(screen.getAllByText(h.measuredOf(1, 2))).toHaveLength(2);
-    // kartta toplam öne çıkar, 7 günlük sayı altında küçük kalır
-    expect(screen.getByTitle(tr.apps.since("05.01.2026")).textContent).toBe("1.240");
-    expect(screen.getByText(h.weekShort(0))).toBeTruthy();
+    // kartta toplam öne çıkar, ölçülen 0 haftalık indirme altında sıfır yazar; hiç yorum ölçülmediği için "Henüz ölçülmedi"
+    const total = screen.getByTitle(tr.apps.since("05.01.2026"));
+    expect(total.textContent).toBe("1.240");
+    expect(total.parentElement?.textContent).toContain(h.weekShort(0, 7));
     expect(screen.getByText(tr.common.notMeasured)).toBeTruthy();
 
     fireEvent.click(counter("bad"));
@@ -125,6 +125,64 @@ describe("Uygulamalar", () => {
     fireEvent.click(screen.getByRole("button", { name: h.view.list }));
     expect(screen.getByText(tr.apps.columns.status)).toBeTruthy();
     expect(screen.getByText("com.ornekseyahat.app")).toBeTruthy();
+  });
+
+  it("indirmeler Android ve iOS diye ayrı yazılır; aynı uygulama tek satırda, ölçülmeyen mağaza toplama 0 diye girmez", async () => {
+    const h = tr.apps.hud;
+    const f = h.fleetPanels;
+    const android: AppSummary = {
+      ...PLAIN, id: 3, name: "Umre Rehberi", installs_total: { total: 60, days_measured: 90, since: "2026-09-01" },
+      installs_7d: { total: 2, days_measured: 3 },
+    };
+    const ios: AppSummary = { ...IOS, installs_7d: { total: 8, days_measured: 6 } };
+    const other: AppSummary = { ...PLAIN, id: 4, project_id: 2, project_name: "Diğer", name: "Diğer", store_id: "com.diger" };
+    mockApi({ "/api/apps": [android, ios, other], "/api/projects": [] });
+    renderAt("/uygulamalar");
+    await screen.findAllByText("Umre");
+    const cells = (panel: string) => {
+      const box = within(screen.getByRole("region", { name: panel }));
+      return box.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent));
+    };
+    expect(cells(h.split.title)).toEqual([
+      ["Android", "60", "2"],
+      ["iOS", "1.240", "8"],
+      [h.split.both, "1.300", "10"],
+    ]);
+    expect(screen.getByText(h.split.appsMeasured("Android", 1, 2))).toBeTruthy();
+    expect(screen.getByText(h.split.daysMeasured("Android", "3"))).toBeTruthy();
+    expect(screen.getByText(h.split.daysMeasured("iOS", "6"))).toBeTruthy();
+    expect(cells(f.installs)).toEqual([
+      [f.allApps, "60", "1.240", "1.300"],
+      ["Umre", "60", "1.240", "1.300"],
+      ["Diğer", tr.apps.notMeasured, f.notAdded, tr.common.dash],
+    ]);
+    expect(screen.getByText(h.split.weekMeasured("Android", 1, 2))).toBeTruthy();
+    // haftanın yalnız 3 günü ölçüldüyse kart "7 günde" demez
+    expect(screen.getByText(h.weekShort(2, 3)).getAttribute("title")).toBe(h.weekHint(3));
+    // her kartın üstünde mağazası yazar
+    const cards = screen.getAllByRole("link").filter((a) => a.className === "app-card");
+    // varsayılan sıralama: biri sorunlu olsa da aynı uygulamanın iki kartı yan yana
+    const bands = () => screen.getAllByRole("link").filter((a) => a.className === "app-card")
+      .map((c) => `${c.querySelector(".app-name")?.textContent} ${c.querySelector(".app-band")?.textContent}`);
+    expect(cards).toHaveLength(3);
+    expect(bands()).toEqual(["Umre Rehberi AndroidGoogle Play", "Umre iOSApp Store", "Diğer AndroidGoogle Play"]);
+    // mağaza adıyla arama, Türkçe büyük I ile de
+    for (const q of ["ios", "IOS", "app store"]) {
+      fireEvent.change(screen.getByRole("searchbox", { name: tr.apps.search }), { target: { value: q } });
+      expect(bands()).toEqual(["Umre iOSApp Store"]);
+    }
+  });
+
+  it("eşleştirilemeyen kayıt için 'Ekli değil' denmez", async () => {
+    const f = tr.apps.hud.fleetPanels;
+    const sum = (total: number) => ({ installs_total: { total, days_measured: 9, since: "2026-09-01" } });
+    mockApi({
+      "/api/apps": [{ ...PLAIN, name: "Defter", ...sum(9) }, { ...IOS, name: "Notlarım", ...sum(4) }], "/api/projects": [],
+    });
+    renderAt("/uygulamalar");
+    const box = within(await screen.findByRole("region", { name: f.installs }));
+    expect(box.queryByText(f.notAdded)).toBeNull();
+    expect(box.getAllByTitle(f.unsure).map((x) => x.textContent)).toEqual(Array(4).fill(tr.common.dash));
   });
 
   it("ortak paneller: dikkat, eğilim, son hareketler; ilgili sekmeye bağlantı", async () => {

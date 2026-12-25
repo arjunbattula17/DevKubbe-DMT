@@ -14,10 +14,12 @@ import { useCan } from "@/features/auth/context";
 import { PageHelp } from "@/features/onboarding/PageHelp";
 import { tr } from "@/i18n/tr";
 import { once, sayi, tarih } from "@/lib/format";
+import { foldTr } from "@/lib/fuzzy";
 import { useTabParam } from "@/lib/useTabParam";
 import { AccountsTab } from "./AccountsTab";
-import { ActivityPanels, AttentionPanel, TrendLine, TrendPanel, type TrendRange, WeekChange } from "./FleetPanels";
-import { AppStatus, CARD_TONES, type CardTone, cardTone, PlatformBadge, sumText } from "./shared";
+import { ActivityPanels, AttentionPanel, InstallsPanel, TrendLine, TrendPanel, type TrendRange, WeekChange } from "./FleetPanels";
+import { both, installsOf, pairApps, PLATFORMS } from "./pairs";
+import { AppStatus, CARD_TONES, type CardTone, cardTone, PlatformBadge, sumText, WeekSum } from "./shared";
 import "./apps-hud.css";
 import { LOCALE } from "@/i18n/lang";
 
@@ -165,8 +167,13 @@ function AppCard({ app, index }: { app: AppSummary; index: number }) {
   const rating = app.public?.rating ?? null;
   const reviews = app.reviews;
   return (
-    <Link to={`/uygulamalar/${app.id}`} className="app-card" data-tone={tone} style={{ "--i": index } as CSSProperties} title={h.toneHint[tone]}>
+    <Link to={`/uygulamalar/${app.id}`} className="app-card" data-tone={tone} data-platform={app.platform} style={{ "--i": index } as CSSProperties} title={h.toneHint[tone]}>
       {tone === "bad" && <span className="app-alert" aria-hidden />}
+      <div className="app-band">
+        <PlatformIcon platform={app.platform} />
+        <b>{s.platformShort[app.platform]}</b>
+        <span>{s.platforms[app.platform]}</span>
+      </div>
       <div className="app-card-head">
         <span className="app-beacon" data-tone={tone}>
           <span className="app-icon"><PlatformIcon platform={app.platform} /></span>
@@ -179,7 +186,6 @@ function AppCard({ app, index }: { app: AppSummary; index: number }) {
       </div>
       <div className="app-meta">
         <span className="app-project">{app.project_name}</span>
-        <span className="app-store">{s.platforms[app.platform]}</span>
         {app.account_label && <span className="app-store">{app.account_label}</span>}
         {app.public?.version && <span className="app-store">{h.version(app.public.version)}</span>}
         {app.public?.last_updated && <span className="app-store">{h.updated(tarih(app.public.last_updated))}</span>}
@@ -197,7 +203,7 @@ function AppCard({ app, index }: { app: AppSummary; index: number }) {
           <b data-off={!app.installs_total} title={app.installs_total ? s.since(tarih(app.installs_total.since)) : undefined}>
             {sumText(app.installs_total)}
           </b>
-          {app.installs_7d && <small>{h.weekShort(app.installs_7d.total)}</small>}
+          <WeekSum v={app.installs_7d} />
         </div>
         <div className="app-cell">
           <span>{h.cell.reviews}</span>
@@ -235,7 +241,7 @@ function AppRow({ app }: { app: AppSummary }) {
       <Td className="tabular">{rating != null ? s.rating(rating.toFixed(1), sayi(app.public?.rating_count ?? 0)) : tr.common.dash}</Td>
       <Td className="tabular text-right">
         <span title={app.installs_total ? s.since(tarih(app.installs_total.since)) : undefined}>{sumText(app.installs_total)}</span>
-        {app.installs_7d && <div className="text-xs text-muted">{h.weekShort(app.installs_7d.total)}</div>}
+        <WeekSum v={app.installs_7d} className="block text-xs text-muted" />
         <WeekChange app={app} />
       </Td>
       <Td className="tabular text-right">
@@ -249,6 +255,43 @@ function AppRow({ app }: { app: AppSummary }) {
 
 const R = 60;
 const C = 2 * Math.PI * R;
+
+/** Soldaki indirme özeti: Android, iOS ve ikisi birlikte; toplam ve son 7 gün. Eksik ölçüm altta açıkça yazar. */
+function InstallSplit({ apps }: { apps: AppSummary[] }) {
+  const d = h.split;
+  const rows = PLATFORMS.map((p) => ({ p, ...installsOf(apps, p) })).filter((r) => r.apps > 0);
+  const cell = (v: number | null) => <td><b data-off={v === null}>{v === null ? s.notMeasured : sayi(v)}</b></td>;
+  const sum = (v: number | null) => <td><b data-off={v === null} title={v === null ? h.fleetPanels.partial : undefined}>{sayi(v)}</b></td>;
+  const notes = rows.flatMap((r) => {
+    const name = s.platformShort[r.p] ?? r.p;
+    return [
+      ...(r.measured > 0 && r.measured < r.apps ? [d.appsMeasured(name, r.measured, r.apps)] : []),
+      ...(r.weekMeasured > 0 && r.weekMeasured < r.apps ? [d.weekMeasured(name, r.weekMeasured, r.apps)] : []),
+      ...(r.days && r.days[0] < 7 ? [d.daysMeasured(name, r.days[0] === r.days[1] ? sayi(r.days[0]) : `${r.days[0]}-${r.days[1]}`)] : []),
+    ];
+  });
+  return (
+    <section className="hud-panel" aria-label={d.title}>
+      <h2 className="hud-h2"><span>{d.title}</span><small>{h.weekSub}</small></h2>
+      <table className="app-split">
+        <thead>
+          <tr><td /><th scope="col">{d.total}</th><th scope="col">{d.week}</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.p}><th scope="row"><PlatformBadge platform={r.p} /></th>{cell(r.total)}{cell(r.week)}</tr>
+          ))}
+          {rows.length > 1 && rows.every((r) => r.total !== null || r.week !== null) && (
+            <tr className="app-split-sum">
+              <th scope="row">{d.both}</th>{sum(both(rows.map((r) => r.total)))}{sum(both(rows.map((r) => r.week)))}
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {notes.map((n) => <p key={n} className="app-split-note">{n}</p>)}
+    </section>
+  );
+}
 
 /** Filo halkası: dört kovanın payı; tıklanan kova süzgeç olur. */
 function FleetRing({ counts, total, focus }: { counts: Record<CardTone, number>; total: number; focus: CardTone | null }) {
@@ -317,17 +360,11 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
       if (t === "bad") p.bad += 1;
       projects.set(a.project_id, p);
     }
-    const measured = all.filter((a) => a.installs_7d);
-    const withTotal = all.filter((a) => a.installs_total);
     const withReviews = all.filter((a) => a.reviews);
     return {
       counts,
       platforms,
       projects: [...projects.entries()].sort((x, y) => x[1].name.localeCompare(y[1].name, LOCALE)),
-      measured: measured.length,
-      installs: measured.reduce((n, a) => n + (a.installs_7d?.total ?? 0), 0),
-      withTotal: withTotal.length,
-      installsTotal: withTotal.reduce((n, a) => n + (a.installs_total?.total ?? 0), 0),
       withReviews: withReviews.length,
       newReviews: withReviews.reduce((n, a) => n + (a.reviews?.new_7d ?? 0), 0),
       lowReviews: withReviews.reduce((n, a) => n + (a.reviews?.low_7d ?? 0), 0),
@@ -335,11 +372,20 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
   }, [all]);
 
   const rows = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("tr");
+    const q = foldTr(query.trim());
     const order: Record<CardTone, number> = { bad: 0, wait: 1, none: 2, ok: 3 };
-    const byName = (x: AppSummary, y: AppSummary) => x.name.localeCompare(y.name, LOCALE);
+    // Aynı uygulamanın Android ve iOS kartı yan yana dursun diye iki kayıt ortak ad ve ortak (en acil) durumla sıralanır.
+    const shared = new Map(pairApps(all).flatMap((p) => {
+      const own = Object.values(p.apps);
+      const rank = Math.min(...own.map((a) => order[cardTone(a)]));
+      return own.map((a) => [a.id, { name: p.name, rank }] as const);
+    }));
+    const nameOf = (a: AppSummary) => shared.get(a.id)?.name ?? a.name;
+    const rankOf = (a: AppSummary) => shared.get(a.id)?.rank ?? order[cardTone(a)];
+    const byName = (x: AppSummary, y: AppSummary) =>
+      nameOf(x).localeCompare(nameOf(y), LOCALE) || x.project_id - y.project_id || x.platform.localeCompare(y.platform);
     const cmp: Record<SortKey, (x: AppSummary, y: AppSummary) => number> = {
-      attention: (x, y) => order[cardTone(x)] - order[cardTone(y)] || byName(x, y),
+      attention: (x, y) => rankOf(x) - rankOf(y) || byName(x, y),
       name: byName,
       installs: (x, y) => (y.installs_total?.total ?? -1) - (x.installs_total?.total ?? -1) || byName(x, y),
       week: (x, y) => (y.installs_7d?.total ?? -1) - (x.installs_7d?.total ?? -1) || byName(x, y),
@@ -350,7 +396,7 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
         (platform === "all" || a.platform === platform)
         && (tone === null || cardTone(a) === tone)
         && (project === null || a.project_id === project)
-        && (!q || `${a.name} ${a.store_id} ${a.project_name}`.toLocaleLowerCase("tr").includes(q)))
+        && (!q || foldTr(`${a.name} ${a.store_id} ${a.project_name} ${s.platformShort[a.platform]} ${s.platforms[a.platform]}`).includes(q)))
       .sort(cmp[sort]);
   }, [all, platform, tone, project, query, sort]);
 
@@ -397,25 +443,11 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
           </div>
         </section>
 
-        <section className="hud-panel" aria-label={h.allTime}>
-          <h2 className="hud-h2"><span>{h.allTime}</span><small>{h.weekSub}</small></h2>
-          <div className="app-tele">
-            <div className="app-tele-row">
-              <span>{h.installs}</span>
-              <b data-off={stats.withTotal === 0}>{stats.withTotal ? sayi(stats.installsTotal) : tr.common.notMeasured}</b>
-              {stats.withTotal > 0 && <small>{h.measuredOf(stats.withTotal, all.length)}</small>}
-            </div>
-          </div>
-        </section>
+        <InstallSplit apps={all} />
 
-        <section className="hud-panel" aria-label={h.week}>
-          <h2 className="hud-h2"><span>{h.week}</span><small>{h.weekSub}</small></h2>
+        <section className="hud-panel" aria-label={h.reviewsTitle}>
+          <h2 className="hud-h2"><span>{h.reviewsTitle}</span><small>{h.week}</small></h2>
           <div className="app-tele">
-            <div className="app-tele-row">
-              <span>{h.installs}</span>
-              <b data-off={stats.measured === 0}>{stats.measured ? sayi(stats.installs) : tr.common.notMeasured}</b>
-              {stats.measured > 0 && <small>{h.measuredOf(stats.measured, all.length)}</small>}
-            </div>
             <div className="app-tele-row">
               <span>{h.reviews}</span>
               <b data-off={stats.withReviews === 0}>{stats.withReviews ? sayi(stats.newReviews) : tr.common.notMeasured}</b>
@@ -436,9 +468,11 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
             {(["all", "android", "ios"] as const).map((p) => (
               <li key={p}>
                 <button type="button" aria-pressed={platform === p} onClick={() => setPlatform(p)}>
-                  <span className={p === "all" ? "hud-mono text-[10.5px] tracking-widest" : "truncate"}>
-                    {p === "all" ? h.allStores : s.platforms[p]}
-                  </span>
+                  {p === "all" ? (
+                    <span className="hud-mono text-[10.5px] tracking-widest">{h.allStores}</span>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-2"><PlatformBadge platform={p} />{s.platforms[p]}</span>
+                  )}
                   <small>{sayi(p === "all" ? all.length : stats.platforms[p])}</small>
                 </button>
               </li>
@@ -471,6 +505,7 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
 
       <div className="hud-page-body">
         <AttentionPanel apps={all} />
+        <InstallsPanel apps={all} />
         {overview.data && <TrendPanel data={overview.data} days={days} onDays={setDays} />}
         {overview.error && !oldServer && <section className="hud-panel"><ErrorNote error={overview.error} /></section>}
         <section className="hud-panel" aria-label={h.board}>

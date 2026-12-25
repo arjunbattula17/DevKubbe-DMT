@@ -7,7 +7,8 @@
 
 Kalıp: kaynakta Türkçe harf içeren dize sabitleri ve f-string'ler; f-string ifadeleri `{}` olur. Çeviri kataloğu
 `core/src/pcc/locales/en.json` ({"tr kalıbı": "en kalıbı"}); çalışma anında `pcc.i18n.translate` kalıbı eşleyip
-`{}` yerlerini aynı sırayla doldurur. Docstring, yorum, log ve test dizeleri alınmaz.
+`{}` yerlerini aynı sırayla doldurur. Docstring, yorum, log ve test dizeleri alınmaz. Türkçe harf içermeyen Türkçe metin
+("Yeni sorgu") `ASCII_WORDS` ile tanınır. Hazır stratejilerin (YAML) kural adı, öneri ve notları da alınır.
 """
 
 from __future__ import annotations
@@ -19,10 +20,33 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "core" / "src" / "pcc"
 CATALOG = SRC / "locales" / "en.json"
 TURKISH = re.compile(r"[çğıöşüÇĞİÖŞÜ]|\b(ve|ile|için|yok|bulunamadı|gerekli|geçersiz|değil|olmalı)\b")
+# Türkçe harf taşımayan metni tanıtan sözcükler. Tek başına küçük harfli sözcük (veritabanı değeri olabilir) alınmaz.
+ASCII_WORDS = re.compile(r"\b(" + "|".join("""
+    adet adres adresi ajan ajanlar aktif alan alanda ana ara araya bana bayt bekleniyor beklemiyor bekliyor belirteci bilgisi
+    bilinmeyen bir bitmedi bitti biten birikiyor bozuk bulgu bulundu bulunamadi dakika dakikada daldan deneme denetimi deneyi
+    deneyin depo deposu derleme dizinde dizindeki dizine dosya durum durumu durdu edildi edilen eklendi eklenmedi ekleme ekli
+    elle engeli ertelendi erteleme eski evet gelmedi geri geride gerekiyor gerekli hata hatayla hedef hesap ilk inceleme
+    incelemesi inceleniyor indirme istek istendi istenmedi itibaren izleme izleniyor izliyor izni kaldi kalan kapali kapatma
+    karakter karar kategori kayboldu kaybolan kayit kaydedildi kelime kimlik komut kontrol kopya kritik kurallari kural kurtarma
+    kuruldu liste makale metin mesaj motor neden nedeni nedenler okuma okundu olabilir olarak oldu onay oran ortalama otomatik
+    oturum oturumu parola plan planlar posta proje rapor raporu sayfa sayfada sayfalar sekme senkronizasyonu senkronu sertifika
+    sertifikasi silindi sistem site siteler sitede sonra son sorgu sorgusu sorun sunucu sunucusu sunucudaki takvim takvime taklit
+    talep tarama tarih tarihine tamam taslak tekrar teklif testi tespit trafik uygulama uygulanamaz uygun uyum uzak uzun var veri
+    veriler veriler verildi verilmedi verisi yazar yedek yedekleme yeni yeniden yenilendi yerel yetersiz yetki yinelenen yok
+    yorum zorunlu
+""".split()) + r")\b", re.I)
+# Kullanıcıya gösterilmeyen Türkçe dizeler: ekran metni eşleştiren ayrıştırıcılar, dosya/klasör adları, istem parçaları.
+ASCII_SKIP = {"appstore/console_parse.py", "blog/staging.py", "claude/package.py", "growth/sourcefind.py", "gsc/history.py",
+              "crawl/selftest.py", "cli.py"}
+NOT_TEXT = re.compile(r"[A-Za-z0-9_.:/*%{}+-]+|.*(\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE|VALUES|WHERE)\b|\bIN \(|motor='|https?://|\(\?|\\).*"
+                      r"|({} )?(Mozilla|PCC|ProjectControlCenter)/.*|\('.*", re.S)
+YAML_KEYS = {"name", "description", "recommendation", "note", "changelog"}
 SKIP_DIRS = {"locales", "rules/suite", "strategy/builtin"}
 LOG_FUNCS = {"debug", "info", "warning", "error", "exception", "critical", "log"}
 
@@ -44,6 +68,7 @@ def _template(node: ast.AST) -> str | None:
 class _Collector(ast.NodeVisitor):
     def __init__(self) -> None:
         self.found: set[str] = set()
+        self.ascii: set[str] = set()
         self._skip: set[int] = set()
 
     def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> None:
@@ -90,6 +115,8 @@ class _Collector(ast.NodeVisitor):
             t = _template(node)
             if t and TURKISH.search(t) and t.strip("{} "):
                 self.found.add(t)
+            elif t:
+                self._ascii(t)
         for v in node.values:
             self._skip.add(id(v))
         self.generic_visit(node)
@@ -100,6 +127,27 @@ class _Collector(ast.NodeVisitor):
         t = node.value.replace("{", "{{").replace("}", "}}")
         if TURKISH.search(t) and "\n" not in t.strip() and len(t) < 600:
             self.found.add(t)
+        elif len(t) < 600:
+            self._ascii(t)
+
+    def _ascii(self, t: str) -> None:
+        if ASCII_WORDS.search(t) and "\n" not in t.strip() and not NOT_TEXT.fullmatch(t) \
+                and (" " in t.strip() or t[:1].isupper()):
+            self.ascii.add(t)
+
+
+def strategy_texts(doc: object) -> set[str]:
+    out: set[str] = set()
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            if k in YAML_KEYS and isinstance(v, str):
+                out.add(v.strip().replace("{", "{{").replace("}", "}}"))
+            elif k != "tests":
+                out |= strategy_texts(v)
+    elif isinstance(doc, list):
+        for v in doc:
+            out |= strategy_texts(v)
+    return out
 
 
 def collect() -> set[str]:
@@ -111,6 +159,10 @@ def collect() -> set[str]:
         c = _Collector()
         c.visit(ast.parse(p.read_text(encoding="utf-8")))
         out |= c.found
+        if rel not in ASCII_SKIP:
+            out |= c.ascii
+    for p in sorted((SRC / "strategy" / "builtin").glob("*.yaml")):
+        out |= strategy_texts(yaml.safe_load(p.read_text(encoding="utf-8")))
     return {s for s in out if s.strip()}
 
 

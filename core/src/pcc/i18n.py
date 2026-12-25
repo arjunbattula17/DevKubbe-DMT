@@ -188,23 +188,77 @@ def _catalog() -> tuple[dict[str, str], dict[str, list[tuple[re.Pattern[str], st
     return exact, buckets
 
 
+# Kural mesajları parçalardan kurulur ("Canonical sorunlu: https değil; göreli adres: /a"). Bütünü katalogda yoksa bu
+# ayraçlardan (genişten dara, yalnız parantez dışında) bölünüp parçalar ayrı ayrı çevrilir.
+_SEPARATORS = ("; ", " — ", " – ", ": ", ", ")
+_TAIL = re.compile(r"^(.+?) \((.+)\)$", re.S)
+# Kaynakta değişkenle gelen cümle başları (f"{yer} 1/3 görsel ..."): kalıp eşlenirken tek işaretle temsil edilir.
+_LEADS = (("Ana içerikte (OG görseli dahil) ", "Main content (including the OG image):"),
+          ("Ana içerikte ", "Main content:"), ("Sayfada ", "Page:"))
+_LEAD_MARK = "\x02"
+_MAX_DEPTH = 7
+
+
+def _top_level(text: str, sep: str) -> list[int]:
+    """`sep`'in parantez dışındaki konumları."""
+    out, depth = [], 0
+    for i, ch in enumerate(text):
+        depth += (ch == "(") - (ch == ")")
+        if depth <= 0 and text.startswith(sep, i):
+            out.append(i)
+    return out
+
+
+def _swallows(m: re.Match[str], dst: str, *, anchored: bool) -> bool:
+    """Kalıp birden çok parçayı tek metin sanıp yutuyor mu ("{} yok" ← "A yok; B yok")? Sabit metinle başlayan kalıpta
+    (`anchored`) yalnız "; " sayılır ve metnin sonuna uzanan parça serbesttir."""
+    spans = [m.span(g) for g in range(1, len(m.groups()) + 1)]
+    if anchored:
+        spans = [s for s in spans if s[1] < len(m.string)]
+    seps = [s for s in (("; ",) if anchored else ("; ", ": ")) if s not in dst and s in m.string]
+    return any(a <= i < b for sep in seps for i in _top_level(m.string, sep) for a, b in spans)
+
+
+def _fill(m: re.Match[str], dst: str, depth: int) -> str:
+    out = dst.replace("{{", "\0").replace("}}", "\1")
+    for g in m.groups():
+        out = out.replace("{}", translate(g, "en", depth + 1).replace("{}", "{ }"), 1)
+    return out.replace("\0", "{").replace("\1", "}")
+
+
 def translate(text: str, lang: str | None = None, _depth: int = 0) -> str:
     """Türkçe metni seçili dile çevirir; katalogda karşılığı yoksa olduğu gibi döner."""
-    if (lang or current_lang()) != "en" or not text or _depth > 2:
+    if (lang or current_lang()) != "en" or not text or _depth > _MAX_DEPTH:
         return text
     exact, buckets = _catalog()
     hit = exact.get(text)
     if hit is not None:
         return hit
-    for key in {text[:4], text[:3], text[:2], text[:1], ""}:
+    for key in (text[:4], text[:3], text[:2], text[:1]):
         for pattern, dst in buckets.get(key, ()):
             m = pattern.match(text)
-            if m:
-                values = [translate(g, "en", _depth + 1) for g in m.groups()]
-                out = dst.replace("{{", "\0").replace("}}", "\1")
-                for v in values:
-                    out = out.replace("{}", v.replace("{}", "{ }"), 1)
-                return out.replace("\0", "{").replace("\1", "}")
+            if m and not _swallows(m, dst, anchored=True):
+                return _fill(m, dst, _depth)
+    for lead, en in _LEADS:
+        if text.startswith(lead):
+            marked = _LEAD_MARK + " " + text[len(lead):]
+            done = translate(marked, "en", _depth + 1)
+            if done != marked:
+                return done.replace(_LEAD_MARK, en)
+    for pattern, dst in buckets.get("", ()):
+        m = pattern.match(text)
+        if m and not _swallows(m, dst, anchored=False):
+            return _fill(m, dst, _depth)
+    for sep in _SEPARATORS:
+        cuts = _top_level(text, sep)
+        if cuts:
+            cuts = cuts[:1] if sep == ": " else cuts
+            ends = [*cuts, len(text)]
+            parts = [text[a:b] for a, b in zip([0, *(c + len(sep) for c in cuts)], ends, strict=True)]
+            done_parts = [translate(part, "en", _depth + 1) for part in parts]
+            return sep.join(done_parts) if done_parts != parts else text
+    if m := _TAIL.match(text):
+        return f"{translate(m[1], 'en', _depth + 1)} ({translate(m[2], 'en', _depth + 1)})"
     return text
 
 
