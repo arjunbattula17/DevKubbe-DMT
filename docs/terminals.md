@@ -9,9 +9,13 @@ browser UI shows "desktop only".
 
 - **Windows ConPTY.** Sessions use the Windows pseudo console API through plain `ctypes` (no extra package), so
   full-screen TUIs, colours and resizing work like in Windows Terminal.
+- **Linux and macOS.** Sessions use a Unix pseudo terminal. The backend is tested on Linux; there is no Linux or macOS
+  desktop package yet.
 - **Sessions are bound to DevKubbe.** Every session's process tree is placed in a Windows Job object with
   `KILL_ON_JOB_CLOSE`. Closing a session, quitting DevKubbe or stopping the core ends the shell **and all of its child
-  processes**. Hiding the window to the tray keeps sessions running. A core restart (for example an in-app update)
+  processes**. On Linux and macOS the session's process tree is ended the same way. A program that runs as another user
+  (for example through `sudo`) can keep running, and so can one that has fully detached itself (a daemon) on macOS or
+  after clearing its environment. Hiding the window to the tray keeps sessions running. A core restart (for example an in-app update)
   ends them.
 - **Output stream.** Output is streamed to the UI over Server-Sent Events as byte-offset chunks. The last ~2 MB per
   session are kept in memory, so you can leave the page and come back; a dropped connection resumes from the last
@@ -46,7 +50,8 @@ hint.
 | Aider | `aider` | `python -m pip install aider-install` |
 
 Shells: PowerShell 7 (`pwsh`), Windows PowerShell, Command Prompt, Git Bash (Git for Windows' `bash.exe` is preferred
-over WSL's `bash.exe`), WSL.
+over WSL's `bash.exe`), WSL. On Linux and macOS: Bash, Zsh, Fish, sh and PowerShell 7, with the shell named in `SHELL`
+first.
 
 npm-installed tools are `.cmd` shims; DevKubbe starts them through `cmd.exe /c`.
 

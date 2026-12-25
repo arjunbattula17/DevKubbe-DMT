@@ -25,6 +25,11 @@ from pcc.terminal import catalog
 from pcc.terminal.conpty import IS_WINDOWS, ConPty, ConPtyError, default_env
 from pcc.timeutil import now_iso
 
+if IS_WINDOWS:
+    Pty = ConPty
+else:
+    from pcc.terminal.unixpty import UnixPty as Pty
+
 if TYPE_CHECKING:
     from pcc.services import Services
 
@@ -57,7 +62,7 @@ class Session:
     created_at: str
     argv: list[str] = field(repr=False)
     extra_args: tuple[str, ...] = field(default=(), repr=False)  # çekirdeğin eklediği (yeniden başlatınca da verilir)
-    pty: ConPty | None = field(default=None, repr=False)
+    pty: Pty | None = field(default=None, repr=False)
     state: str = "running"          # running | exited
     exit_code: int | None = None
     exited_at: str | None = None
@@ -130,8 +135,6 @@ class TerminalService:
     def _desktop_only(self) -> None:
         if self.svc.cfg.server:
             raise TerminalError("Terminal yalnız masaüstü uygulamasında çalışır; sunucuda kabuk açılmaz")
-        if not IS_WINDOWS:
-            raise TerminalError("Terminal şu an yalnız Windows'ta desteklenir")
 
     def _custom(self) -> dict[str, str]:
         raw = self.svc.settings.get(AGENTS_KEY)
@@ -241,7 +244,7 @@ class TerminalService:
                 raise TerminalError("Oturum listesi dolu; bitmiş oturumları kaldırın")
         argv = catalog.build_argv(exe, (*spec.args, *extra_args))
         try:
-            pty = ConPty(argv, cwd=folder, env=default_env(), cols=cols, rows=rows)
+            pty = Pty(argv, cwd=folder, env=default_env(), cols=cols, rows=rows)
         except ConPtyError as exc:
             raise TerminalError(str(exc)) from exc
         name = (title or "").strip()[:MAX_TITLE] or spec.label
