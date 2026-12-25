@@ -59,7 +59,8 @@ $env:PCC_DATA_DIR = "C:\src\devkubbe-data"
 pnpm dev
 ```
 
-No Windows? You can still work on the core, the server and the UI. These run on Linux and macOS:
+No Windows? You can still work on the core, the server and the UI. These commands are tested on Linux; macOS should work
+the same way:
 
 ```bash
 (cd core && uv sync && uv run ruff check src tests && uv run pytest -q)
