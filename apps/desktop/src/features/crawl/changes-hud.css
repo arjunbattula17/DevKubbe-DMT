@@ -77,7 +77,7 @@ button.chg-col { cursor: pointer; }
 .chg-col-bar i {
   display: block;
   flex: none;
-  background: linear-gradient(180deg, var(--k), color-mix(in srgb, var(--k) 55%, transparent));
+  background: var(--k);
   box-shadow: 0 0 8px color-mix(in srgb, var(--k) 55%, transparent);
   border-top: 1px solid rgb(2 4 10 / 0.6);
   transform-origin: bottom;
@@ -106,7 +106,7 @@ button.chg-col:is(:hover, :focus-visible) .chg-col-day { color: #fff; }
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
   animation: chg-rise 0.6s ease-out 0.25s backwards;
 }
-.chg-hours i[data-on="true"] { background: linear-gradient(180deg, var(--hud-cyan), rgb(25 240 255 / 0.35)); box-shadow: 0 0 6px rgb(25 240 255 / 0.5); }
+.chg-hours i[data-on="true"] { background: var(--hud-cyan); box-shadow: 0 0 6px rgb(25 240 255 / 0.5); }
 .chg-hours i:last-child[data-on="true"] { animation: chg-rise 0.6s ease-out 0.25s backwards, chg-blink 1.6s ease-in-out 1s infinite; }
 .chg-hours i[data-missing="true"] { transform: none !important; background: repeating-linear-gradient(135deg, rgb(111 143 168 / 0.2) 0 3px, transparent 3px 6px); box-shadow: none; }
 .chg-hours-scale { display: flex; justify-content: space-between; margin-top: 3px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--hud-dim); }
@@ -135,7 +135,7 @@ button.chg-col:is(:hover, :focus-visible) .chg-col-day { color: #fff; }
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--hud-cyan);
-  background: linear-gradient(90deg, rgb(25 240 255 / 0.1), transparent 70%);
+  background: rgb(25 240 255 / 0.06);
   border-left: 2px solid var(--hud-cyan);
 }
 .hud-skin .chg-list {
@@ -151,7 +151,7 @@ button.chg-col:is(:hover, :focus-visible) .chg-col-day { color: #fff; }
   bottom: 0;
   left: 62px;
   width: 1px;
-  background: linear-gradient(180deg, rgb(25 240 255 / 0.5), rgb(25 240 255 / 0.1));
+  background: rgb(25 240 255 / 0.3);
   pointer-events: none;
 }
 .hud-skin .chg-row { --k: var(--hud-dim); position: relative; animation: chg-fade 0.35s ease-out backwards; }
@@ -175,7 +175,7 @@ button.chg-col:is(:hover, :focus-visible) .chg-col-day { color: #fff; }
 .hud-skin .chg-row-btn { gap: 1.25rem; }
 .hud-skin .chg-row-btn > span:first-child { font-family: var(--font-mono); color: var(--hud-dim); }
 .hud-skin .chg-row-btn:is(:hover, :focus-visible) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 14%, transparent), transparent 70%);
+  background: color-mix(in srgb, var(--k) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--k);
 }
 .hud-skin .chg-runs { border-radius: 2px; border-color: var(--hud-edge-soft); background: rgb(2 8 18 / 0.5); }

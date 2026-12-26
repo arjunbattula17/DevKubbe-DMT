@@ -12,7 +12,7 @@
   grid-template-areas: "cov groups" "grid grid";
   gap: 12px 18px;
   padding: 14px 16px;
-  background: linear-gradient(160deg, rgb(25 240 255 / 0.06), transparent 45%), rgb(4 10 22 / 0.72);
+  background: rgb(4 10 22 / 0.72);
   border: 1px solid var(--hud-edge-soft);
   border-top: 2px solid var(--hud-cyan);
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
@@ -106,7 +106,7 @@
 
 /* tablo: satır durum şeridi + indirme kapsamı mikro çubuğu */
 .img-hud-page .ui-table tbody tr[data-state] > td:first-child { box-shadow: inset 2px 0 0 var(--c, transparent); }
-.img-hud-page .ui-table tbody tr[data-state="bad"] { --c: var(--hud-red); background-image: linear-gradient(90deg, rgb(255 43 85 / 0.07), transparent 35%); }
+.img-hud-page .ui-table tbody tr[data-state="bad"] { --c: var(--hud-red); background-color: rgb(255 43 85 / 0.042); }
 .img-hud-page .ui-table tbody tr[data-state="warn"] { --c: var(--hud-amber); }
 .img-hud-page .ui-table tbody tr[data-state="ok"] { --c: var(--hud-teal); }
 .img-hud-page .ui-table tbody tr[data-state="idle"] { --c: rgb(95 127 156 / 0.5); }

@@ -110,18 +110,6 @@ export function TrafficFlow({ data, reduced, onOpenSite }: { data: Data; reduced
         <span className="trf-flow-hint">{total > 0 ? h.flowHint : h.noClicks}</span>
       </header>
       <svg className="trf-flow-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={h.flowLabel(parts)}>
-        <defs>
-          <radialGradient id="trf-hub-fill" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgb(25 240 255 / 0.35)" />
-            <stop offset="70%" stopColor="rgb(25 240 255 / 0.06)" />
-            <stop offset="100%" stopColor="rgb(25 240 255 / 0)" />
-          </radialGradient>
-          <linearGradient id="trf-out" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#19f0ff" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#3dffc5" stopOpacity="0.35" />
-          </linearGradient>
-        </defs>
-
         {/* motorlar → çekirdek */}
         {engines.map((e, j) => {
           const c = data.total.engines[e]?.current.clicks ?? 0;
@@ -205,7 +193,7 @@ export function TrafficFlow({ data, reduced, onOpenSite }: { data: Data; reduced
 
         {/* çekirdek */}
         <g className="trf-hub" data-zero={total === 0}>
-          <circle cx={HUB_X} cy={cy} r={HUB_R + 26} fill="url(#trf-hub-fill)" />
+          <circle cx={HUB_X} cy={cy} r={HUB_R + 26} fill="rgb(25 240 255 / 0.1)" />
           <circle className="trf-hub-pulse" cx={HUB_X} cy={cy} r={HUB_R} />
           <circle className="trf-hub-ring" cx={HUB_X} cy={cy} r={HUB_R + 10} />
           <circle className="trf-hub-ring trf-hub-ring-2" cx={HUB_X} cy={cy} r={HUB_R + 17} />

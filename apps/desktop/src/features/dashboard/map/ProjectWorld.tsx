@@ -137,23 +137,6 @@ export function ProjectWorld({ cells, engine, reduced, hovered, onHover, onOpen 
         onPointerUp={() => { setTimeout(() => { dragRef.current = null; }, 0); }}
         onPointerLeave={() => { dragRef.current = null; }}
       >
-        <defs>
-          {flows.map((c) => {
-            const b = byKey.get(c.key)!;
-            return (
-              <linearGradient key={c.key} id={`hmap-pg-${c.projectId}`} gradientUnits="userSpaceOnUse" x1={HUB.x} y1={HUB.y} x2={b.cx} y2={b.cy}>
-                <stop offset="0%" stopColor="var(--hud-teal)" stopOpacity={0} />
-                <stop offset="12%" stopColor="var(--hud-teal)" stopOpacity={1} />
-                <stop offset="88%" stopColor="var(--hud-teal)" stopOpacity={1} />
-                <stop offset="100%" stopColor="var(--hud-teal)" stopOpacity={0} />
-              </linearGradient>
-            );
-          })}
-          <radialGradient id="hmap-phub-glow">
-            <stop offset="0%" stopColor="var(--hud-amber)" stopOpacity={0.35} />
-            <stop offset="100%" stopColor="var(--hud-amber)" stopOpacity={0} />
-          </radialGradient>
-        </defs>
         <g transform={`translate(${WORLD.w / 2} ${WORLD.h / 2}) scale(${view.scale}) translate(${-WORLD.w / 2 + view.x} ${-WORLD.h / 2 + view.y})`}>
           {/* deniz: aynı ızgaranın adaya düşmeyen noktaları, çok soluk */}
           <path d={dots.sea} className="hmap-sea" strokeWidth={2.1 / k} />
@@ -208,7 +191,7 @@ export function ProjectWorld({ cells, engine, reduced, hovered, onHover, onOpen 
                   d={d}
                   pathLength={1}
                   className={reduced ? "hmap-arc-beam" : "hmap-arc-beam hmap-arc-draw"}
-                  stroke={`url(#hmap-pg-${c.projectId})`}
+                  stroke="var(--hud-teal)"
                   strokeWidth={width}
                   style={reduced ? undefined : { animationDelay: `${(0.4 + i * 0.3).toFixed(2)}s`, animationDuration: `${cycle.toFixed(2)}s` }}
                 />
@@ -253,7 +236,7 @@ export function ProjectWorld({ cells, engine, reduced, hovered, onHover, onOpen 
           {/* tek kaynak */}
           <g className="hmap-hub">
             <title>{p.hubTitle}</title>
-            <circle cx={HUB.x} cy={HUB.y} r={22} fill="url(#hmap-phub-glow)" />
+            <circle cx={HUB.x} cy={HUB.y} r={22} fill="var(--hud-amber)" fillOpacity={0.14} />
             <HubRing totals={totals} r={9} />
             {!reduced && <circle cx={HUB.x} cy={HUB.y} r={4} className="hmap-ripple hmap-ripple-hub" />}
             <circle cx={HUB.x} cy={HUB.y} r={4} className="hmap-hub-core" />

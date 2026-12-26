@@ -6,6 +6,13 @@ The section of a version becomes its GitHub Release notes (`scripts/release_mani
 
 ## [Unreleased]
 
+## [0.9.10] - 2026-12-26
+
+### Changed
+- Interface: flat colors instead of color gradients in the menu, top bar, panels, cards, dialogs, progress bars and flow
+  charts. The soft light spots in the background and the moving shine on cards are gone. Layout and colors stay the same.
+- README: new screenshots with the flat colors.
+
 ### Fixed
 - Inbox: a short outage while a site is being deployed no longer sends a notification. A connection that keeps failing for
   30 minutes does, and it is repeated once a day until it works again.

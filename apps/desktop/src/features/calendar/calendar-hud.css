@@ -77,7 +77,7 @@
   min-height: 38px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--hud-edge-soft);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 55%);
+  background: color-mix(in srgb, var(--c) 6%, transparent);
 }
 .cal-group-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex-shrink: 0; }
 .cal-group-head h2 {
@@ -128,7 +128,7 @@
   background: var(--c);
   opacity: 0.85;
 }
-.cal-item[data-tone="bad"] { --c: var(--hud-red); background: linear-gradient(90deg, rgb(255 43 85 / 0.06), transparent 45%); }
+.cal-item[data-tone="bad"] { --c: var(--hud-red); background: rgb(255 43 85 / 0.036); }
 .cal-item[data-tone="warn"] { --c: var(--hud-amber); }
 .cal-item[data-tone="info"] { --c: var(--hud-magenta); }
 .cal-item[data-tone="dim"] { --c: var(--hud-dim); }

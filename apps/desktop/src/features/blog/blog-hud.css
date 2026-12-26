@@ -28,7 +28,7 @@
   gap: 2px;
   padding: 8px 12px;
   overflow: hidden;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 11%, transparent), transparent 75%), rgb(0 0 0 / 0.35);
+  background: color-mix(in srgb, var(--c) 7%, rgb(0 0 0 / 0.35));
   border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
   border-top: 2px solid var(--c);
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
@@ -111,7 +111,7 @@
 .hud-blog-site[data-tone="warn"] { --c: var(--hud-amber); }
 .hud-blog-site[data-tone="bad"] { --c: var(--hud-red); }
 .hud-blog-site:hover { background-color: rgb(25 240 255 / 0.06); }
-.hud-blog-site[data-active="true"] { background-color: rgb(25 240 255 / 0.12); border-color: var(--hud-cyan); box-shadow: inset 0 0 14px rgb(25 240 255 / 0.18); }
+.hud-blog-site[data-active="true"] { background-color: rgb(25 240 255 / 0.12); border-color: var(--hud-cyan); box-shadow: none; }
 .hud-blog-site input { margin-top: 3px; accent-color: var(--hud-cyan); }
 .hud-blog-site button { display: grid; min-width: 0; flex: 1; gap: 3px; text-align: left; color: var(--hud-ink); }
 .hud-blog-site button:focus-visible { outline: 1px solid var(--hud-cyan); outline-offset: 2px; }
@@ -188,7 +188,7 @@
 .hud-blog-row[data-state="neutral"] { --c: #5f7f9c; }
 .hud-blog-row > td:first-child { box-shadow: inset 2px 0 0 var(--c); }
 .hud-blog-row:hover { background-color: rgb(25 240 255 / 0.05); }
-.hud-blog-row[data-state="bad"] { background-image: linear-gradient(90deg, rgb(255 43 85 / 0.07), transparent 35%); }
+.hud-blog-row[data-state="bad"] { background-color: rgb(255 43 85 / 0.042); }
 
 /* ---- yayın temposu (BlogCadence): ay ay yazı sütunları; boş ay kesik çerçeve, planlı ay kesikli magenta ---- */
 .blog-cad { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--hud-edge-soft); }
@@ -241,7 +241,7 @@
 .hud-blog .hud-berr { border: 1px solid rgb(255 43 85 / 0.45); border-left: 3px solid var(--hud-red); background: rgb(255 43 85 / 0.08); }
 .hud-blog .hud-bnotice { position: relative; border: 1px solid rgb(61 255 197 / 0.35); border-left: 3px solid var(--hud-teal); background: rgb(61 255 197 / 0.06); animation: hud-blog-up 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .hud-blog .hud-bnotice[data-tone="info"] { border-color: rgb(255 43 214 / 0.35); border-left-color: var(--hud-magenta); background: rgb(255 43 214 / 0.06); }
-.hud-blog .hud-bskel { background: linear-gradient(90deg, rgb(25 240 255 / 0.05), rgb(25 240 255 / 0.12), rgb(25 240 255 / 0.05)); border-radius: 1px; }
+.hud-blog .hud-bskel { background: rgb(25 240 255 / 0.08); border-radius: 1px; }
 .hud-blog [aria-busy="true"] :is(.border, .border-t) { border-color: var(--hud-edge-soft); }
 .hud-blog [aria-busy="true"] .bg-panel { background: rgb(0 0 0 / 0.3); }
 
@@ -256,7 +256,7 @@
 .hud-blog .ui-table td button:hover { color: var(--hud-cyan); text-shadow: 0 0 8px rgb(25 240 255 / 0.45); }
 
 /* ---- açılır pencereler (yazı ayrıntısı, yayına alma, yeniden kontrol): sayfanın içinde çizilir ---- */
-.hud-blog .ui-dialog { color: var(--hud-ink); background: linear-gradient(160deg, rgb(25 240 255 / 0.07), transparent 40%), rgb(4 10 22 / 0.97); border-color: var(--hud-edge); border-radius: 2px; box-shadow: 0 0 40px rgb(25 240 255 / 0.12), inset 0 0 30px rgb(25 240 255 / 0.05); }
+.hud-blog .ui-dialog { color: var(--hud-ink); background: rgb(4 10 22 / 0.97); border-color: var(--hud-edge); border-radius: 2px; box-shadow: 0 0 40px rgb(25 240 255 / 0.12); }
 .hud-blog .ui-dialog[open] { animation: hud-blog-up 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .hud-blog .ui-dialog::backdrop { background: rgb(2 4 10 / 0.7); backdrop-filter: blur(3px); }
 .hud-blog .ui-dialog-head { position: relative; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.1em; color: #fff; text-shadow: 0 0 8px rgb(25 240 255 / 0.5); border-color: var(--hud-edge-soft); }
@@ -265,7 +265,7 @@
 .hud-blog .ui-dialog a { color: var(--hud-cyan); }
 
 /* yazı ayrıntısı: kaynak ↔ canlı panelleri, sorun listeleri, katlanır listeler */
-.hud-bsec { --c: var(--hud-cyan); position: relative; border-color: var(--hud-edge-soft) !important; border-top: 2px solid color-mix(in srgb, var(--c) 70%, transparent) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 7%, transparent), transparent 60%), rgb(0 0 0 / 0.3); }
+.hud-bsec { --c: var(--hud-cyan); position: relative; border-color: var(--hud-edge-soft) !important; border-top: 2px solid color-mix(in srgb, var(--c) 70%, transparent) !important; background: color-mix(in srgb, var(--c) 4%, rgb(0 0 0 / 0.3)); }
 .hud-bsec[data-tone="ok"] { --c: var(--hud-teal); }
 .hud-bsec[data-tone="bad"] { --c: var(--hud-red); }
 .hud-bsec[data-tone="idle"] { --c: var(--hud-dim); }
@@ -282,7 +282,7 @@
 .hud-brow { border-color: rgb(25 240 255 / 0.08) !important; }
 .hud-brow > span:first-child { font-size: 12px; color: var(--hud-dim); }
 .hud-brow > span:last-child { font-family: var(--font-mono); font-size: 12px; color: var(--hud-ink); }
-.hud-brow[data-bad="true"] { box-shadow: inset 2px 0 0 var(--hud-red); padding-left: 6px; background: linear-gradient(90deg, rgb(255 43 85 / 0.08), transparent 50%); }
+.hud-brow[data-bad="true"] { box-shadow: inset 2px 0 0 var(--hud-red); padding-left: 6px; background: rgb(255 43 85 / 0.048); }
 .hud-bissues li { padding: 3px 6px; border-left: 2px solid #5f7f9c; background: rgb(0 0 0 / 0.25); }
 .hud-bissues li[data-sev="bad"] { border-left-color: var(--hud-red); }
 .hud-bissues li[data-sev="warn"] { border-left-color: var(--hud-amber); }

@@ -175,24 +175,6 @@ export function WorldMap({ points, reduced, hovered, onHover }: {
         onPointerUp={() => { dragRef.current = null; }}
         onPointerLeave={() => { dragRef.current = null; }}
       >
-        <defs>
-          {placed.map((p) => {
-            const b = CENTERS[p.code];
-            if (p.code === HUB || !b) return null;
-            return (
-              <linearGradient key={p.code} id={`hmap-g-${p.code}`} gradientUnits="userSpaceOnUse" x1={hub[0]} y1={hub[1]} x2={b[0]} y2={b[1]}>
-                <stop offset="0%" stopColor="var(--hud-teal)" stopOpacity={0} />
-                <stop offset="12%" stopColor="var(--hud-teal)" stopOpacity={1} />
-                <stop offset="88%" stopColor="var(--hud-teal)" stopOpacity={1} />
-                <stop offset="100%" stopColor="var(--hud-teal)" stopOpacity={0} />
-              </linearGradient>
-            );
-          })}
-          <radialGradient id="hmap-hub-glow">
-            <stop offset="0%" stopColor="var(--hud-amber)" stopOpacity={0.35} />
-            <stop offset="100%" stopColor="var(--hud-amber)" stopOpacity={0} />
-          </radialGradient>
-        </defs>
         <g transform={`translate(${WORLD.w / 2} ${WORLD.h / 2}) scale(${view.scale}) translate(${-WORLD.w / 2 + view.x} ${-WORLD.h / 2 + view.y})`}>
           <path d={land} className="hmap-land" strokeWidth={2.1 / Math.sqrt(view.scale)} />
 
@@ -210,7 +192,7 @@ export function WorldMap({ points, reduced, hovered, onHover }: {
                   d={d}
                   pathLength={1}
                   className={reduced ? "hmap-arc-beam" : "hmap-arc-beam hmap-arc-draw"}
-                  stroke={`url(#hmap-g-${p.code})`}
+                  stroke="var(--hud-teal)"
                   strokeWidth={width}
                   style={reduced ? undefined : { animationDelay: `${(0.4 + i * 0.3).toFixed(2)}s`, animationDuration: `${cycle.toFixed(2)}s` }}
                 />
@@ -221,7 +203,7 @@ export function WorldMap({ points, reduced, hovered, onHover }: {
           {/* merkez */}
           <g className="hmap-hub">
             <title>{w.hubTitle}</title>
-            <circle cx={hub[0]} cy={hub[1]} r={18} fill="url(#hmap-hub-glow)" />
+            <circle cx={hub[0]} cy={hub[1]} r={18} fill="var(--hud-amber)" fillOpacity={0.14} />
             {!reduced && <circle cx={hub[0]} cy={hub[1]} r={4} className="hmap-ripple hmap-ripple-hub" />}
             <circle cx={hub[0]} cy={hub[1]} r={3.6} className="hmap-hub-core" />
             <text x={hub[0]} y={hub[1] + 14 / k} textAnchor="middle" className="hmap-hub-label" fontSize={8 / k}>{w.hub}</text>

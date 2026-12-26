@@ -113,18 +113,6 @@ export function IndexFunnel({ counts, hint }: { counts: FunnelCounts | null; hin
       </header>
       <svg className="idx-funnel-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={h.funnelLabel(parts)}>
         <defs>
-          <linearGradient id="idx-g-ins" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#19f0ff" stopOpacity="0.30" />
-            <stop offset="100%" stopColor="#19f0ff" stopOpacity="0.16" />
-          </linearGradient>
-          <linearGradient id="idx-g-idx" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#19f0ff" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#3dffc5" stopOpacity="0.38" />
-          </linearGradient>
-          <linearGradient id="idx-g-not" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#19f0ff" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#ffc23d" stopOpacity="0.38" />
-          </linearGradient>
           <pattern id="idx-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="8" height="8" fill="rgb(139 144 153 / 0.06)" />
             <line x1="0" y1="0" x2="0" y2="8" stroke="rgb(139 144 153 / 0.35)" strokeWidth="2" />
@@ -135,12 +123,12 @@ export function IndexFunnel({ counts, hint }: { counts: FunnelCounts | null; hin
         {[AX, BX, CX].map((x) => <line key={x} className="idx-guide" x1={x + BAR / 2} x2={x + BAR / 2} y1={4} y2={H - 4} />)}
 
         {/* A → B */}
-        {hI > 0 && <path className="idx-band" data-band="inspected" d={band(AX + BAR, aIns, BX, bIns)} fill="url(#idx-g-ins)" />}
+        {hI > 0 && <path className="idx-band" data-band="inspected" d={band(AX + BAR, aIns, BX, bIns)} fill="#19f0ff" fillOpacity={0.22} />}
         {hP > 0 && <path className="idx-band" data-band="pending" d={band(AX + BAR, aPen, BX, bPen)} fill="url(#idx-hatch)" />}
         {hI > 0 && <path className="idx-stream" data-band="inspected" d={spine(AX + BAR, aIns, BX, bIns)} />}
         {/* B → C */}
-        {hIdx > 0 && <path className="idx-band" data-band="indexed" d={band(BX + BAR, bIdx, CX, cIdx)} fill="url(#idx-g-idx)" />}
-        {hN > 0 && <path className="idx-band" data-band="notIndexed" d={band(BX + BAR, bNot, CX, cNot)} fill="url(#idx-g-not)" />}
+        {hIdx > 0 && <path className="idx-band" data-band="indexed" d={band(BX + BAR, bIdx, CX, cIdx)} fill="#3dffc5" fillOpacity={0.28} />}
+        {hN > 0 && <path className="idx-band" data-band="notIndexed" d={band(BX + BAR, bNot, CX, cNot)} fill="#ffc23d" fillOpacity={0.28} />}
         {hIdx > 0 && <path className="idx-stream" data-band="indexed" d={spine(BX + BAR, bIdx, CX, cIdx)} />}
         {hN > 0 && <path className="idx-stream" data-band="notIndexed" d={spine(BX + BAR, bNot, CX, cNot)} />}
 

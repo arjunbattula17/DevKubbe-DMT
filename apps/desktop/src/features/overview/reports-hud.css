@@ -62,9 +62,9 @@
   height: 66px;
   padding: 12px 9px 0;
   overflow: hidden;
-  background: linear-gradient(160deg, rgb(25 240 255 / 0.16), rgb(25 240 255 / 0.03)), rgb(2 8 18 / 0.8);
+  background: rgb(2 8 18 / 0.8);
   border: 1px solid rgb(25 240 255 / 0.55);
-  box-shadow: 0 0 16px rgb(25 240 255 / 0.2), inset 0 0 12px rgb(25 240 255 / 0.08);
+  box-shadow: 0 0 16px rgb(25 240 255 / 0.2);
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 }
 .rpt-asm-sheet i { display: block; height: 3px; background: rgb(25 240 255 / 0.45); }
@@ -76,7 +76,7 @@
   right: 0;
   top: 0;
   height: 14px;
-  background: linear-gradient(180deg, transparent, rgb(61 255 197 / 0.45));
+  background: rgb(61 255 197 / 0.2);
   border-bottom: 1px solid var(--hud-teal);
   opacity: 0;
 }
@@ -100,7 +100,7 @@
 }
 .rpt-asm-outputs li[data-on="true"] {
   color: #fff;
-  background: linear-gradient(90deg, rgb(61 255 197 / 0.16), transparent);
+  background: rgb(61 255 197 / 0.096);
   border: 1px solid rgb(61 255 197 / 0.45);
   border-left: 2px solid var(--hud-teal);
   text-shadow: 0 0 8px rgb(61 255 197 / 0.5);
@@ -108,7 +108,7 @@
 
 /* proje tablosu */
 .hud-skin .rpt-row { animation: rpt-fade 0.35s ease-out backwards; }
-.hud-skin .rpt-row:hover { background: linear-gradient(90deg, rgb(25 240 255 / 0.1), transparent 70%); box-shadow: inset 2px 0 0 var(--hud-cyan); }
+.hud-skin .rpt-row:hover { background: rgb(25 240 255 / 0.06); box-shadow: inset 2px 0 0 var(--hud-cyan); }
 
 @keyframes rpt-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rpt-fade { from { opacity: 0; } }
