@@ -168,7 +168,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           LATEST: ${{ needs.check.outputs.latest }}
         run: |
-          FILES=("dist/$SETUP" "dist/$SETUP.sha256" "dist/$SETUP.sig" dist/latest.json)
+          # Same installer under a fixed name: the README button uses releases/latest/download/DevKubbe-Setup.exe.
+          cp "dist/$SETUP" dist/DevKubbe-Setup.exe
+          FILES=("dist/$SETUP" "dist/$SETUP.sha256" "dist/$SETUP.sig" dist/latest.json dist/DevKubbe-Setup.exe)
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "${FILES[@]}" --clobber
           else
