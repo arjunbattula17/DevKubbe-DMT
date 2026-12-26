@@ -36,6 +36,7 @@ PAGE_LIMIT = 200
 MAX_PAGES = 50
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 NOTE_MAX = 4000
+ERROR_NOTIFY_MINUTES = 30  # çalışan bağlantıda bundan kısa kesinti (site dağıtımı) bildirilmez
 FIRST_SYNC_NEW_DAYS = 7  # ilk eşitlemede bundan eski kayıtlar "okundu" sayılır (yüzlerce eski kayıt "yeni" kalmasın)
 
 LIMITS = {"id": 100, "form": 120, "name": 200, "email": 320, "phone": 60, "subject": 300, "message": 20000,

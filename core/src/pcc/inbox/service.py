@@ -412,6 +412,18 @@ class Inbox:
                         ids.append(int(row[0]))
         return ids, inserted
 
+    @staticmethod
+    def _error_due(src: dict[str, Any]) -> bool:
+        """Hata bildirilsin mi (`src`: çekmeden önceki satır).
+
+        Site dağıtılırken birkaç dakika 404/502 döner; çalışan bağlantıda hata üst üste ve `ERROR_NOTIFY_MINUTES`
+        sürünce bildirilir. Süren hata her çekmede buraya düşer, 24 saatlik tekilleştirme günde bir hatırlatır.
+        """
+        if not src["last_ok_at"]:
+            return True
+        return bool(src["last_error"]) and parse_iso(src["last_ok_at"]) <= utcnow() - timedelta(
+            minutes=model.ERROR_NOTIFY_MINUTES)
+
     def _after_poll(self, project: dict[str, Any], src: dict[str, Any], new_ids: list[int], inserted: int,
                     error: str | None, *, first: bool) -> None:
         pid = int(project["id"])
@@ -428,11 +440,12 @@ class Inbox:
                                   + (" (ilk eşitleme)" if first else ""), entity_type="inbox_source",
                                   entity_id=pid, project_id=pid,
                                   details={"inserted": inserted, "new": len(new_ids), "first": first})
-        if error and not src["last_error"]:
+        if error and self._error_due(src):
             self.svc.notifications.create(
                 "inbox.error", f"{project['name']}: gelen mesajlar çekilemiyor", severity="warning",
                 body_tr=error, project_id=pid, entity_type="inbox_source", entity_id=pid,
                 dedupe_key=f"inbox.error:{pid}", dedupe_hours=24)
+        if error and not src["last_error"]:
             self.svc.audit.record("inbox.fetch", f"Gelen Mesajlar çekilemedi: {project['name']} — {error}",
                                   entity_type="inbox_source", entity_id=pid, project_id=pid, result="error")
         elif not error and src["last_error"]:

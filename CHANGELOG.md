@@ -4,6 +4,12 @@ All notable changes to DevKubbe are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The section of a version becomes its GitHub Release notes (`scripts/release_manifest.py`).
 
+## [Unreleased]
+
+### Fixed
+- Inbox: a short outage while a site is being deployed no longer sends a notification. A connection that keeps failing for
+  30 minutes does, and it is repeated once a day until it works again.
+
 ## [0.9.9] - 2026-12-26
 
 ### Changed

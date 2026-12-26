@@ -176,6 +176,39 @@ def test_hata_iletileri_turkce_ve_bildirim(svc: Services, status: int, body: Any
     assert svc.db.scalar("SELECT count(*) FROM notifications WHERE kind='inbox.error'") == 1
 
 
+def test_kisa_kesinti_bildirilmez_suren_hata_gunde_bir(svc: Services) -> None:
+    pid = _project(svc, "Alfa", "alfa.test")
+    site = FakeSite([_msg(1, _ago(hours=1))])
+    svc.inbox.transport = httpx2.MockTransport(site)
+    svc.inbox.connect(pid, endpoint_url=None, token=TOKEN)
+
+    def count() -> int:
+        return svc.db.scalar("SELECT count(*) FROM notifications WHERE kind='inbox.error'")
+
+    def last_ok(**kw: float) -> None:
+        with svc.db.tx() as c:
+            c.execute("UPDATE inbox_sources SET last_ok_at=? WHERE project_id=?", (_ago(**kw), pid))
+
+    svc.inbox.poll_one(pid)
+    site.status = 502  # dağıtım sırasında kısa kesinti
+    svc.inbox.poll_one(pid)
+    svc.inbox.poll_one(pid)
+    assert count() == 0
+    site.status = 200
+    svc.inbox.poll_one(pid)
+    last_ok(hours=5)  # DevKubbe kapalıydı: ilk hata tek başına yetmez
+    site.status = 502
+    svc.inbox.poll_one(pid)
+    assert count() == 0
+    svc.inbox.poll_one(pid)
+    svc.inbox.poll_one(pid)
+    assert count() == 1
+    with svc.db.tx() as c:
+        c.execute("UPDATE notifications SET ts=? WHERE kind='inbox.error'", (_ago(hours=25),))
+    svc.inbox.poll_one(pid)
+    assert count() == 2
+
+
 def test_yanlis_anahtar_401(svc: Services) -> None:
     pid = _project(svc, "Alfa", "alfa.test")
     site = FakeSite([_msg(1, _ago(hours=1))])
