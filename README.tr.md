@@ -2,7 +2,7 @@
 
 <img src="devkubbe.png" width="120" alt="DevKubbe logosu">
 
-<sub>Kurucular ve geliştiriciler: [Kubilay Tınmaz](https://github.com/kubilaytinmaz) · [Ömer Aktaş](https://github.com/OmerAktas1)</sub>
+### Kurucular ve geliştiriciler: [Kubilay Tınmaz](https://github.com/kubilaytinmaz) · [Ömer Aktaş](https://github.com/OmerAktas1)
 
 # DevKubbe
 
@@ -12,6 +12,9 @@
 [![Son sürüm](https://img.shields.io/github/v/release/kubilaytinmaz/DevKubbe-DMT?include_prereleases&sort=semver)](https://github.com/kubilaytinmaz/DevKubbe-DMT/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/kubilaytinmaz/DevKubbe-DMT/ci.yml?branch=main&label=CI)](https://github.com/kubilaytinmaz/DevKubbe-DMT/actions/workflows/ci.yml)
 [![Katkıya açık](https://img.shields.io/badge/katk%C4%B1ya-a%C3%A7%C4%B1k-2dd4bf)](#katki)
+
+<a href="https://github.com/kubilaytinmaz/DevKubbe-DMT/releases/latest"><img src="docs/assets/download-windows.svg" height="56" alt="Download for Windows"></a>
+<a href="https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/34"><img src="docs/assets/download-macos.svg" height="56" alt="macOS: in development"></a>
 
 [Ekran görüntüleri](#ekranlar) · [Deneyin](#deneyin) · [Özellikler](#ozellikler) · [Katkı verin](#katki) · [Belgeler](docs/getting-started.md) · [English](README.md)
 
