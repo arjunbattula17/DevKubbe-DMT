@@ -2,6 +2,8 @@
 
 <img src="devkubbe.png" width="120" alt="DevKubbe logosu">
 
+<sub>Kurucular ve geliştiriciler: [Kubilay Tınmaz](https://github.com/kubilaytinmaz) · [Ömer Aktaş](https://github.com/OmerAktas1)</sub>
+
 # DevKubbe
 
 **Bütün siteleriniz ve uygulamalarınız için tek, sakin bir kontrol odası — kendi bilgisayarınızda ya da kendi sunucunuzda.**

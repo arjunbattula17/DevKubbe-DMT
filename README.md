@@ -2,6 +2,8 @@
 
 <img src="devkubbe.png" width="120" alt="DevKubbe logo">
 
+<sub>Founders and developers: [Kubilay Tınmaz](https://github.com/kubilaytinmaz) · [Ömer Aktaş](https://github.com/OmerAktas1)</sub>
+
 # DevKubbe
 
 **One calm control room for all your websites and apps — on your own computer or your own server.**
