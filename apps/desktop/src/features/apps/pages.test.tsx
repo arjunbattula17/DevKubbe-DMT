@@ -117,7 +117,7 @@ describe("Uygulamalar", () => {
     expect(screen.getByText(tr.common.notMeasured)).toBeTruthy();
 
     fireEvent.click(counter("bad"));
-    expect(screen.getByText("123456")).toBeTruthy();
+    expect(screen.getByText(/^123456/)).toBeTruthy();
     expect(screen.queryByText("com.ornekseyahat.app")).toBeNull();
     expect(screen.getByText(h.boardSub(1, 2))).toBeTruthy();
 
@@ -159,18 +159,28 @@ describe("Uygulamalar", () => {
     expect(screen.getByText(h.split.weekMeasured("Android", 1, 2))).toBeTruthy();
     // haftanın yalnız 3 günü ölçüldüyse kart "7 günde" demez
     expect(screen.getByText(h.weekShort(2, 3)).getAttribute("title")).toBe(h.weekHint(3));
-    // her kartın üstünde mağazası yazar
-    const cards = screen.getAllByRole("link").filter((a) => a.className === "app-card");
-    // varsayılan sıralama: biri sorunlu olsa da aynı uygulamanın iki kartı yan yana
-    const bands = () => screen.getAllByRole("link").filter((a) => a.className === "app-card")
-      .map((c) => `${c.querySelector(".app-name")?.textContent} ${c.querySelector(".app-band")?.textContent}`);
-    expect(cards).toHaveLength(3);
-    expect(bands()).toEqual(["Umre Rehberi AndroidGoogle Play", "Umre iOSApp Store", "Diğer AndroidGoogle Play"]);
-    // mağaza adıyla arama, Türkçe büyük I ile de
+    // tek kart = tek uygulama: iki mağaza aynı kartta, her satır kendi ayrıntısına gider; başlık en acil kayda
+    const names = () => screen.getAllByRole("article").map((c) => c.getAttribute("aria-label"));
+    const hrefs = () => within(screen.getByRole("article", { name: "Umre" })).getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(names()).toEqual(["Umre", "Diğer"]);
+    expect(hrefs()).toEqual(["/uygulamalar/2", "/uygulamalar/3", "/uygulamalar/2"]);
+    expect(screen.getByText(h.boardSub(2, 2))).toBeTruthy();
+    expect(screen.getByText(h.pillTotal(2))).toBeTruthy();
+    // sıralama iki mağazanın toplamıyla; hiç ölçülmeyen sonda
+    fireEvent.change(screen.getByRole("combobox", { name: h.sortLabel }), { target: { value: "installs" } });
+    expect(names()).toEqual(["Umre", "Diğer"]);
+    // mağaza adıyla arama, Türkçe büyük I ile de; bir kaydı uyan kart bütün bilgisiyle kalır
     for (const q of ["ios", "IOS", "app store"]) {
       fireEvent.change(screen.getByRole("searchbox", { name: tr.apps.search }), { target: { value: q } });
-      expect(bands()).toEqual(["Umre iOSApp Store"]);
+      expect(names()).toEqual(["Umre"]);
+      expect(hrefs()).toHaveLength(3);
     }
+    // mağaza süzgeci kartta da yalnız o mağazayı bırakır
+    fireEvent.click(within(screen.getByRole("region", { name: h.stores })).getByRole("button", { name: /App Store/ }));
+    expect(hrefs()).toEqual(["/uygulamalar/2", "/uygulamalar/2"]);
+    // analitik paneller kartların altında
+    const order = screen.getByRole("article").compareDocumentPosition(screen.getByRole("region", { name: f.installs }));
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("eşleştirilemeyen kayıt için 'Ekli değil' denmez", async () => {

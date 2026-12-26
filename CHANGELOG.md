@@ -4,6 +4,13 @@ All notable changes to DevKubbe are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The section of a version becomes its GitHub Release notes (`scripts/release_manifest.py`).
 
+## [0.9.9] - 2026-12-26
+
+### Changed
+- Apps: one card per app. Android and iOS status, rating, downloads, reviews, the 30-day chart and the last sync are on the
+  same card; each store row opens its own page. Sorting cards by downloads uses the total of both stores.
+- Apps: the cards come first; the downloads table and the download trend are below them.
+
 ## [0.9.8] - 2026-12-25
 
 ### Added

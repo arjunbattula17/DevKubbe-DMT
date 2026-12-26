@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 DMT (Dijitalde Müslümanlar Topluluğu) and DevKubbe contributors
 /** Uygulamalar (Faz 48; HUD görünümü Faz 66 dilinde): bütün projelerin Android/iOS uygulamaları tek panoda,
  * mağaza hesapları ayrı sekmede. Kartlar ölçülmüş duruma göre renklenir; ölçülmeyen değer "—"/"Ölçülmedi" (kural 6). */
-import { Apple, ChevronRight, Plus, RefreshCw, Search, Smartphone } from "lucide-react";
-import { type CSSProperties, useMemo, useState } from "react";
+import { Apple, ChevronRight, LayoutGrid, Plus, RefreshCw, Search, Smartphone } from "lucide-react";
+import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
 import { useAddApp, useAppsOverview, useAppStoreAccounts, useApps, useProjects, useReadPlayConsole, useRemoteApps } from "@/api/hooks";
@@ -29,6 +29,9 @@ const TABS = ["apps", "accounts"] as const;
 type PlatformFilter = "all" | AppStorePlatform;
 type SortKey = keyof typeof h.sort;
 type View = keyof typeof h.view;
+
+/** "Önce dikkat isteyenler" sırası. */
+const TONE_ORDER: Record<CardTone, number> = { bad: 0, wait: 1, none: 2, ok: 3 };
 
 export interface AddPreset {
   platform: AppStorePlatform;
@@ -162,61 +165,96 @@ function PlatformIcon({ platform }: { platform: AppStorePlatform }) {
   return <Icon aria-hidden />;
 }
 
-function AppCard({ app, index }: { app: AppSummary; index: number }) {
-  const tone = cardTone(app);
-  const rating = app.public?.rating ?? null;
-  const reviews = app.reviews;
+/** Kart hücresinde bir mağazanın değeri: renkli simge + sayı. */
+function StoreValue({ app, children }: { app: AppSummary; children: ReactNode }) {
   return (
-    <Link to={`/uygulamalar/${app.id}`} className="app-card" data-tone={tone} data-platform={app.platform} style={{ "--i": index } as CSSProperties} title={h.toneHint[tone]}>
+    <div className="app-val" data-platform={app.platform} title={s.platformShort[app.platform]}>
+      <PlatformIcon platform={app.platform} />
+      <span className="sr-only">{s.platformShort[app.platform]}</span>
+      {children}
+    </div>
+  );
+}
+
+/** Bir uygulama = bir kart: Android ve iOS kaydının durumu, puanı, indirmesi, yorumu ve eşitlemesi aynı kartta. Mağaza
+ *  satırı o kaydın ayrıntısına, başlık ilgilenilmesi en acil kayda götürür. */
+function AppCard({ name, apps, index }: { name: string; apps: AppSummary[]; index: number }) {
+  const main = [...apps].sort((x, y) => TONE_ORDER[cardTone(x)] - TONE_ORDER[cardTone(y)])[0];
+  if (!main) return null;
+  const tone = cardTone(main);
+  return (
+    <article className="app-card" data-tone={tone} style={{ "--i": index } as CSSProperties} aria-label={name}>
       {tone === "bad" && <span className="app-alert" aria-hidden />}
-      <div className="app-band">
-        <PlatformIcon platform={app.platform} />
-        <b>{s.platformShort[app.platform]}</b>
-        <span>{s.platforms[app.platform]}</span>
-      </div>
-      <div className="app-card-head">
+      <Link to={`/uygulamalar/${main.id}`} className="app-card-head" title={h.toneHint[tone]}>
         <span className="app-beacon" data-tone={tone}>
-          <span className="app-icon"><PlatformIcon platform={app.platform} /></span>
+          <span className="app-icon">{apps.length > 1 ? <LayoutGrid aria-hidden /> : <PlatformIcon platform={main.platform} />}</span>
         </span>
-        <div className="app-title">
-          <span className="app-name">{app.name}</span>
-          <span className="app-id">{app.store_id}</span>
-        </div>
+        <span className="app-title">
+          <span className="app-name">{name}</span>
+          <span className="app-project">{main.project_name}</span>
+        </span>
         <ChevronRight className="app-go" aria-hidden />
-      </div>
-      <div className="app-meta">
-        <span className="app-project">{app.project_name}</span>
-        {app.account_label && <span className="app-store">{app.account_label}</span>}
-        {app.public?.version && <span className="app-store">{h.version(app.public.version)}</span>}
-        {app.public?.last_updated && <span className="app-store">{h.updated(tarih(app.public.last_updated))}</span>}
-      </div>
-      <div className="app-status"><AppStatus app={app} /></div>
+      </Link>
+      <ul className="app-stores">
+        {apps.map((a) => (
+          <li key={a.id}>
+            <Link to={`/uygulamalar/${a.id}`} className="app-store-row">
+              <PlatformBadge platform={a.platform} />
+              <span className="app-store-main">
+                <AppStatus app={a} />
+                <small>
+                  {[a.name !== name && a.name, a.name !== a.store_id && a.store_id, a.public?.version && h.version(a.public.version),
+                    a.public?.last_updated && h.updated(tarih(a.public.last_updated)), a.account_label].filter(Boolean).join(" · ")}
+                </small>
+              </span>
+              <ChevronRight className="app-go" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
       <div className="app-cells">
         <div className="app-cell">
           <span>{h.cell.rating}</span>
-          <b data-off={rating === null}>{rating !== null ? rating.toFixed(1) : tr.common.dash}</b>
-          {rating !== null && <div className="app-stars"><i style={{ "--r": Math.min(1, rating / 5) } as CSSProperties} /></div>}
-          {app.public?.rating_count != null && <small>{h.votes(sayi(app.public.rating_count))}</small>}
+          {apps.map((a) => {
+            const rating = a.public?.rating ?? null;
+            return (
+              <StoreValue key={a.id} app={a}>
+                <b data-off={rating === null}>{rating !== null ? rating.toFixed(1) : tr.common.dash}</b>
+                {a.public?.rating_count != null && <small>{h.votes(sayi(a.public.rating_count))}</small>}
+              </StoreValue>
+            );
+          })}
         </div>
         <div className="app-cell">
           <span>{h.cell.installs}</span>
-          <b data-off={!app.installs_total} title={app.installs_total ? s.since(tarih(app.installs_total.since)) : undefined}>
-            {sumText(app.installs_total)}
-          </b>
-          <WeekSum v={app.installs_7d} />
+          {apps.map((a) => (
+            <StoreValue key={a.id} app={a}>
+              <b data-off={!a.installs_total} title={a.installs_total ? s.since(tarih(a.installs_total.since)) : undefined}>{sumText(a.installs_total)}</b>
+              <WeekSum v={a.installs_7d} />
+            </StoreValue>
+          ))}
         </div>
         <div className="app-cell">
           <span>{h.cell.reviews}</span>
-          <b data-off={!reviews}>{reviews ? sayi(reviews.new_7d) : tr.common.dash}</b>
-          {reviews && reviews.low_7d > 0 && <small data-tone="warn">{h.lowShort(reviews.low_7d)}</small>}
+          {apps.map((a) => (
+            <StoreValue key={a.id} app={a}>
+              <b data-off={!a.reviews}>{a.reviews ? sayi(a.reviews.new_7d) : tr.common.dash}</b>
+              {a.reviews && a.reviews.low_7d > 0 && <small data-tone="warn">{h.lowShort(a.reviews.low_7d)}</small>}
+            </StoreValue>
+          ))}
         </div>
       </div>
-      <TrendLine app={app} />
-      <div className="app-foot" data-tone={syncTone(app)}>
-        <i className="hud-dot" aria-hidden />
-        <SyncText app={app} />
+      <TrendLine apps={apps} />
+      <div className="app-foot">
+        {apps.map((a) => (
+          <span key={a.id} data-tone={syncTone(a)}>
+            <i className="hud-dot" aria-hidden />
+            {s.platformShort[a.platform]}
+            <SyncText app={a} />
+          </span>
+        ))}
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -371,34 +409,47 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
     };
   }, [all]);
 
-  const rows = useMemo(() => {
+  const pairs = useMemo(() => pairApps(all), [all]);
+  const { rows, cards } = useMemo(() => {
     const q = foldTr(query.trim());
-    const order: Record<CardTone, number> = { bad: 0, wait: 1, none: 2, ok: 3 };
-    // Aynı uygulamanın Android ve iOS kartı yan yana dursun diye iki kayıt ortak ad ve ortak (en acil) durumla sıralanır.
-    const shared = new Map(pairApps(all).flatMap((p) => {
+    // Aynı uygulamanın Android ve iOS kaydı listede alt alta dursun diye ortak ad ve ortak (en acil) durumla sıralanır.
+    const shared = new Map(pairs.flatMap((p) => {
       const own = Object.values(p.apps);
-      const rank = Math.min(...own.map((a) => order[cardTone(a)]));
+      const rank = Math.min(...own.map((a) => TONE_ORDER[cardTone(a)]));
       return own.map((a) => [a.id, { name: p.name, rank }] as const);
     }));
     const nameOf = (a: AppSummary) => shared.get(a.id)?.name ?? a.name;
-    const rankOf = (a: AppSummary) => shared.get(a.id)?.rank ?? order[cardTone(a)];
+    const rankOf = (a: AppSummary) => shared.get(a.id)?.rank ?? TONE_ORDER[cardTone(a)];
     const byName = (x: AppSummary, y: AppSummary) =>
       nameOf(x).localeCompare(nameOf(y), LOCALE) || x.project_id - y.project_id || x.platform.localeCompare(y.platform);
-    const cmp: Record<SortKey, (x: AppSummary, y: AppSummary) => number> = {
-      attention: (x, y) => rankOf(x) - rankOf(y) || byName(x, y),
-      name: byName,
-      installs: (x, y) => (y.installs_total?.total ?? -1) - (x.installs_total?.total ?? -1) || byName(x, y),
-      week: (x, y) => (y.installs_7d?.total ?? -1) - (x.installs_7d?.total ?? -1) || byName(x, y),
-      rating: (x, y) => (y.public?.rating ?? -1) - (x.public?.rating ?? -1) || byName(x, y),
+    const value: Record<"installs" | "week" | "rating", (a: AppSummary) => number | null> = {
+      installs: (a) => a.installs_total?.total ?? null,
+      week: (a) => a.installs_7d?.total ?? null,
+      rating: (a) => a.public?.rating ?? null,
     };
-    return all
+    const cmp = (x: AppSummary, y: AppSummary) =>
+      (sort === "name" ? 0 : sort === "attention" ? rankOf(x) - rankOf(y) : (value[sort](y) ?? -1) - (value[sort](x) ?? -1)) || byName(x, y);
+    const rows = all
       .filter((a) =>
         (platform === "all" || a.platform === platform)
         && (tone === null || cardTone(a) === tone)
         && (project === null || a.project_id === project)
         && (!q || foldTr(`${a.name} ${a.store_id} ${a.project_name} ${s.platformShort[a.platform]} ${s.platforms[a.platform]}`).includes(q)))
-      .sort(cmp[sort]);
-  }, [all, platform, tone, project, query, sort]);
+      .sort(cmp);
+    // Kart bir uygulamadır: bir kaydı süzgece uyuyorsa görünür, öbür mağazası da yazar (mağaza süzgeci hariç).
+    const hit = new Set(rows.map((a) => a.id));
+    const cards = pairs
+      .map((p) => ({ key: p.key, name: p.name, apps: PLATFORMS.flatMap((x) => (platform === "all" || platform === x ? p.apps[x] ?? [] : [])) }))
+      .filter((c) => c.apps.some((a) => hit.has(a.id)))
+      .map((c) => {
+        if (sort === "name" || sort === "attention") return { ...c, by: 0 };
+        // İndirme iki mağazanın toplamı, puan yüksek olanı; hiç ölçülmeyen en sonda.
+        const got = c.apps.flatMap((a) => value[sort](a) ?? []);
+        return { ...c, by: got.length === 0 ? -1 : sort === "rating" ? Math.max(...got) : got.reduce((n, v) => n + v, 0) };
+      })
+      .sort((x, y) => (sort === "attention" ? rankOf(x.apps[0]!) - rankOf(y.apps[0]!) : y.by - x.by) || byName(x.apps[0]!, y.apps[0]!));
+    return { rows, cards };
+  }, [all, pairs, platform, tone, project, query, sort]);
 
   if (apps.isLoading) return <section className="hud-panel app-stack"><Spinner /></section>;
   if (apps.error) return <section className="hud-panel app-stack"><ErrorNote error={apps.error} /></section>;
@@ -505,11 +556,8 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
 
       <div className="hud-page-body">
         <AttentionPanel apps={all} />
-        <InstallsPanel apps={all} />
-        {overview.data && <TrendPanel data={overview.data} days={days} onDays={setDays} />}
-        {overview.error && !oldServer && <section className="hud-panel"><ErrorNote error={overview.error} /></section>}
         <section className="hud-panel" aria-label={h.board}>
-          <h2 className="hud-h2"><span>{h.board}</span><small>{h.boardSub(rows.length, all.length)}</small></h2>
+          <h2 className="hud-h2"><span>{h.board}</span><small>{view === "cards" ? h.boardSub(cards.length, pairs.length) : h.boardSub(rows.length, all.length)}</small></h2>
           <div className="app-tools">
             <label className="app-search">
               <Search aria-hidden />
@@ -532,7 +580,7 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
         ) : view === "cards" ? (
           // Süzgeç değişince kartlar yeniden sırayla belirsin (anahtar).
           <div key={`${tone}:${platform}:${project}:${sort}`} className="app-grid">
-            {rows.map((a, i) => <AppCard key={a.id} app={a} index={i} />)}
+            {cards.map((c, i) => <AppCard key={c.key} name={c.name} apps={c.apps} index={i} />)}
           </div>
         ) : (
           <section className="hud-panel">
@@ -544,6 +592,9 @@ function AppsBoard({ onAdd }: { onAdd: () => void }) {
             </Table>
           </section>
         )}
+        <InstallsPanel apps={all} />
+        {overview.data && <TrendPanel data={overview.data} days={days} onDays={setDays} />}
+        {overview.error && !oldServer && <section className="hud-panel"><ErrorNote error={overview.error} /></section>}
         {overview.data && <ActivityPanels data={overview.data} />}
       </div>
     </div>
@@ -560,7 +611,7 @@ function TopPills() {
   const sync = all.filter((a) => (a.sync?.failing.length ?? 0) > 0).length;
   return (
     <div className="hud-status">
-      <span className="hud-pill hud-mono">{h.pillTotal(all.length)}</span>
+      <span className="hud-pill hud-mono">{h.pillTotal(pairApps(all).length)}</span>
       <span className="hud-pill hud-mono" data-tone={wait ? "warn" : undefined}><i aria-hidden className="hud-dot" />{h.pillWait(wait)}</span>
       <span className="hud-pill hud-mono" data-tone={bad ? "bad" : "ok"}><i aria-hidden className="hud-dot" />{h.pillBad(bad)}</span>
       {sync > 0 && <span className="hud-pill hud-mono" data-tone="warn"><i aria-hidden className="hud-dot" />{h.pillSync(sync)}</span>}

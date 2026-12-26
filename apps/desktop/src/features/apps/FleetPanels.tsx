@@ -34,24 +34,27 @@ export function WeekChange({ app }: { app: AppSummary }) {
   );
 }
 
-/** Kartın altındaki 30 günlük indirme çizgisi; tek başına ölçülen gün nokta olur. */
-export function TrendLine({ app }: { app: AppSummary }) {
-  const values = app.installs_trend;
-  if (!values) return null;
-  const max = Math.max(1, ...values.filter((v): v is number => v !== null));
-  const d = values
-    .map((v, i) => {
-      if (v === null) return "";
-      const at = `${((i / Math.max(1, values.length - 1)) * 100).toFixed(2)},${(22 - (v / max) * 20).toFixed(2)}`;
-      return (values[i - 1] ?? null) === null ? `M${at}h0` : `L${at}`;
-    })
-    .join("");
+/** Kartın altındaki 30 günlük indirme: mağaza başına bir çizgi, aynı ölçekte; tek başına ölçülen gün nokta olur. */
+export function TrendLine({ apps }: { apps: AppSummary[] }) {
+  const lines = apps.flatMap((a) => (a.installs_trend ? [{ a, values: a.installs_trend }] : []));
+  if (lines.length === 0) return null;
+  const max = Math.max(1, ...lines.flatMap((l) => l.values).filter((v): v is number => v !== null));
+  const path = (values: (number | null)[]) =>
+    values
+      .map((v, i) => {
+        if (v === null) return "";
+        const at = `${((i / Math.max(1, values.length - 1)) * 100).toFixed(2)},${(22 - (v / max) * 20).toFixed(2)}`;
+        return (values[i - 1] ?? null) === null ? `M${at}h0` : `L${at}`;
+      })
+      .join("");
   return (
     <div className="app-trend">
       <span>{f.trend30}</span>
-      <WeekChange app={app} />
+      {lines.map(({ a }) => a.installs_change && (
+        <span key={a.id} className="app-trend-change" data-platform={a.platform}>{s.platformShort[a.platform]}<WeekChange app={a} /></span>
+      ))}
       <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden>
-        <path d={d} vectorEffect="non-scaling-stroke" />
+        {lines.map(({ a, values }) => <path key={a.id} data-platform={a.platform} d={path(values)} vectorEffect="non-scaling-stroke" />)}
       </svg>
     </div>
   );
