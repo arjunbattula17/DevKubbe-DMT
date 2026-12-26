@@ -13,7 +13,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/kubilaytinmaz/DevKubbe-DMT/ci.yml?branch=main&label=CI)](https://github.com/kubilaytinmaz/DevKubbe-DMT/actions/workflows/ci.yml)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-2dd4bf)](#contribute)
 
-<a href="https://github.com/kubilaytinmaz/DevKubbe-DMT/releases/latest"><img src="docs/assets/download-windows.svg" height="56" alt="Download for Windows"></a>
+<a href="https://github.com/kubilaytinmaz/DevKubbe-DMT/releases/download/v0.9.8/DevKubbe-Setup-0.9.8.exe"><img src="docs/assets/download-windows.svg" height="56" alt="Download for Windows"></a>
 <a href="https://github.com/kubilaytinmaz/DevKubbe-DMT/issues/34"><img src="docs/assets/download-macos.svg" height="56" alt="macOS: in development"></a>
 
 [Screenshots](#screenshots) · [Try it](#try-it) · [Features](#features) · [Contribute](#contribute) · [Docs](docs/getting-started.md) · [Türkçe](README.tr.md)
